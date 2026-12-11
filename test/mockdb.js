@@ -3,7 +3,7 @@
 import {initState, reportResult} from '../js/engine/bracket.js';
 
 const uid = () => crypto.randomUUID();
-const D = {admins: [{user_id: 'u1', username: 'robin', display_name: 'Robin', active: true}], players: [], tournaments: [], entries: [], boards: [], T: {}};
+const D = {visits: [], members: [], admins: [{user_id: 'u1', username: 'robin', display_name: 'Robin', active: true}], players: [], tournaments: [], entries: [], boards: [], T: {}};
 let logged = true;
 
 function rowsFor(tid) {
@@ -13,11 +13,12 @@ function rowsFor(tid) {
     const x = T.extra[m.key] ||= {};
     let status = m.status;
     if (status === 'ready' && x.board_id) status = x.live ? 'live' : 'queued';
+    if (m.status === 'done') status = 'done';
     return {id: x.id ||= uid(), tournament_id: tid, round_id: rid[m.round_key], key: m.key, bracket: m.bracket, round_no: m.round_no, position: m.position,
       entry_a: m.a.entry || null, entry_b: m.b.entry || null, bye_a: !!m.a.bye, bye_b: !!m.b.bye,
       winner_to_key: m.winner_to?.match || null, winner_to_slot: m.winner_to?.slot || null, loser_to_key: m.loser_to?.match || null, loser_to_slot: m.loser_to?.slot || null,
       reset_key: m.reset_match, conditional: m.conditional, status, board_id: status === 'queued' || status === 'live' ? x.board_id : null,
-      sets_to_win: x.sets_to_win ?? null, legs_to_win: x.legs_to_win ?? null, sets_a: x.sa || 0, sets_b: x.sb || 0, legs_a: x.la || 0, legs_b: x.lb || 0,
+      first_starter: x.first || null, sets_to_win: x.sets_to_win ?? null, legs_to_win: x.legs_to_win ?? null, sets_a: x.sa || 0, sets_b: x.sb || 0, legs_a: x.la || 0, legs_b: x.lb || 0,
       legs_total_a: x.la || 0, legs_total_b: x.lb || 0, winner: m.winner || null, loser: m.loser || null,
       result_source: m.status === 'bye' ? 'bye' : x.src || null, finished_at: x.fin || null};
   });
@@ -52,9 +53,9 @@ window.__DART_DB__ = {
   async listTournaments() { return D.tournaments; },
   async getTournament(id) { return {...D.tournaments.find(t => t.id === id)}; },
   async saveTournament(t) {
-    if (t.id) { const o = D.tournaments.find(x => x.id === t.id); Object.assign(o, t); return {...o}; }
+    if (t.id && D.tournaments.some(x => x.id === t.id)) { const o = D.tournaments.find(x => x.id === t.id); Object.assign(o, t); return {...o}; }
     const n = {status: 'draft', format: 'double_ko', start_score: 501, out_mode: 'double', input_mode: 'visit', grand_final_reset: true, third_place: false,
-      seeding: 'random', ask_double_darts: false, is_public: true, ...t, id: uid()};
+      seeding: 'random', ask_double_darts: false, is_public: true, ...t, id: t.id || uid()};
     D.tournaments.push(n); return {...n};
   },
   async deleteTournament(id) { D.tournaments = D.tournaments.filter(t => t.id !== id); },
@@ -103,5 +104,16 @@ window.__DART_DB__ = {
     }
   },
   subscribeTournament() { return () => {}; },
+  // öffentliche Live-Daten
+  async listEntriesPublic(tid) { return this.listEntries(tid); },
+  async listBoardsPublic(tid) { return this.listBoards(tid); },
+  async listVisits(tid) { return D.visits.filter(v => v.tournament_id === tid); },
+  async listMatchVisits(mid) { return D.visits.filter(v => v.match_id === mid); },
+  async entryMembers(tid) { return D.members.filter(m => m.tid === tid); },
+  subscribeLive() { return () => {}; },
+  // nur für Tests: Spiel live schalten, Aufnahmen und Walk-on-Songs hinterlegen
+  _setLive(mid, first) { for (const T of Object.values(D.T)) for (const x of Object.values(T.extra)) if (x.id === mid) { x.live = true; x.first = first; } },
+  _addVisits(vs) { D.visits.push(...vs); },
+  _addMember(m) { D.members.push(m); },
   async rpc() { throw new Error('nicht in der Attrappe'); },
 };

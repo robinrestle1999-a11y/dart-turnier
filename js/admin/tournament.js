@@ -225,8 +225,17 @@ export async function renderTournament(main, ctx, tid, tab) {
         <div class="row"><div class="qr" id="liveqr"></div><div class="stack">
           <b>Besucher-QR-Code (Live-Ansicht)</b>
           <span class="small mut">Für Zuschauer: laufende Spiele, Turnierbaum, Statistik – nur lesen.</span>
-          <div class="row"><button class="btn ghost small" id="copyLive">Link kopieren</button></div>
+          <div class="row"><button class="btn ghost small" id="copyLive">Link kopieren</button>
+            <a class="btn ghost small" href="${esc(liveUrl)}" target="_blank" rel="noopener">Live-Ansicht öffnen</a></div>
         </div></div>
+      </div>
+      <div class="card stack" style="margin-top:16px">
+        <b>TV-Ansicht (Großbildschirm im Vereinsheim)</b>
+        <span class="small mut">Wechselt automatisch zwischen laufenden Spielen, nächsten Spielen, Turnierbaum und Ranglisten. Am TV doppelklicken für Vollbild.</span>
+        <div class="row">
+          <a class="btn small" href="${esc(appUrl('tv.html', {t: tid}))}" target="_blank" rel="noopener">TV-Ansicht öffnen</a>
+          ${S.boards.map(b => `<a class="btn ghost small" href="${esc(appUrl('tv.html', {t: tid, board: b.number}))}" target="_blank" rel="noopener">nur Scheibe ${b.number}</a>`).join('')}
+        </div>
       </div>`;
     const reload = async () => { S.boards = await db.listBoards(tid); secBoards(sec); };
     sec.querySelector('#mk').onclick = async () => {

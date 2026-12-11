@@ -128,6 +128,35 @@ export async function api() {
       return rpc('admin_set_result', {p_match: mid, p_winner_side: side, p_sets_a: setsA, p_sets_b: setsB, p_legs_a: legsA, p_legs_b: legsB, p_walkover: !!walkover});
     },
 
+    /* ---------- Öffentliche Live-Daten (auch ohne Login) ---------- */
+    async listVisits(tid) {
+      // seitenweise, weil die Schnittstelle höchstens 1000 Zeilen je Abfrage liefert
+      const out = [];
+      for (let from = 0; ; from += 1000) {
+        const rows = check(await T('visits').select('id, match_id, entry_id, side, seq_no, set_no, leg_no, visit_no, score, darts, bust, checkout, darts_on_double')
+          .eq('tournament_id', tid).order('match_id').order('seq_no').range(from, from + 999));
+        out.push(...rows);
+        if (rows.length < 1000) break;
+      }
+      return out;
+    },
+    // ohne Zugangscodes und Spielerzuordnung – das dürfen Besucher nicht sehen
+    async listEntriesPublic(tid) { return check(await T('entries').select('id, tournament_id, kind, name, seed, withdrawn').eq('tournament_id', tid).order('created_at')); },
+    async listBoardsPublic(tid) { return check(await T('boards').select('id, tournament_id, number, name, active').eq('tournament_id', tid).order('number')); },
+    async listMatchVisits(mid) {
+      return check(await T('visits').select('id, match_id, entry_id, side, seq_no, set_no, leg_no, visit_no, score, darts, bust, checkout, darts_on_double')
+        .eq('match_id', mid).order('seq_no'));
+    },
+    async entryMembers(tid) { return check(await c.rpc('public_entry_members', {p_tournament: tid})); },
+    subscribeLive(tid, onChange, onVisit) {
+      const ch = c.channel('live-' + tid);
+      for (const t of ['matches', 'rounds']) ch.on('postgres_changes', {event: '*', schema: 'public', table: t, filter: 'tournament_id=eq.' + tid}, onChange);
+      ch.on('postgres_changes', {event: '*', schema: 'public', table: 'tournaments', filter: 'id=eq.' + tid}, onChange);
+      ch.on('postgres_changes', {event: '*', schema: 'public', table: 'visits', filter: 'tournament_id=eq.' + tid}, onVisit);
+      ch.subscribe();
+      return () => c.removeChannel(ch);
+    },
+
     /* ---------- Echtzeit ---------- */
     subscribeTournament(tid, cb) {
       const ch = c.channel('t-' + tid);

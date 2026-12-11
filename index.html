@@ -15,10 +15,23 @@
     <div class="row"><div class="logo"></div><h1 style="margin:0">Dart-Turnier</h1></div>
     <p class="mut">Spielstände, Turnierbaum und Statistiken unseres Vereinsturniers.</p>
     <p class="small mut">Zum Mitzählen an einer Scheibe bitte den QR-Code scannen, der an der Scheibe ausliegt.</p>
+    <div id="tl" class="stack"></div>
     <div class="row">
-      <a class="btn primary" href="admin.html">Turnierleitung</a>
+      <a class="btn ghost" href="admin.html">Turnierleitung</a>
     </div>
   </div>
 </div>
+<script type="module">
+  import {isConfigured, api} from './js/db.js';
+  import {esc, fmtDate} from './js/ui/common.js';
+  if (isConfigured()) (async () => {
+    try {
+      const db = await api();
+      const list = (await db.listTournaments()).filter(t => t.status !== 'draft').slice(0, 5);
+      document.getElementById('tl').innerHTML = list.map(t => `<a class="btn ${t.status === 'running' ? 'primary' : ''}" href="live.html?t=${t.id}">
+        ${t.status === 'running' ? '● Live: ' : ''}${esc(t.name)} <span class="small">${fmtDate(t.event_date)}</span></a>`).join('');
+    } catch { /* ohne Verbindung einfach keine Liste */ }
+  })();
+</script>
 </body>
 </html>

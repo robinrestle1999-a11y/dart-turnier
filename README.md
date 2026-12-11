@@ -29,12 +29,13 @@ Es werden **keine E-Mails** verschickt. Admins legen neue Admins selbst an und s
 | Spielbetrieb: Scheibenbelegung, Warteschlange, Ergebnis von Hand / kampflos | ✅ |
 | Counter: Anwurf, Score-Tastatur, Checkout-Hinweise, Bust, Rückgängig, Spielende bestätigen | ✅ |
 | Counter: Offline-Absicherung (lokal speichern, nachsenden, Neuladen ohne Netz), Bildschirm bleibt an, Hinweis bei zweitem Gerät | ✅ |
-| Live-Ansicht mobil, TV-Ansicht, Ranglisten | ⏳ |
+| Live-Ansicht mobil: alle Scheiben / eine Scheibe, Turnierbaum, Statistik, Ergebnisse, Endstand | ✅ |
+| TV-Ansicht: rotierende Folien (Live, Als Nächstes, Baum, Ranglisten), Einzelscheibe, Siegerpodest | ✅ |
 
 ## Aufbau
 
 ```
-index.html, admin.html, counter.html   Seiten
+index.html, admin.html, counter.html, live.html, tv.html   Seiten
 sw.js                           Service Worker (Counter startet auch ohne Netz)
 css/base.css                    Gestaltung
 js/config.js                    ← Supabase-Adresse und öffentlicher Schlüssel eintragen
@@ -121,6 +122,17 @@ Datenbank alle drei Tage kurz ab. Dafür im Repository unter **Settings › Secr
 npm test                 # Turnierlogik, X01-Regeln, Statistik (Node ≥ 20)
 python3 test/ui_admin_test.py   # Oberfläche Turnierleitung mit Attrappe (Playwright + Chrome)
 python3 test/ui_counter_test.py # Counter inkl. Netzausfall und Neuladen mit Server-Attrappe
+python3 test/ui_live_test.py    # Live- und TV-Ansicht mit halb gespieltem Turnier
 bash test/db_test.sh     # Datenbank: Zugriffsregeln, Counter, kompletter Turnierablauf (lokales Postgres 16)
 ```
 Beide laufen auch automatisch bei jedem Push (GitHub Actions).
+
+## TV-Ansicht – Optionen
+
+`tv.html?t=<Turnier-ID>` (Link unter „Scheiben & QR“). Doppelklick oder Taste `f` = Vollbild.
+
+| Zusatz | Wirkung |
+|---|---|
+| `&board=3` | nur Scheibe 3, sehr groß |
+| `&slides=live,stats` | nur diese Folien (live, next, baum, stats) in dieser Reihenfolge |
+| `&sec=20` | Sekunden je Folie (Standard 15) |

@@ -72,6 +72,7 @@ export function renderBracket(rounds, views, {hideByes = true, clickable = false
       <div class="br-cols">${g.rounds.map(r => {
         const ms = (byRound[r.key] || []).sort((x, y) => x.position - y.position);
         const shown = hideByes ? ms.filter(m => !(m.status === 'bye' && (!m.a.name || !m.b.name) && r.bracket !== 'W') ) : ms;
+        if (hideByes && ms.length && !shown.length) return '';   // Runde nur aus Freilosen → weglassen
         const f = formats ? formats[r.key] : {sets: r.sets_to_win ?? r.sets ?? 0, legs: r.legs_to_win ?? r.legs ?? 2};
         return `<div class="br-col"><div class="br-head"><b>${esc(r.name)}</b><span>${f ? esc(formatLabel(f)) : ''}</span></div>
           <div class="br-matches">${shown.map(m => `
