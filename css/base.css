@@ -1,0 +1,45 @@
+/* Schriften lokal (keine Verbindung zu Google) */
+@font-face{font-family:"Inter";font-weight:400;font-display:swap;src:url(../fonts/inter-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-weight:600;font-display:swap;src:url(../fonts/inter-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-weight:700;font-display:swap;src:url(../fonts/inter-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Space Grotesk";font-weight:600;font-display:swap;src:url(../fonts/space-grotesk-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Space Grotesk";font-weight:700;font-display:swap;src:url(../fonts/space-grotesk-latin-700-normal.woff2) format("woff2")}
+
+:root{
+  --bg:#0F1412;--panel:#18201D;--panel2:#202A26;--line:#2E3A35;--ink:#EEF3F0;--mut:#9AA9A2;
+  --brand:#1F8A4C;--brand-ink:#fff;--accent:#E8B931;--bad:#E5484D;--ok:#3DD68C;
+  --r:10px;--head:"Space Grotesk","Inter",system-ui,sans-serif;
+  font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45;min-height:100vh}
+h1,h2,h3{font-family:var(--head);margin:0 0 12px}
+h1{font-size:24px}h2{font-size:18px}
+a{color:var(--accent)}
+.wrap{max-width:1100px;margin:0 auto;padding:20px}
+.center{min-height:100vh;display:grid;place-items:center;padding:20px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:20px}
+.stack>*+*{margin-top:12px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.spacer{flex:1}
+.mut{color:var(--mut)}
+.small{font-size:13px}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)}
+input,select{font:inherit;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-width:0}
+input:focus,select:focus{outline:2px solid var(--brand);border-color:var(--brand)}
+.btn{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--panel2);color:var(--ink);padding:10px 16px;border-radius:8px;cursor:pointer}
+.btn:hover{filter:brightness(1.15)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.btn.ghost{background:none;border-color:transparent}
+.btn.danger{color:var(--bad)}
+.err{color:var(--bad);font-size:14px;min-height:1.2em}
+.logo{width:44px;height:44px;border-radius:50%;background:radial-gradient(circle,var(--bad) 0 18%,var(--ink) 19% 32%,var(--brand) 33% 52%,var(--ink) 53% 66%,#111 67%);flex:none}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}
+.badge{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:20px;background:var(--panel2);border:1px solid var(--line)}
+.badge.ok{color:var(--ok)}.badge.bad{color:var(--bad)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);padding:10px 16px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.on{opacity:1}

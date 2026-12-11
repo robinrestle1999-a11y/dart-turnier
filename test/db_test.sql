@@ -1,0 +1,188 @@
+-- Szenario-Tests für Schema, Zugriffsregeln und Turnierablauf
+\set ON_ERROR_STOP 1
+\set fx `node test/make_fixture.mjs 27 double_ko true`
+\set fx8 `node test/make_fixture.mjs 8 double_ko true`
+
+create schema test;
+grant usage on schema test to anon, authenticated;
+-- Führt SQL aus und erwartet einen Fehler (oder 0 betroffene Zeilen bei RLS)
+create function test.expect_fail(p_sql text, p_contains text default '') returns void language plpgsql as $$
+declare n int;
+begin
+  begin
+    execute p_sql; get diagnostics n = row_count;
+  exception when others then
+    if p_contains <> '' and position(lower(p_contains) in lower(sqlerrm)) = 0 then
+      raise exception 'Falscher Fehler bei [%]: %', p_sql, sqlerrm;
+    end if;
+    return;
+  end;
+  if n > 0 then raise exception 'Kein Fehler bei [%] (% Zeilen)', p_sql, n; end if;
+end $$;
+grant execute on function test.expect_fail(text, text) to anon, authenticated;
+create function test.ok(c boolean, msg text) returns void language plpgsql as $$
+begin if not coalesce(c, false) then raise exception 'FAIL: %', msg; end if; raise notice 'ok  %', msg; end $$;
+grant execute on function test.ok(boolean, text) to anon, authenticated;
+
+-- Testdaten
+insert into public.admins (user_id, username) values ('00000000-0000-0000-0000-00000000000a', 'robin');
+insert into public.admins (user_id, username, active) values ('00000000-0000-0000-0000-00000000000b', 'gesperrt', false);
+insert into public.tournaments (id, name) values ('70000000-0000-0000-0000-000000000001', 'Vereinsturnier 2026');
+insert into public.tournaments (id, name, is_public) values ('70000000-0000-0000-0000-000000000002', 'Geheimes Testturnier', false);
+insert into public.entries (id, tournament_id, name, kind)
+  select ('e0000000-0000-0000-0000-' || lpad(i::text, 12, '0'))::uuid, '70000000-0000-0000-0000-000000000001',
+         case when i % 5 = 0 then 'Team ' || i else 'Spieler ' || i end, case when i % 5 = 0 then 'team' else 'single' end
+    from generate_series(1, 27) i;
+insert into public.boards (id, tournament_id, number)
+  select ('b0000000-0000-0000-0000-' || lpad(i::text, 12, '0'))::uuid, '70000000-0000-0000-0000-000000000001', i from generate_series(1, 8) i;
+insert into public.players (id, name, birth_year, walkon_song) values ('90000000-0000-0000-0000-000000000001', 'Max Muster', 1990, 'Song 2');
+insert into public.entry_players values ('e0000000-0000-0000-0000-000000000001', '90000000-0000-0000-0000-000000000001');
+select test.ok((select count(*) = 8 from public.board_tokens), 'jede Scheibe bekommt automatisch einen Zugangscode');
+
+-- ---------------------------------------------------------------------
+\echo '--- Zugriffsrechte: Besucher (anon)'
+set role anon;
+select set_config('request.jwt.claim.sub', '', false);
+select test.ok((select count(*) = 1 from public.tournaments), 'Besucher sieht nur öffentliche Turniere');
+select test.ok((select count(*) = 27 from public.entries), 'Besucher sieht Startplätze');
+select test.expect_fail('select * from public.board_tokens', 'permission');
+select test.expect_fail('select * from public.players', 'permission');
+select test.expect_fail('insert into public.visits (id, match_id, tournament_id, seq_no, side, score) values (gen_random_uuid(), gen_random_uuid(), ''70000000-0000-0000-0000-000000000001'', 1, ''a'', 60)', 'permission');
+select test.expect_fail('update public.matches set status = ''done''', '');
+select test.expect_fail('select public.admin_start_tournament(''70000000-0000-0000-0000-000000000001'')', 'permission');
+select test.ok((select count(*) = 1 from public.public_entry_members('70000000-0000-0000-0000-000000000001')), 'Walk-on-Song öffentlich lesbar (ohne Geburtsjahr)');
+select test.ok((select count(*) = 0 from public.public_entry_members('70000000-0000-0000-0000-000000000002')), 'nicht öffentliches Turnier bleibt verborgen');
+select test.expect_fail('select public.counter_state(''falsch'')', 'Ungültiger QR-Code');
+reset role;
+
+\echo '--- Zugriffsrechte: gesperrter Admin'
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000b', false);
+select test.ok(not public.is_admin(), 'gesperrter Admin ist kein Admin');
+select test.ok((select count(*) = 0 from public.players), 'gesperrter Admin sieht keine Spieler');
+select test.expect_fail('select public.admin_start_tournament(''70000000-0000-0000-0000-000000000001'')', 'Keine Berechtigung');
+reset role;
+
+-- ---------------------------------------------------------------------
+\echo '--- Turnierbaum anlegen (27 Startplätze, Doppel-K.O. mit Reset)'
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false);
+select test.ok(public.is_admin(), 'Robin ist Admin');
+select test.ok((select count(*) = 1 from public.players), 'Admin sieht Spieler');
+select public.admin_create_bracket('70000000-0000-0000-0000-000000000001', (:'fx'::jsonb) -> 'bracket', (:'fx'::jsonb) -> 'formats');
+select test.ok((select count(*) = 63 from public.matches), '63 Spiele angelegt (32er Baum)');
+select test.ok((select count(*) >= 5 from public.matches where status = 'bye'), 'Freilose automatisch aufgelöst');
+select test.ok((select bool_and(m.bracket = 'W' and m.round_no = 1) from public.matches m where status = 'ready'), 'nur WB-Runde 1 ist spielbereit');
+select test.ok((select legs_to_win = 2 from public.rounds where key = 'W1' and tournament_id = '70000000-0000-0000-0000-000000000001'), 'Formatvorlage übernommen');
+select public.admin_start_tournament('70000000-0000-0000-0000-000000000001');
+select test.ok((select count(*) = 8 from public.matches where status = 'queued'), '8 Scheiben belegt');
+reset role;
+
+-- ---------------------------------------------------------------------
+\echo '--- Counter: ein Spiel über den QR-Code'
+create temp table tk as select b.number, t.token from public.boards b join public.board_tokens t on t.board_id = b.id;
+grant select on tk to anon;
+set role anon;
+select set_config('request.jwt.claim.sub', '', false);
+do $$
+declare tok text; st jsonb; mid uuid; r jsonb; v uuid := gen_random_uuid();
+begin
+  select token into tok from tk where number = 1;
+  st := public.counter_state(tok);
+  perform test.ok(st -> 'match' ->> 'status' = 'queued', 'Counter sieht zugeteiltes Spiel');
+  mid := (st -> 'match' ->> 'id')::uuid;
+  -- fremde Scheibe darf dieses Spiel nicht bedienen
+  begin
+    perform public.counter_start((select token from tk where number = 2), mid, 'a');
+    raise exception 'FAIL: fremde Scheibe konnte Spiel starten';
+  exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
+  perform public.counter_start(tok, mid, 'a');
+  -- Leg 1: a checkt 501 in einer Aufnahme (Testabkürzung), Leg 2 ebenso → first to 2
+  r := public.counter_visit(tok, jsonb_build_object('id', v, 'match_id', mid, 'seq_no', 1, 'side', 'a', 'score', 180));
+  r := public.counter_visit(tok, jsonb_build_object('id', v, 'match_id', mid, 'seq_no', 1, 'side', 'a', 'score', 180));
+  perform test.ok(r ->> 'duplicate' = 'true', 'doppelt gesendete Aufnahme wird ignoriert');
+  perform test.ok((select count(*) = 1 from public.visits where match_id = mid), 'nur eine Aufnahme gespeichert');
+  begin
+    perform public.counter_visit(tok, jsonb_build_object('id', gen_random_uuid(), 'match_id', mid, 'seq_no', 2, 'side', 'b', 'score', 179));
+    raise exception 'FAIL: 179 angenommen';
+  exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
+  begin
+    perform public.counter_finish(tok, mid);
+    raise exception 'FAIL: Spiel ohne Sieger beendet';
+  exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
+  -- Rücknahme
+  perform public.counter_visit(tok, jsonb_build_object('id', '11111111-1111-1111-1111-111111111111', 'match_id', mid, 'seq_no', 2, 'side', 'b', 'score', 100));
+  perform public.counter_undo(tok, mid, '11111111-1111-1111-1111-111111111111');
+  perform test.ok((select count(*) = 1 from public.visits where match_id = mid), 'letzte Aufnahme zurückgenommen');
+  r := public.counter_visit(tok, jsonb_build_object('id', gen_random_uuid(), 'match_id', mid, 'seq_no', 2, 'side', 'b', 'score', 60));
+  r := public.counter_visit(tok, jsonb_build_object('id', gen_random_uuid(), 'match_id', mid, 'seq_no', 3, 'side', 'a', 'score', 141, 'darts', 3, 'checkout', true));
+  perform test.ok((r ->> 'legs_a')::int = 1, 'Leg für a gezählt');
+  r := public.counter_visit(tok, jsonb_build_object('id', gen_random_uuid(), 'match_id', mid, 'seq_no', 4, 'side', 'b', 'score', 100));
+  r := public.counter_visit(tok, jsonb_build_object('id', gen_random_uuid(), 'match_id', mid, 'seq_no', 5, 'side', 'a', 'score', 100, 'darts', 2, 'checkout', true));
+  r := public.counter_finish(tok, mid);
+  perform test.ok(r ->> 'winner_side' = 'a', 'Server erkennt Sieger aus den Aufnahmen');
+  perform test.ok((select status = 'done' and legs_total_a = 2 and legs_total_b = 0 from public.matches where id = mid), 'Ergebnis 2:0 gespeichert');
+  st := public.counter_state(tok);
+  perform test.ok(st -> 'match' ->> 'id' is distinct from mid::text, 'Scheibe 1 bekommt nächstes Spiel (oder keins)');
+end $$;
+reset role;
+
+-- ---------------------------------------------------------------------
+\echo '--- Formatänderung während des Turniers'
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false);
+select test.ok(public.admin_set_round_format((select id from public.rounds where key = 'W1' and tournament_id = '70000000-0000-0000-0000-000000000001'), 0, 3) = 1,
+  'Formatänderung meldet 1 Spiel, das das alte Format behält');
+select test.ok((select legs_to_win = 2 from public.matches where status = 'done' and key like 'W1-%' and result_source = 'counter'), 'beendetes Spiel behält altes Format');
+
+-- ---------------------------------------------------------------------
+\echo '--- Rest des Turniers von Hand durchspielen'
+do $$
+declare m record; n int := 0; guard int := 0;
+begin
+  loop
+    select * into m from public.matches where tournament_id = '70000000-0000-0000-0000-000000000001' and status in ('ready', 'queued', 'live')
+     order by (status = 'live') desc, key limit 1;
+    exit when m.id is null;
+    guard := guard + 1; if guard > 200 then raise exception 'FAIL: Endlosschleife'; end if;
+    -- Sieger: kleinere Startnummer (deterministisch)
+    perform public.admin_set_result(m.id, case when m.entry_a::text < m.entry_b::text then 'a' else 'b' end, 0, 0, 2, 0);
+    n := n + 1;
+  end loop;
+  perform test.ok((select status = 'finished' from public.tournaments where id = '70000000-0000-0000-0000-000000000001'), 'Turnier automatisch beendet');
+  perform test.ok((select count(*) from public.matches where status = 'done' and tournament_id = '70000000-0000-0000-0000-000000000001') = 2 * 27 - 2,
+    'Doppel-K.O. mit 27: 52 gespielte Spiele (kein Reset nötig, WB-Sieger gewinnt)');
+  perform test.ok((select status = 'skipped' from public.matches where key = 'GF2-1' and tournament_id = '70000000-0000-0000-0000-000000000001'), 'Entscheidungsspiel entfällt');
+  perform test.ok((select winner = 'e0000000-0000-0000-0000-000000000001' from public.matches where key = 'GF1-1' and tournament_id = '70000000-0000-0000-0000-000000000001'), 'Startplatz 1 gewinnt');
+  perform test.ok(not exists (select 1 from public.matches where tournament_id = '70000000-0000-0000-0000-000000000001' and status = 'done'
+    and (entry_a is null or entry_b is null)), 'kein gespieltes Spiel ohne zwei Gegner');
+end $$;
+reset role;
+
+-- ---------------------------------------------------------------------
+\echo '--- Grand-Final-Reset (8 Startplätze, Loser-Bracket-Sieger gewinnt GF1)'
+insert into public.tournaments (id, name) values ('70000000-0000-0000-0000-000000000003', 'Reset-Test');
+-- gleiche Startplatz-IDs wie in der Vorlage – daher neue Einträge mit anderen IDs über Ersetzen im JSON
+insert into public.entries (id, tournament_id, name)
+  select ('e1000000-0000-0000-0000-' || lpad(i::text, 12, '0'))::uuid, '70000000-0000-0000-0000-000000000003', 'R' || i from generate_series(1, 8) i;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false);
+select public.admin_create_bracket('70000000-0000-0000-0000-000000000003',
+  replace(((:'fx8'::jsonb) -> 'bracket')::text, 'e0000000-', 'e1000000-')::jsonb, (:'fx8'::jsonb) -> 'formats');
+do $$
+declare m record; guard int := 0; t uuid := '70000000-0000-0000-0000-000000000003'; side text;
+begin
+  loop
+    select * into m from public.matches where tournament_id = t and status in ('ready', 'queued', 'live') order by key limit 1;
+    exit when m.id is null;
+    guard := guard + 1; if guard > 50 then raise exception 'FAIL: Endlosschleife'; end if;
+    -- im ersten Grand Final gewinnt der Loser-Bracket-Spieler (b), sonst die kleinere Nummer
+    side := case when m.key = 'GF1-1' then 'b' when m.entry_a::text < m.entry_b::text then 'a' else 'b' end;
+    perform public.admin_set_result(m.id, side, 0, 0, 2, 0);
+  end loop;
+  perform test.ok((select status = 'done' from public.matches where key = 'GF2-1' and tournament_id = t), 'Entscheidungsspiel wurde gespielt');
+  perform test.ok((select count(*) = 15 from public.matches where tournament_id = t and status = 'done'), '2n-2+1 = 15 Spiele');
+  perform test.ok((select status = 'finished' from public.tournaments where id = t), 'Turnier beendet');
+end $$;
+reset role;
+\echo '--- fertig'

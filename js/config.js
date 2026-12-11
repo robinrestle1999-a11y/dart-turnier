@@ -1,0 +1,9 @@
+/* Zugangsdaten des Supabase-Projekts „dart-turnier“.
+   Der Publishable/anon Key ist öffentlich und darf im Code stehen – die Daten schützt
+   die Datenbank (Row Level Security). Niemals den Secret-/service_role-Key eintragen. */
+export const SUPABASE_URL = 'https://DEIN-PROJEKT.supabase.co';
+export const SUPABASE_ANON_KEY = 'DEIN-PUBLISHABLE-KEY';
+
+/* Admins melden sich mit Benutzernamen an. Intern wird daraus eine Platzhalter-Adresse
+   (es werden nie Mails verschickt). Muss zur Edge Function admin-users passen. */
+export const ADMIN_EMAIL_DOMAIN = 'dart-turnier.example';

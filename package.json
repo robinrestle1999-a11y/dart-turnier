@@ -1,0 +1,10 @@
+{
+  "name": "dart-turnier",
+  "private": true,
+  "type": "module",
+  "description": "Vereins-Dartturnier: Turnierplanung, Score-Erfassung, Live-Ansicht",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "test:db": "bash test/db_test.sh"
+  }
+}

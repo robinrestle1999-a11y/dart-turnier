@@ -1,0 +1,116 @@
+# Dart-Turnier
+
+Web-App für das interne Dart-Turnier des Vereins: Turnierplanung (Modus, Startplätze, Auslosung),
+Score-Erfassung je Scheibe über QR-Code, Live-Ansicht, TV-Ansicht und Statistiken.
+
+Technik wie beim Festhelfer: statische Dateien ohne Build-Schritt, Supabase (Datenbank, Login, Echtzeit), Vercel, GitHub.
+
+## Rollen
+
+| Wer | Zugang | Darf |
+|---|---|---|
+| **Turnierleitung (Admin)** | `/admin.html`, Benutzername + Passwort | alles: Turniere, Spieler, Scheiben, Ergebnisse korrigieren, Admins verwalten |
+| **Counter** | QR-Code an der Scheibe (geheimer Token), kein Login | nur Spiele *dieser* Scheibe zählen |
+| **Besucher** | QR-Code / Link, kein Login | Live-Ansicht, Turnierbaum, Statistik lesen |
+
+Es werden **keine E-Mails** verschickt. Admins legen neue Admins selbst an und setzen Passwörter zurück.
+
+## Stand
+
+| Baustein | Stand |
+|---|---|
+| Turnierlogik K.O. / Doppel-K.O. (Freilose, Loser-Bracket, Grand Final mit Reset, Spielreihenfolge) | ✅ mit Tests |
+| X01-Regeln, Checkout-Wege 2–170, Spielstand mit Legs/Sätzen, Statistik | ✅ mit Tests |
+| Datenbank: Tabellen, Zugriffsregeln, Counter-Funktionen, Fortschreiben im Baum, Scheiben-Warteschlange | ✅ mit Tests |
+| Admin-Anmeldung und Admin-Verwaltung | ✅ |
+| Turniere, Spieler, Startplätze, Check-in, Auslosung (Oberfläche) | ⏳ nächster Schritt |
+| Counter-Oberfläche (inkl. Offline-Absicherung) | ⏳ |
+| Live-Ansicht mobil, TV-Ansicht, Ranglisten | ⏳ |
+
+## Aufbau
+
+```
+index.html, admin.html          Seiten
+css/base.css                    Gestaltung
+js/config.js                    ← Supabase-Adresse und öffentlicher Schlüssel eintragen
+js/db.js                        Datenzugriff
+js/admin.js                     Turnierleitung
+js/engine/bracket.js            Turnierbäume (K.O., Doppel-K.O.), Formatvorlage
+js/engine/x01.js                501-Regeln, Checkouts, Spielstand, Statistik
+supabase/migrations/            Datenbank, Zugriffsregeln, Funktionen
+supabase/functions/admin-users  Admin-Zugänge anlegen/zurücksetzen/sperren
+test/                           Tests (Logik mit Node, Datenbank mit lokalem Postgres)
+```
+
+## Formatvorlage (Doppel-K.O.)
+
+„first to“ = so viele Legs braucht man zum Sieg. Jede Runde lässt sich vor und während des Turniers ändern;
+Spiele, die schon laufen oder beendet sind, behalten ihr Format.
+
+| Runde | Format |
+|---|---|
+| WB-Runde 1, Achtelfinale (mehr als 4 Spiele) | Best of 3 Legs |
+| WB-Viertelfinale, Halbfinale, Finale | Best of 5 Legs |
+| LB-Runden bis vor das LB-Halbfinale | Best of 3 Legs |
+| letzte zwei LB-Runden | Best of 5 Legs |
+| Grand Final (und ggf. Entscheidungsspiel) | Best of 7 Legs |
+
+---
+
+## Einrichtung (einmalig, ca. 30 Minuten)
+
+### 1. Supabase-Projekt anlegen
+1. Im Supabase-Dashboard **New project**, Name `dart-turnier`, Region **Central EU (Frankfurt)**.
+   (Kostenloser Plan: höchstens 2 aktive Projekte – ggf. ein anderes pausieren.)
+2. **SQL Editor › New query**: Inhalt von `supabase/migrations/001_dart_turnier.sql` einfügen und **Run**.
+
+### 2. Anmeldung einstellen
+1. **Authentication › Sign In / Providers**:
+   - *Allow new users to sign up*: **aus** (nur Admins legen Zugänge an)
+   - *Email*: aktiviert lassen, *Confirm email*: **aus**
+2. Sonst nichts – es gibt keinen Mailversand.
+
+### 3. Ersten Admin anlegen (dich)
+1. **Authentication › Users › Add user › Create new user**
+   - E-Mail: `robin@dart-turnier.example` (Benutzername + `@dart-turnier.example`; die Adresse ist nur ein Platzhalter)
+   - Passwort: selbst wählen
+   - *Auto Confirm User*: **an**
+2. **SQL Editor**:
+   ```sql
+   insert into public.admins (user_id, username, display_name)
+   select id, 'robin', 'Robin' from auth.users where email = 'robin@dart-turnier.example';
+   ```
+3. Danach meldest du dich in der App mit Benutzername `robin` an und legst alle weiteren Admins unter **Admins** an.
+
+### 4. Edge Function für die Admin-Verwaltung
+Entweder im Dashboard unter **Edge Functions › Deploy a new function › Via Editor**:
+Name `admin-users`, Inhalt von `supabase/functions/admin-users/index.ts` einfügen, **Deploy**.
+Oder per CLI: `supabase functions deploy admin-users`.
+*Verify JWT* eingeschaltet lassen.
+
+### 5. App verbinden
+In `js/config.js` eintragen (**Project Settings › API**):
+- `SUPABASE_URL` = Project URL
+- `SUPABASE_ANON_KEY` = `anon`/`publishable` key (öffentlich, darf im Code stehen).
+  **Niemals** den `service_role`/Secret-Key eintragen.
+
+Lokal testen: `python3 -m http.server 8000` und `http://localhost:8000` öffnen.
+
+### 6. Veröffentlichen (Vercel)
+Vercel › **Add New › Project** › dieses Repository › Framework *Other*, Build command leer, Output directory `.` › **Deploy**.
+Jede Änderung im Repository wird automatisch veröffentlicht.
+
+### 7. Aktiv halten (nur kostenloser Plan)
+Kostenlose Supabase-Projekte pausieren nach einer Woche ohne Aktivität. Der Workflow `keepalive.yml` fragt die
+Datenbank alle drei Tage kurz ab. Dafür im Repository unter **Settings › Secrets and variables › Actions** die Secrets
+`SUPABASE_URL` und `SUPABASE_ANON_KEY` anlegen.
+
+---
+
+## Tests
+
+```bash
+npm test                 # Turnierlogik, X01-Regeln, Statistik (Node ≥ 20)
+bash test/db_test.sh     # Datenbank: Zugriffsregeln, Counter, kompletter Turnierablauf (lokales Postgres 16)
+```
+Beide laufen auch automatisch bei jedem Push (GitHub Actions).
