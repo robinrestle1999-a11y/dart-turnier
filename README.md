@@ -59,10 +59,13 @@ Spiele, die schon laufen oder beendet sind, behalten ihr Format.
 
 ## Einrichtung (einmalig, ca. 30 Minuten)
 
+> **Stand 11.12.2026:** Projekt `dart-turnier` (Frankfurt) ist angelegt, Schritte 1, 4 und 5 sind erledigt.
+> Offen: Schritt 2 (Anmeldung einstellen), Schritt 3 (erster Admin), Schritt 6 (Vercel), Schritt 7 (Secrets).
+
 ### 1. Supabase-Projekt anlegen
 1. Im Supabase-Dashboard **New project**, Name `dart-turnier`, Region **Central EU (Frankfurt)**.
    (Kostenloser Plan: höchstens 2 aktive Projekte – ggf. ein anderes pausieren.)
-2. **SQL Editor › New query**: Inhalt von `supabase/migrations/001_dart_turnier.sql` einfügen und **Run**.
+2. **SQL Editor › New query**: Inhalt von `supabase/migrations/001_dart_turnier.sql` einfügen und **Run**, danach ebenso `002_revoke_trigger_fn.sql`.
 
 ### 2. Anmeldung einstellen
 1. **Authentication › Sign In / Providers**:
