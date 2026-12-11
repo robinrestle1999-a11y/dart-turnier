@@ -107,3 +107,11 @@ th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)
 .slot.bye .nm,.slot.open .nm{color:var(--mut);font-style:italic;font-size:12px}
 .slot b{font-variant-numeric:tabular-nums}
 .seed{font-style:normal;font-size:11px;color:var(--accent);margin-right:6px;font-weight:700}
+
+/* Feinschliff: kleine Buttons, Felder passen sich ihrem Platz an */
+input,select{max-width:100%}
+.btn.small{padding:6px 10px;font-size:13px}
+.board-card input{width:100%;padding:6px 10px;font-size:14px}
+.board-card .row{gap:4px}
+label.row{flex-direction:row;align-items:center}
+.board-card .btn.small{padding:5px 8px}
