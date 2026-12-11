@@ -139,6 +139,16 @@ export async function api() {
 
     /* ---------- Counter (Token aus dem QR-Code) ---------- */
     rpc,
+    /** Anwesenheit je Scheibe: erkennt, ob ein zweites Gerät dieselbe Scheibe zählt */
+    boardPresence(boardId, info, onSync) {
+      const ch = c.channel('board-' + boardId, {config: {presence: {key: info.device}}});
+      ch.on('presence', {event: 'sync'}, () => {
+        const st = ch.presenceState();
+        onSync(Object.entries(st).map(([key, metas]) => ({key, ...metas[metas.length - 1]})));
+      });
+      ch.subscribe(status => { if (status === 'SUBSCRIBED') ch.track(info); });
+      return () => c.removeChannel(ch);
+    },
   };
   return apiInstance;
 }

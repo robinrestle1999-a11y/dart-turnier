@@ -1,0 +1,50 @@
+/* Counter: große Ziele, gut lesbar aus 2 m Entfernung, Tablet quer und Handy hoch */
+body.counter{user-select:none;-webkit-user-select:none;touch-action:manipulation;overscroll-behavior:none}
+.c-head{display:flex;align-items:center;gap:10px;padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--line)}
+.c-warn{background:#4a3a0a;color:#ffe08a;padding:8px 14px;font-size:14px}
+.c-wait{min-height:calc(100vh - 52px)}
+.c-vs{display:flex;flex-direction:column;gap:6px;font-size:30px;margin:6px 0}
+.c-vs span{font-size:14px;color:var(--mut);font-weight:400}
+.c-choose{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.btn.big{font-size:20px;padding:16px 24px;min-width:120px}
+.c-info{display:flex;justify-content:space-between;gap:10px;padding:6px 14px;color:var(--mut);font-size:13px}
+.c-board{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 10px}
+.c-side{background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:10px 14px;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
+.c-side.on{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 14%,var(--panel))}
+.c-name{font-weight:700;font-size:18px;display:flex;align-items:center;gap:8px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c-dot{width:10px;height:10px;border-radius:50%;background:var(--accent);flex:none}
+.c-rest{font-family:var(--head);font-size:clamp(56px,12vw,120px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.c-hint{color:var(--accent);font-weight:700;font-size:18px;min-height:1.4em}
+.c-stats{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;color:var(--mut);font-size:13px}
+.c-stats b{color:var(--ink)}
+.c-pad{padding:10px;display:flex;flex-direction:column;gap:8px;max-width:720px;margin:0 auto;width:100%}
+.c-display{display:flex;justify-content:space-between;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:6px 16px}
+.c-display b{font-family:var(--head);font-size:40px;font-variant-numeric:tabular-nums}
+.c-display.shake{animation:shake .4s;border-color:var(--bad)}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.c-quick{display:grid;grid-template-columns:repeat(9,1fr);gap:6px}
+.c-quick .btn{padding:10px 0;font-size:15px}
+.c-keys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.c-keys .btn{font-size:28px;padding:14px 0;font-family:var(--head)}
+.c-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.c-actions .btn{padding:12px 0}
+.c-winner{font-size:26px;font-weight:700;color:var(--ok);margin:0}
+.big-num{font-family:var(--head);font-size:34px;margin:0}
+.sync{font-size:13px;font-weight:600}
+.sync.ok{color:var(--ok)}.sync.warn{color:var(--accent)}.sync.bad{color:var(--bad)}
+/* Tablet quer: Anzeige links, Tastatur rechts */
+@media (min-width:900px) and (orientation:landscape){
+  body.counter #app{display:grid;grid-template-columns:1.2fr 1fr;grid-template-rows:auto auto auto 1fr;min-height:100vh}
+  .c-head,.c-warn,.c-info{grid-column:1/-1}
+  .c-board{grid-column:1;grid-row:3/5;padding:10px;align-self:stretch;max-height:520px}
+  .c-board .c-side{padding:24px 14px;justify-content:center}
+  .c-rest{font-size:clamp(80px,10vw,150px)}
+  .c-pad{grid-column:2;grid-row:3/5}
+}
+/* Handy hoch: kompakter */
+@media (max-width:520px){
+  .c-quick{grid-template-columns:repeat(5,1fr)}
+  .c-keys .btn{padding:10px 0;font-size:24px}
+  .c-name{font-size:15px}
+  .c-hint{font-size:15px}
+}

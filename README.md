@@ -27,13 +27,15 @@ Es werden **keine E-Mails** verschickt. Admins legen neue Admins selbst an und s
 | Scheiben mit QR-Codes und Druckansicht | ✅ |
 | Auslosung mit Vorschau, Turnierbaum, Formate je Runde, Turnierstart | ✅ |
 | Spielbetrieb: Scheibenbelegung, Warteschlange, Ergebnis von Hand / kampflos | ✅ |
-| Counter-Oberfläche (inkl. Offline-Absicherung) | ⏳ |
+| Counter: Anwurf, Score-Tastatur, Checkout-Hinweise, Bust, Rückgängig, Spielende bestätigen | ✅ |
+| Counter: Offline-Absicherung (lokal speichern, nachsenden, Neuladen ohne Netz), Bildschirm bleibt an, Hinweis bei zweitem Gerät | ✅ |
 | Live-Ansicht mobil, TV-Ansicht, Ranglisten | ⏳ |
 
 ## Aufbau
 
 ```
-index.html, admin.html          Seiten
+index.html, admin.html, counter.html   Seiten
+sw.js                           Service Worker (Counter startet auch ohne Netz)
 css/base.css                    Gestaltung
 js/config.js                    ← Supabase-Adresse und öffentlicher Schlüssel eintragen
 js/db.js                        Datenzugriff
@@ -118,6 +120,7 @@ Datenbank alle drei Tage kurz ab. Dafür im Repository unter **Settings › Secr
 ```bash
 npm test                 # Turnierlogik, X01-Regeln, Statistik (Node ≥ 20)
 python3 test/ui_admin_test.py   # Oberfläche Turnierleitung mit Attrappe (Playwright + Chrome)
+python3 test/ui_counter_test.py # Counter inkl. Netzausfall und Neuladen mit Server-Attrappe
 bash test/db_test.sh     # Datenbank: Zugriffsregeln, Counter, kompletter Turnierablauf (lokales Postgres 16)
 ```
 Beide laufen auch automatisch bei jedem Push (GitHub Actions).

@@ -1,0 +1,10 @@
+{
+  "name": "Dart-Turnier",
+  "short_name": "Dart-Turnier",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0F1412",
+  "theme_color": "#0F1412"
+}
