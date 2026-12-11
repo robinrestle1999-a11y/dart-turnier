@@ -1,0 +1,480 @@
+/* =========================================================================
+   Ein Turnier verwalten: Einstellungen, Startplätze, Scheiben & QR,
+   Auslosung & Turnierbaum, Spielbetrieb
+   ========================================================================= */
+import {esc, toast, modal, confirmDialog, fmtDate, appUrl, qrSvg} from '../ui/common.js';
+import {errText} from '../db.js';
+import {STATUS_LABEL, FORMAT_LABEL, OUT_LABEL} from './labels.js';
+import {editPlayer, playerLabel} from './players.js';
+import {generateBracket, drawOrder, initState, defaultFormats, formatLabel} from '../engine/bracket.js';
+import {renderBracket, viewFromDb, viewFromEngine, matchLabel} from '../ui/bracket-view.js';
+
+const TABS = [
+  ['einstellungen', 'Einstellungen'], ['startplaetze', 'Startplätze'], ['scheiben', 'Scheiben & QR'],
+  ['baum', 'Auslosung & Baum'], ['spielbetrieb', 'Spielbetrieb'],
+];
+
+export async function renderTournament(main, ctx, tid, tab) {
+  const {db} = ctx;
+  main.innerHTML = `<div class="card mut">Turnier wird geladen …</div>`;
+  const S = {t: null, entries: [], players: [], boards: [], rounds: [], matches: [], preview: null};
+  const load = async () => {
+    [S.t, S.entries, S.players, S.boards, S.rounds, S.matches] = await Promise.all([
+      db.getTournament(tid), db.listEntries(tid), db.listPlayers(), db.listBoards(tid), db.listRounds(tid), db.listMatches(tid)]);
+  };
+  try { await load(); } catch (e) { main.innerHTML = `<div class="card err">${esc(errText(e))}</div>`; return; }
+
+  const hasBracket = () => S.matches.length > 0;
+  const started = () => S.matches.some(m => ['live', 'done'].includes(m.status) && m.result_source !== 'bye');
+  const names = () => Object.fromEntries(S.entries.map(e => [e.id, e.name]));
+
+  const draw = () => {
+    const t = S.t;
+    main.innerHTML = `
+      <div class="row" style="margin-bottom:6px"><a href="#/turniere" class="mut small">← Alle Turniere</a></div>
+      <div class="row" style="margin-bottom:14px">
+        <h1 style="margin:0">${esc(t.name)}</h1><span class="badge st-${t.status}">${STATUS_LABEL[t.status]}</span>
+        <div class="spacer"></div>
+        <span class="mut small">${fmtDate(t.event_date)} · ${FORMAT_LABEL[t.format]} · ${t.start_score} ${OUT_LABEL[t.out_mode]}</span>
+      </div>
+      <nav class="subtabs">${TABS.map(([k, l]) => `<a class="${k === tab ? 'on' : ''}" href="#/turnier/${tid}/${k}">${l}</a>`).join('')}</nav>
+      <div id="sec"></div>`;
+    const sec = main.querySelector('#sec');
+    ({einstellungen: secSettings, startplaetze: secEntries, scheiben: secBoards, baum: secBracket, spielbetrieb: secPlay}[tab] || secEntries)(sec);
+  };
+
+  /* ================= Einstellungen ================= */
+  function secSettings(sec) {
+    const t = S.t, locked = hasBracket(), running = ['running', 'finished'].includes(t.status);
+    const opt = (v, l, cur) => `<option value="${v}" ${String(cur) === String(v) ? 'selected' : ''}>${l}</option>`;
+    sec.innerHTML = `<form class="card stack" id="sf">
+      <div class="form2">
+        <label class="full">Name<input name="name" value="${esc(t.name)}" required></label>
+        <label>Datum<input name="event_date" type="date" value="${t.event_date || ''}"></label>
+        <label>Turniermodus<select name="format" ${locked ? 'disabled' : ''}>${opt('double_ko', 'Doppel-K.O.', t.format)}${opt('ko', 'K.O.', t.format)}</select></label>
+        <label>Startpunkte<select name="start_score" ${running ? 'disabled' : ''}>${[301, 501, 701].map(v => opt(v, v, t.start_score)).join('')}</select></label>
+        <label>Check-out<select name="out_mode" ${running ? 'disabled' : ''}>${opt('double', 'Double-Out', t.out_mode)}${opt('master', 'Master-Out (Double oder Triple)', t.out_mode)}${opt('single', 'Single-Out', t.out_mode)}</select></label>
+        <label>Erfassung im Counter<select name="input_mode" ${running ? 'disabled' : ''}>${opt('visit', 'pro Aufnahme (Summe)', t.input_mode)}${opt('dart', 'pro Dart (folgt nach dem 28.12.)', t.input_mode)}</select></label>
+        <label>Auslosung<select name="seeding" ${locked ? 'disabled' : ''}>${opt('random', 'zufällig', t.seeding)}${opt('manual', 'mit Setzliste', t.seeding)}</select></label>
+      </div>
+      <div class="stack">
+        ${t.format === 'double_ko' ? `<label class="check"><input type="checkbox" name="grand_final_reset" ${t.grand_final_reset ? 'checked' : ''} ${locked ? 'disabled' : ''}>
+          Grand Final mit Reset: Gewinnt der Loser-Bracket-Sieger das erste Finale, gibt es ein Entscheidungsspiel</label>` : ''}
+        ${t.format === 'ko' ? `<label class="check"><input type="checkbox" name="third_place" ${t.third_place ? 'checked' : ''} ${locked ? 'disabled' : ''}> Spiel um Platz 3</label>` : ''}
+        <label class="check"><input type="checkbox" name="ask_double_darts" ${t.ask_double_darts ? 'checked' : ''}> Beim Checkout „Darts aufs Doppel“ abfragen (für die Checkout-Quote, kostet etwas Zeit)</label>
+        <label class="check"><input type="checkbox" name="is_public" ${t.is_public ? 'checked' : ''}> Für Besucher sichtbar (Live-Ansicht per QR-Code)</label>
+      </div>
+      ${locked ? `<p class="small mut">Modus, Auslosung und Finale sind gesperrt, weil der Turnierbaum schon erzeugt ist. Zum Ändern den Baum unter „Auslosung & Baum“ verwerfen.</p>` : ''}
+      ${running ? `<p class="small mut">Spielregeln sind gesperrt, solange das Turnier läuft.</p>` : ''}
+      <div class="row"><button class="btn primary">Speichern</button><div class="spacer"></div>
+        ${!started() ? `<button type="button" class="btn ghost danger" id="del">Turnier löschen</button>` : ''}</div>
+    </form>`;
+    const f = sec.querySelector('#sf');
+    f.format.onchange = () => { S.t = {...S.t, format: f.format.value}; secSettings(sec); };
+    f.onsubmit = async e => {
+      e.preventDefault();
+      const patch = {id: t.id, name: f.name.value.trim() || t.name, event_date: f.event_date.value || null,
+        ask_double_darts: f.ask_double_darts.checked, is_public: f.is_public.checked};
+      if (!locked) Object.assign(patch, {format: f.format.value, seeding: f.seeding.value,
+        grand_final_reset: f.grand_final_reset ? f.grand_final_reset.checked : t.grand_final_reset,
+        third_place: f.third_place ? f.third_place.checked : t.third_place});
+      if (!running) Object.assign(patch, {start_score: +f.start_score.value, out_mode: f.out_mode.value, input_mode: f.input_mode.value === 'dart' ? 'visit' : f.input_mode.value});
+      if (f.input_mode.value === 'dart') toast('Erfassung pro Dart folgt später – bleibt vorerst „pro Aufnahme“.');
+      try { S.t = await db.saveTournament(patch); toast('Gespeichert'); draw(); } catch (err) { toast(errText(err)); }
+    };
+    const del = sec.querySelector('#del');
+    if (del) del.onclick = async () => {
+      if (!await confirmDialog('Turnier löschen', `„${t.name}“ mit allen Startplätzen, Scheiben und Spielen löschen? Die Spieler bleiben erhalten.`, 'Löschen', true)) return;
+      try { await db.deleteTournament(t.id); location.hash = '#/turniere'; } catch (err) { toast(errText(err)); }
+    };
+  }
+
+  /* ================= Startplätze ================= */
+  function secEntries(sec) {
+    const locked = hasBracket(), manual = S.t.seeding === 'manual';
+    const pmap = Object.fromEntries(S.players.map(p => [p.id, p]));
+    const used = new Set(S.entries.flatMap(e => e.player_ids));
+    const active = S.entries.filter(e => !e.withdrawn);
+    const checked = active.filter(e => e.checked_in).length;
+    sec.innerHTML = `<div class="card stack">
+      <div class="row">
+        <span><b>${active.length}</b> angemeldet · <b>${checked}</b> eingecheckt</span><div class="spacer"></div>
+        ${locked ? '' : `<button class="btn" id="addS">+ Einzelspieler</button><button class="btn" id="addT">+ Team</button>`}
+      </div>
+      ${S.entries.length ? `<table class="tbl"><thead><tr><th>Startplatz</th><th class="hide-sm">Mitglieder</th>${manual ? '<th>Setzplatz</th>' : ''}<th>Check-in</th><th></th></tr></thead><tbody>
+        ${S.entries.map(e => `<tr class="${e.withdrawn ? 'archived' : ''}">
+          <td><b>${esc(e.name)}</b> ${e.kind === 'team' ? '<span class="badge">Team</span>' : ''} ${e.withdrawn ? '<span class="badge bad">zurückgezogen</span>' : ''}</td>
+          <td class="hide-sm small mut">${e.player_ids.map(id => esc(pmap[id] ? playerLabel(pmap[id]) : '?')).join(', ')}</td>
+          ${manual ? `<td><input class="seed-in" type="number" min="1" value="${e.seed || ''}" data-seed="${e.id}" ${locked ? 'disabled' : ''} placeholder="–"></td>` : ''}
+          <td><label class="switch"><input type="checkbox" data-ci="${e.id}" ${e.checked_in ? 'checked' : ''} ${locked || e.withdrawn ? 'disabled' : ''}><span></span></label></td>
+          <td class="row" style="justify-content:flex-end">
+            ${e.kind === 'team' && !locked ? `<button class="btn ghost small" data-team="${e.id}">Bearbeiten</button>` : ''}
+            ${locked ? '' : `<button class="btn ghost small danger" data-del="${e.id}">Entfernen</button>`}
+          </td></tr>`).join('')}
+      </tbody></table>` : `<p class="mut">Noch keine Startplätze. Füge Einzelspieler oder Teams hinzu.</p>`}
+      ${S.entries.length && !locked ? `<div class="row"><button class="btn small" id="ciAll">Alle einchecken</button><button class="btn small ghost" id="ciNone">Check-in zurücksetzen</button></div>` : ''}
+      <p class="small mut">${locked ? 'Der Turnierbaum ist erzeugt – Startplätze sind gesperrt.' :
+        'Ausgelost werden nur eingecheckte Startplätze. Teams und Einzelspieler spielen im selben Baum; die Statistik läuft je Startplatz.'}
+        ${manual && !locked ? ' Setzplatz 1 = stärkster Startplatz; ohne Setzplatz wird zugelost.' : ''}</p>
+    </div>`;
+
+    const reload = async () => { S.entries = await db.listEntries(tid); S.players = await db.listPlayers(); secEntries(sec); };
+    const pickPlayers = async (title, okLabel, preselected = [], withName = false, team = null) => {
+      let all = S.players.filter(p => !p.archived && (!used.has(p.id) || preselected.includes(p.id)));
+      const r = await modal({
+        title,
+        body: `${withName ? `<label>Teamname<input name="tname" value="${esc(team ? team.name : '')}" required></label>` : ''}
+          <div class="row"><input name="q" placeholder="Suchen …" style="flex:1"><button type="button" class="btn small" data-new>+ Neuer Spieler</button></div>
+          <div class="picklist" data-list></div>`,
+        buttons: [{label: 'Abbrechen', value: null}, {label: okLabel, value: 'ok', primary: true}],
+        onMount: f => {
+          const sel = new Set(preselected);
+          const list = f.querySelector('[data-list]');
+          const paint = () => {
+            const q = f.q.value.trim().toLowerCase();
+            const shown = all.filter(p => !q || (p.name + ' ' + (p.nickname || '')).toLowerCase().includes(q));
+            list.innerHTML = shown.length ? shown.map(p => `<label class="check"><input type="checkbox" value="${p.id}" ${sel.has(p.id) ? 'checked' : ''}> ${esc(playerLabel(p))}</label>`).join('')
+              : `<p class="mut small">${all.length ? 'Kein Treffer.' : 'Alle Spieler sind schon eingetragen – lege einen neuen an.'}</p>`;
+            list.querySelectorAll('input').forEach(i => i.onchange = () => { i.checked ? sel.add(i.value) : sel.delete(i.value); });
+          };
+          f.q.oninput = paint;
+          f.querySelector('[data-new]').onclick = async () => {
+            const p = await editPlayer(db, {name: f.q.value.trim()});
+            if (p) { S.players.push(p); all.unshift(p); sel.add(p.id); f.q.value = ''; paint(); }
+          };
+          f._sel = sel; paint();
+        },
+        validate: f => {
+          if (withName && !f.tname.value.trim()) return 'Bitte einen Teamnamen eingeben.';
+          if (!f._sel.size) return 'Bitte mindestens einen Spieler auswählen.';
+          if (withName && f._sel.size < 2) return 'Ein Team braucht mindestens 2 Spieler.';
+          return '';
+        },
+      });
+      return r ? {ids: [...r.form._sel], name: withName ? r.form.tname.value.trim() : null} : null;
+    };
+
+    const addS = sec.querySelector('#addS');
+    if (addS) addS.onclick = async () => {
+      const r = await pickPlayers('Einzelspieler hinzufügen', 'Hinzufügen');
+      if (!r) return;
+      const pm = Object.fromEntries(S.players.map(p => [p.id, p]));
+      try {
+        for (const id of r.ids) await db.saveEntry({tournament_id: tid, kind: 'single', name: pm[id].name}, [id]);
+        toast(`${r.ids.length} Startplatz/-plätze hinzugefügt`); reload();
+      } catch (e) { toast(errText(e)); }
+    };
+    const addT = sec.querySelector('#addT');
+    if (addT) addT.onclick = async () => {
+      const r = await pickPlayers('Team hinzufügen', 'Team anlegen', [], true);
+      if (!r) return;
+      try { await db.saveEntry({tournament_id: tid, kind: 'team', name: r.name}, r.ids); toast('Team angelegt'); reload(); } catch (e) { toast(errText(e)); }
+    };
+    sec.querySelectorAll('[data-team]').forEach(b => b.onclick = async () => {
+      const e = S.entries.find(x => x.id === b.dataset.team);
+      const r = await pickPlayers('Team bearbeiten', 'Speichern', e.player_ids, true, e);
+      if (!r) return;
+      try { await db.saveEntry({...e, name: r.name}, r.ids); reload(); } catch (err) { toast(errText(err)); }
+    });
+    sec.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
+      const e = S.entries.find(x => x.id === b.dataset.del);
+      if (!await confirmDialog('Startplatz entfernen', `„${e.name}“ aus dem Turnier entfernen? Der Spieler bleibt in der Spielerliste.`, 'Entfernen', true)) return;
+      try { await db.deleteEntry(e.id); reload(); } catch (err) { toast(errText(err)); }
+    });
+    sec.querySelectorAll('[data-ci]').forEach(i => i.onchange = async () => {
+      try { await db.patchEntries([i.dataset.ci], {checked_in: i.checked}); S.entries.find(x => x.id === i.dataset.ci).checked_in = i.checked; secEntries(sec); }
+      catch (err) { toast(errText(err)); i.checked = !i.checked; }
+    });
+    sec.querySelectorAll('[data-seed]').forEach(i => i.onchange = async () => {
+      const v = i.value ? +i.value : null;
+      if (v && S.entries.some(x => x.id !== i.dataset.seed && x.seed === v)) { toast(`Setzplatz ${v} ist schon vergeben.`); i.value = ''; return; }
+      try { await db.patchEntries([i.dataset.seed], {seed: v}); S.entries.find(x => x.id === i.dataset.seed).seed = v; } catch (err) { toast(errText(err)); }
+    });
+    const all = sec.querySelector('#ciAll'), none = sec.querySelector('#ciNone');
+    if (all) all.onclick = async () => { await db.patchEntries(active.map(e => e.id), {checked_in: true}); reload(); };
+    if (none) none.onclick = async () => { await db.patchEntries(S.entries.map(e => e.id), {checked_in: false}); reload(); };
+  }
+
+  /* ================= Scheiben & QR ================= */
+  async function secBoards(sec) {
+    const counterUrl = b => appUrl('counter.html', {k: b.token});
+    const liveUrl = appUrl('live.html', {t: tid});
+    sec.innerHTML = `<div class="card stack">
+        <div class="row"><b>${S.boards.length} Scheibe(n)</b><div class="spacer"></div>
+          <label class="row small">Anzahl <input id="cnt" type="number" min="1" max="40" value="${Math.max(S.boards.length, 8)}" style="width:80px"></label>
+          <button class="btn" id="mk">Scheiben anlegen</button>
+          <button class="btn primary" id="print" ${S.boards.length ? '' : 'disabled'}>QR-Codes drucken</button></div>
+        ${S.boards.length ? `<div class="boards">${S.boards.map(b => `
+          <div class="board-card ${b.active ? '' : 'off'}">
+            <div class="qr" data-qr="${b.id}"></div>
+            <div class="stack" style="flex:1;min-width:0">
+              <div class="row"><b>Scheibe ${b.number}</b>${b.active ? '' : '<span class="badge bad">aus</span>'}</div>
+              <input value="${esc(b.name || '')}" placeholder="Bezeichnung (optional)" data-name="${b.id}">
+              <div class="row">
+                <button class="btn ghost small" data-copy="${b.id}">Link kopieren</button>
+                <button class="btn ghost small" data-rot="${b.id}">Neuer Code</button>
+                <button class="btn ghost small" data-act="${b.id}">${b.active ? 'Deaktivieren' : 'Aktivieren'}</button>
+                ${hasBracket() ? '' : `<button class="btn ghost small danger" data-del="${b.id}">Löschen</button>`}
+              </div>
+            </div>
+          </div>`).join('')}</div>` : '<p class="mut">Noch keine Scheiben.</p>'}
+        <p class="small mut">Jede Scheibe hat einen eigenen QR-Code für den Counter. Wer ihn scannt, kann ohne Anmeldung die Spiele dieser Scheibe zählen.
+          Wird ein Code weitergegeben, erzeuge einen neuen – der alte wird sofort ungültig.</p>
+      </div>
+      <div class="card stack" style="margin-top:16px">
+        <div class="row"><div class="qr" id="liveqr"></div><div class="stack">
+          <b>Besucher-QR-Code (Live-Ansicht)</b>
+          <span class="small mut">Für Zuschauer: laufende Spiele, Turnierbaum, Statistik – nur lesen.</span>
+          <div class="row"><button class="btn ghost small" id="copyLive">Link kopieren</button></div>
+        </div></div>
+      </div>`;
+    const reload = async () => { S.boards = await db.listBoards(tid); secBoards(sec); };
+    sec.querySelector('#mk').onclick = async () => {
+      const n = +sec.querySelector('#cnt').value;
+      const have = new Set(S.boards.map(b => b.number));
+      try { for (let i = 1; i <= n; i++) if (!have.has(i)) await db.addBoard(tid, i); reload(); toast('Scheiben angelegt'); } catch (e) { toast(errText(e)); }
+    };
+    sec.querySelectorAll('[data-name]').forEach(i => i.onchange = () => db.updateBoard(i.dataset.name, {name: i.value.trim() || null}).catch(e => toast(errText(e))));
+    sec.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
+      try { await navigator.clipboard.writeText(counterUrl(S.boards.find(x => x.id === b.dataset.copy))); toast('Link kopiert'); } catch { toast('Kopieren nicht möglich'); }
+    });
+    sec.querySelector('#copyLive').onclick = async () => { try { await navigator.clipboard.writeText(liveUrl); toast('Link kopiert'); } catch { toast('Kopieren nicht möglich'); } };
+    sec.querySelectorAll('[data-rot]').forEach(b => b.onclick = async () => {
+      if (!await confirmDialog('Neuer Zugangscode', 'Der bisherige QR-Code dieser Scheibe wird sofort ungültig. Den neuen Code ausdrucken und auslegen.', 'Neuen Code erzeugen')) return;
+      try { await db.rotateToken(b.dataset.rot); reload(); toast('Neuer Code erzeugt'); } catch (e) { toast(errText(e)); }
+    });
+    sec.querySelectorAll('[data-act]').forEach(b => b.onclick = async () => {
+      const bo = S.boards.find(x => x.id === b.dataset.act);
+      try { await db.updateBoard(bo.id, {active: !bo.active}); reload(); } catch (e) { toast(errText(e)); }
+    });
+    sec.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
+      try { await db.deleteBoard(b.dataset.del); reload(); } catch (e) { toast(errText(e)); }
+    });
+    sec.querySelector('#print').onclick = () => printQr(S, counterUrl, liveUrl);
+    // QR-Codes zeichnen
+    try {
+      for (const b of S.boards) { const el = sec.querySelector(`[data-qr="${b.id}"]`); if (el && b.token) el.innerHTML = await qrSvg(counterUrl(b), 3); }
+      sec.querySelector('#liveqr').innerHTML = await qrSvg(liveUrl, 3);
+    } catch (e) { toast(errText(e)); }
+  }
+
+  /* ================= Auslosung & Turnierbaum ================= */
+  function secBracket(sec) {
+    if (hasBracket()) return bracketExisting(sec);
+    const t = S.t;
+    const parts = S.entries.filter(e => e.checked_in && !e.withdrawn);
+    const seeded = t.seeding === 'manual' ? parts.filter(e => e.seed).sort((a, b) => a.seed - b.seed).map(e => e.id) : [];
+    const min = t.format === 'double_ko' ? 3 : 2;
+    const doDraw = () => {
+      const order = drawOrder(parts.map(e => e.id), seeded);
+      const bracket = generateBracket({format: t.format, entries: order, grandFinalReset: t.grand_final_reset, thirdPlace: t.third_place});
+      S.preview = {bracket, formats: defaultFormats(bracket), state: initState(bracket)};
+      secBracket(sec);
+    };
+    if (!S.preview) {
+      sec.innerHTML = `<div class="card stack">
+        <h2>Auslosung</h2>
+        <p><b>${parts.length}</b> eingecheckte Startplätze${seeded.length ? `, davon <b>${seeded.length}</b> gesetzt` : ''}.
+          ${t.seeding === 'manual' ? 'Gesetzte Startplätze bekommen feste Positionen, der Rest wird zugelost.' : 'Alle Positionen werden zufällig gelost.'}</p>
+        ${parts.length < min ? `<p class="err">Für ${FORMAT_LABEL[t.format]} braucht es mindestens ${min} eingecheckte Startplätze (unter „Startplätze“).</p>` : ''}
+        <div><button class="btn primary" id="draw" ${parts.length < min ? 'disabled' : ''}>Auslosen (Vorschau)</button></div>
+        <p class="small mut">Die Vorschau kannst du beliebig oft neu auslosen. Erst „Festschreiben“ legt den Turnierbaum an.</p>
+      </div>`;
+      const d = sec.querySelector('#draw'); if (d) d.onclick = doDraw;
+      return;
+    }
+    const {bracket, formats, state} = S.preview;
+    const byes = state.matches.filter(m => m.status === 'bye' && m.round_key === 'W1').length;
+    sec.innerHTML = `<div class="card stack">
+        <div class="row"><h2 style="margin:0">Vorschau</h2><div class="spacer"></div>
+          <button class="btn" id="redraw">Neu auslosen</button><button class="btn ghost" id="cancel">Verwerfen</button>
+          <button class="btn primary" id="commit">Festschreiben</button></div>
+        <p class="small mut">${parts.length} Startplätze im ${bracket.matches.filter(m => m.round_key === 'W1').length * 2}er-Baum${byes ? `, ${byes} Freilos(e) in Runde 1` : ''}.
+          Formate je Runde unten anpassen – sie lassen sich auch während des Turniers noch ändern.</p>
+      </div>
+      ${formatTable(bracket.rounds, formats, true)}
+      <div class="card" style="margin-top:16px;overflow:auto">${renderBracket(bracket.rounds, viewFromEngine(state, names()), {formats, showSeeds: true, hideByes: false})}</div>`;
+    sec.querySelector('#redraw').onclick = doDraw;
+    sec.querySelector('#cancel').onclick = () => { S.preview = null; secBracket(sec); };
+    sec.querySelectorAll('[data-fs],[data-fl]').forEach(sel => sel.onchange = () => {
+      const k = sel.dataset.fs || sel.dataset.fl;
+      formats[k] = {sets: +sec.querySelector(`[data-fs="${k}"]`).value, legs: +sec.querySelector(`[data-fl="${k}"]`).value};
+      secBracket(sec);
+    });
+    sec.querySelector('#commit').onclick = async () => {
+      if (!await confirmDialog('Auslosung festschreiben', 'Der Turnierbaum wird so angelegt. Danach sind Startplätze und Modus gesperrt (zurück geht es nur über „Baum verwerfen“, solange noch kein Spiel gespielt wurde).', 'Festschreiben')) return;
+      try {
+        await db.createBracket(tid, {rounds: bracket.rounds, matches: bracket.matches}, formats);
+        if (S.t.status === 'draft') S.t = await db.saveTournament({id: tid, status: 'checkin'});
+        S.preview = null; await load(); toast('Turnierbaum angelegt'); draw();
+      } catch (e) { toast(errText(e)); }
+    };
+  }
+
+  function formatTable(rounds, formats, editable, roundIds = null) {
+    const legOpts = cur => Array.from({length: 9}, (_, i) => i + 1).map(n => `<option value="${n}" ${n === cur ? 'selected' : ''}>${n} (Best of ${2 * n - 1})</option>`).join('');
+    const setOpts = cur => [0, 1, 2, 3, 4, 5].map(n => `<option value="${n}" ${n === cur ? 'selected' : ''}>${n ? `${n} (Best of ${2 * n - 1})` : 'ohne Sätze'}</option>`).join('');
+    return `<div class="card stack" style="margin-top:16px"><h2>Spielformat je Runde</h2>
+      <table class="tbl"><thead><tr><th>Runde</th><th>Sätze zum Sieg</th><th>Legs zum Sieg ${'(je Satz)'}</th><th class="hide-sm">Ergibt</th>${roundIds ? '<th></th>' : ''}</tr></thead><tbody>
+      ${rounds.map(r => { const f = formats[r.key]; return `<tr><td><b>${esc(r.name)}</b></td>
+        <td><select data-fs="${r.key}" ${editable ? '' : 'disabled'}>${setOpts(f.sets)}</select></td>
+        <td><select data-fl="${r.key}" ${editable ? '' : 'disabled'}>${legOpts(f.legs)}</select></td>
+        <td class="hide-sm small mut">${esc(formatLabel(f))}</td>
+        ${roundIds ? `<td><button class="btn small" data-fsave="${r.key}" hidden>Übernehmen</button></td>` : ''}</tr>`; }).join('')}
+      </tbody></table>
+      <p class="small mut">„Legs zum Sieg“ = so viele Legs braucht man (first to). Mit Sätzen gilt die Zahl je Satz.</p></div>`;
+  }
+
+  function bracketExisting(sec) {
+    const formats = Object.fromEntries(S.rounds.map(r => [r.key, {sets: r.sets_to_win, legs: r.legs_to_win}]));
+    const boards = Object.fromEntries(S.boards.map(b => [b.id, b.number]));
+    const canStart = !['running', 'finished'].includes(S.t.status);
+    sec.innerHTML = `<div class="card stack">
+        <div class="row"><h2 style="margin:0">Turnierbaum</h2><div class="spacer"></div>
+          ${!started() ? `<button class="btn ghost danger" id="discard">Baum verwerfen</button>` : ''}
+          ${canStart ? `<button class="btn primary" id="start" ${S.boards.some(b => b.active) ? '' : 'disabled'}>Turnier starten</button>` : ''}</div>
+        ${canStart ? `<p class="small mut">„Turnier starten“ belegt die freien Scheiben mit den ersten Spielen. ${S.boards.some(b => b.active) ? '' : '<b>Lege vorher Scheiben an.</b>'}</p>` : ''}
+      </div>
+      ${formatTable(S.rounds, formats, true, true)}
+      <div class="card" style="margin-top:16px;overflow:auto">${renderBracket(S.rounds, viewFromDb(S.rounds, S.matches, names(), boards))}</div>`;
+    sec.querySelectorAll('[data-fs],[data-fl]').forEach(sel => sel.onchange = () => {
+      const k = sel.dataset.fs || sel.dataset.fl; sec.querySelector(`[data-fsave="${k}"]`).hidden = false;
+    });
+    sec.querySelectorAll('[data-fsave]').forEach(b => b.onclick = async () => {
+      const k = b.dataset.fsave, r = S.rounds.find(x => x.key === k);
+      const sets = +sec.querySelector(`[data-fs="${k}"]`).value, legs = +sec.querySelector(`[data-fl="${k}"]`).value;
+      try {
+        const kept = await db.setRoundFormat(r.id, sets, legs);
+        S.rounds = await db.listRounds(tid);
+        toast(kept ? `Gespeichert – ${kept} laufende/beendete(s) Spiel(e) behalten das alte Format` : 'Format gespeichert');
+        bracketExisting(sec);
+      } catch (e) { toast(errText(e)); }
+    });
+    const disc = sec.querySelector('#discard');
+    if (disc) disc.onclick = async () => {
+      if (!await confirmDialog('Baum verwerfen', 'Alle Spiele werden gelöscht, die Auslosung kann neu gemacht werden.', 'Verwerfen', true)) return;
+      try { await db.discardBracket(tid); S.t = await db.saveTournament({id: tid, status: 'draft'}); await load(); draw(); } catch (e) { toast(errText(e)); }
+    };
+    const st = sec.querySelector('#start');
+    if (st) st.onclick = async () => {
+      if (!await confirmDialog('Turnier starten', 'Die ersten Spiele werden auf die Scheiben verteilt und erscheinen dort im Counter.', 'Starten')) return;
+      try { await db.startTournament(tid); await load(); toast('Turnier läuft!'); location.hash = `#/turnier/${tid}/spielbetrieb`; } catch (e) { toast(errText(e)); }
+    };
+  }
+
+  /* ================= Spielbetrieb ================= */
+  function secPlay(sec) {
+    const nm = names();
+    const rmap = Object.fromEntries(S.rounds.map(r => [r.id, r]));
+    const score = m => (m.sets_to_win || 0) > 0 ? `${m.sets_a}:${m.sets_b} Sätze (${m.legs_a}:${m.legs_b})` : `${m.legs_total_a}:${m.legs_total_b}`;
+    const vs = m => `<b>${esc(nm[m.entry_a] || '?')}</b> <span class="mut">gegen</span> <b>${esc(nm[m.entry_b] || '?')}</b>`;
+    if (!hasBracket()) { sec.innerHTML = `<div class="card mut">Noch kein Turnierbaum – zuerst unter „Auslosung & Baum“ auslosen.</div>`; return; }
+    const onBoard = Object.fromEntries(S.matches.filter(m => ['queued', 'live'].includes(m.status) && m.board_id).map(m => [m.board_id, m]));
+    const waiting = S.matches.filter(m => m.status === 'ready' || (m.status === 'queued' && !m.board_id))
+      .sort((a, b) => (rmap[a.round_id]?.sched ?? 0) - (rmap[b.round_id]?.sched ?? 0) || a.position - b.position);
+    const done = S.matches.filter(m => m.status === 'done').sort((a, b) => (b.finished_at || '').localeCompare(a.finished_at || '')).slice(0, 12);
+    const freeBoards = S.boards.filter(b => b.active && !onBoard[b.id]);
+    // Anzahl echter Spiele: K.O. n-1 (+ Platz 3), Doppel-K.O. 2n-2 (+ Entscheidungsspiel, falls nötig)
+    const n = new Set(S.matches.filter(m => m.bracket === 'W' && m.round_no === 1).flatMap(m => [m.entry_a, m.entry_b]).filter(Boolean)).size;
+    const gf2 = S.matches.find(m => m.conditional);
+    const totalPlay = S.t.format === 'double_ko' ? 2 * n - 2 + (gf2 && !['pending', 'skipped'].includes(gf2.status) ? 1 : 0)
+      : n - 1 + (S.matches.some(m => m.bracket === 'P3') ? 1 : 0);
+    sec.innerHTML = `
+      ${S.t.status !== 'running' && S.t.status !== 'finished' ? `<div class="card stack"><p>Das Turnier ist noch nicht gestartet.</p><div><a class="btn primary" href="#/turnier/${tid}/baum">Zum Start</a></div></div>` : ''}
+      ${S.t.status === 'finished' ? `<div class="card"><b>Turnier beendet.</b></div>` : ''}
+      <div class="row" style="margin:12px 0"><span class="mut">${S.matches.filter(m => m.status === 'done').length} von ${totalPlay} Spielen beendet</span><div class="spacer"></div>
+        <button class="btn" id="assign" ${freeBoards.length && waiting.length && S.t.status === 'running' ? '' : 'disabled'}>Freie Scheiben belegen</button></div>
+      <div class="boards">${S.boards.filter(b => b.active).map(b => { const m = onBoard[b.id]; return `
+        <div class="board-card play ${m ? 'st-' + m.status : 'free'}"><div class="stack" style="flex:1;min-width:0">
+          <div class="row"><b>Scheibe ${b.number}</b>${b.name ? `<span class="mut small">${esc(b.name)}</span>` : ''}<div class="spacer"></div>
+            <span class="badge">${m ? (m.status === 'live' ? 'läuft' : 'aufgerufen') : 'frei'}</span></div>
+          ${m ? `<div>${vs(m)}</div><div class="small mut">${esc(rmap[m.round_id]?.name || '')} · ${matchLabel(m.key)}${m.status === 'live' ? ' · ' + score(m) : ''}</div>
+            <div class="row"><button class="btn small" data-res="${m.id}">Ergebnis eintragen</button>
+            ${m.status === 'queued' ? `<button class="btn ghost small" data-unq="${m.id}">Von Scheibe nehmen</button>` : ''}</div>`
+          : `<div class="mut small">${waiting.length ? 'wartet auf Zuweisung' : 'kein spielbereites Spiel'}</div>`}
+        </div></div>`; }).join('')}</div>
+      <div class="card stack" style="margin-top:16px"><h2>Warteschlange (${waiting.length})</h2>
+        ${waiting.length ? `<table class="tbl"><tbody>${waiting.map(m => `<tr><td>${vs(m)}<div class="small mut">${esc(rmap[m.round_id]?.name || '')} · ${matchLabel(m.key)}</div></td>
+          <td class="row" style="justify-content:flex-end">
+            ${freeBoards.length ? `<select data-to="${m.id}"><option value="">Scheibe …</option>${freeBoards.map(b => `<option value="${b.id}">Scheibe ${b.number}</option>`).join('')}</select>` : ''}
+            <button class="btn ghost small" data-res="${m.id}">Ergebnis</button></td></tr>`).join('')}</tbody></table>`
+        : '<p class="mut small">Keine wartenden Spiele.</p>'}</div>
+      <div class="card stack" style="margin-top:16px"><h2>Zuletzt beendet</h2>
+        ${done.length ? `<table class="tbl"><tbody>${done.map(m => `<tr><td>${esc(nm[m.entry_a])} <b>${score(m)}</b> ${esc(nm[m.entry_b])}
+          <div class="small mut">${esc(rmap[m.round_id]?.name || '')} · Sieger: ${esc(nm[m.winner] || '')}${m.result_source === 'admin' ? ' · von Hand' : m.result_source === 'walkover' ? ' · kampflos' : ''}</div></td></tr>`).join('')}</tbody></table>`
+        : '<p class="mut small">Noch keine Ergebnisse.</p>'}</div>`;
+
+    sec.querySelector('#assign').onclick = async () => { try { await db.assignBoards(tid); await refresh(); } catch (e) { toast(errText(e)); } };
+    sec.querySelectorAll('[data-to]').forEach(s => s.onchange = async () => {
+      if (!s.value) return;
+      try { await db.setMatchBoard(s.dataset.to, s.value); await refresh(); } catch (e) { toast(errText(e)); }
+    });
+    sec.querySelectorAll('[data-unq]').forEach(b => b.onclick = async () => { try { await db.setMatchBoard(b.dataset.unq, null); await refresh(); } catch (e) { toast(errText(e)); } });
+    sec.querySelectorAll('[data-res]').forEach(b => b.onclick = () => resultDialog(S.matches.find(m => m.id === b.dataset.res)));
+  }
+
+  async function resultDialog(m) {
+    const nm = names(), r = S.rounds.find(x => x.id === m.round_id);
+    const sets = (m.sets_to_win ?? r.sets_to_win) || 0, legs = m.legs_to_win ?? r.legs_to_win;
+    const res = await modal({
+      title: 'Ergebnis eintragen',
+      body: `<p class="small mut">${esc(r.name)} · ${sets ? formatLabel({sets, legs}) : formatLabel({sets: 0, legs})}</p>
+        <div class="result-grid">
+          <span></span><span class="small mut">${sets ? 'Sätze' : 'Legs'}</span>
+          <label class="check"><input type="radio" name="w" value="a"> <b>${esc(nm[m.entry_a])}</b></label><input name="sa" type="number" min="0" max="15" value="${sets ? m.sets_a : m.legs_total_a}">
+          <label class="check"><input type="radio" name="w" value="b"> <b>${esc(nm[m.entry_b])}</b></label><input name="sb" type="number" min="0" max="15" value="${sets ? m.sets_b : m.legs_total_b}">
+        </div>
+        <label class="check" style="margin-top:10px"><input type="checkbox" name="wo"> Kampflos (Aufgabe / nicht angetreten)</label>
+        <p class="small mut">Das Ergebnis gilt sofort; Sieger und Verlierer ziehen im Baum weiter.</p>`,
+      buttons: [{label: 'Abbrechen', value: null}, {label: 'Speichern', value: 'ok', primary: true}],
+      onMount: f => {
+        const auto = () => { const a = +f.sa.value, b = +f.sb.value; const need = sets || legs; if (a >= need && a > b) f.w.value = 'a'; else if (b >= need && b > a) f.w.value = 'b'; };
+        f.sa.oninput = auto; f.sb.oninput = auto;
+      },
+      validate: f => {
+        if (!f.w.value) return 'Bitte den Sieger auswählen.';
+        if (f.wo.checked) return '';
+        const a = +f.sa.value, b = +f.sb.value, need = sets || legs, win = f.w.value === 'a' ? a : b, lose = f.w.value === 'a' ? b : a;
+        if (win !== need || lose >= need) return `Der Sieger braucht genau ${need} ${sets ? 'Sätze' : 'Legs'}, der Verlierer weniger.`;
+        return '';
+      },
+    });
+    if (!res) return;
+    const f = res.form, a = +f.sa.value || 0, b = +f.sb.value || 0;
+    try {
+      await db.setResult(m.id, f.w.value, sets ? a : 0, sets ? b : 0, sets ? 0 : a, sets ? 0 : b, f.wo.checked);
+      toast('Ergebnis gespeichert'); await refresh();
+    } catch (e) { toast(errText(e)); }
+  }
+
+  let timer = null;
+  const refresh = async () => { await load(); draw(); };
+  const unsub = db.subscribeTournament(tid, () => { clearTimeout(timer); timer = setTimeout(() => { if (!document.querySelector('.modal-back')) refresh(); }, 400); });
+  ctx.setCleanup(() => { clearTimeout(timer); unsub && unsub(); });
+
+  draw();
+}
+
+/* ---------- Druckansicht der QR-Codes ---------- */
+async function printQr(S, counterUrl, liveUrl) {
+  const w = window.open('', '_blank');
+  if (!w) { toast('Bitte Pop-ups für diese Seite erlauben.'); return; }
+  w.document.write('<p style="font-family:sans-serif">QR-Codes werden erzeugt …</p>');
+  const pages = [];
+  for (const b of S.boards.filter(x => x.active && x.token)) {
+    pages.push(`<section><h1>Scheibe ${b.number}</h1>${b.name ? `<h2>${esc(b.name)}</h2>` : ''}<div class="q">${await qrSvg(counterUrl(b), 10)}</div>
+      <p class="big">Zum Mitzählen scannen</p><p>${esc(S.t.name)} · Counter für Scheibe ${b.number}<br>Nur an dieser Scheibe verwenden.</p></section>`);
+  }
+  pages.push(`<section><h1>Live dabei sein</h1><div class="q">${await qrSvg(liveUrl, 10)}</div>
+    <p class="big">Spielstände, Turnierbaum & Statistik</p><p>${esc(S.t.name)}</p></section>`);
+  w.document.open();
+  w.document.write(`<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>QR-Codes – ${esc(S.t.name)}</title><style>
+    body{font-family:system-ui,sans-serif;margin:0;color:#111}
+    section{page-break-after:always;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;box-sizing:border-box}
+    h1{font-size:64px;margin:0 0 8px}h2{font-size:28px;margin:0 0 12px;font-weight:500}
+    .q{width:70vmin;max-width:520px}.q svg{width:100%;height:auto}
+    .big{font-size:28px;font-weight:700;margin:16px 0 4px}p{font-size:18px;margin:4px 0}
+    @media print{section{height:auto;min-height:95vh}}
+  </style></head><body>${pages.join('')}<script>setTimeout(()=>print(),400)<\/script></body></html>`);
+  w.document.close();
+}

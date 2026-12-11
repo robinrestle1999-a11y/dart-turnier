@@ -1,0 +1,107 @@
+// In-Memory-Attrappe der Datenschnittstelle (js/db.js → api()) für Oberflächentests ohne Supabase.
+// Turnierbaum-Regeln kommen aus der echten Engine.
+import {initState, reportResult} from '../js/engine/bracket.js';
+
+const uid = () => crypto.randomUUID();
+const D = {admins: [{user_id: 'u1', username: 'robin', display_name: 'Robin', active: true}], players: [], tournaments: [], entries: [], boards: [], T: {}};
+let logged = true;
+
+function rowsFor(tid) {
+  const T = D.T[tid]; if (!T) return [];
+  const rid = Object.fromEntries(T.rounds.map(r => [r.key, r.id]));
+  return T.st.matches.map(m => {
+    const x = T.extra[m.key] ||= {};
+    let status = m.status;
+    if (status === 'ready' && x.board_id) status = x.live ? 'live' : 'queued';
+    return {id: x.id ||= uid(), tournament_id: tid, round_id: rid[m.round_key], key: m.key, bracket: m.bracket, round_no: m.round_no, position: m.position,
+      entry_a: m.a.entry || null, entry_b: m.b.entry || null, bye_a: !!m.a.bye, bye_b: !!m.b.bye,
+      winner_to_key: m.winner_to?.match || null, winner_to_slot: m.winner_to?.slot || null, loser_to_key: m.loser_to?.match || null, loser_to_slot: m.loser_to?.slot || null,
+      reset_key: m.reset_match, conditional: m.conditional, status, board_id: status === 'queued' || status === 'live' ? x.board_id : null,
+      sets_to_win: x.sets_to_win ?? null, legs_to_win: x.legs_to_win ?? null, sets_a: x.sa || 0, sets_b: x.sb || 0, legs_a: x.la || 0, legs_b: x.lb || 0,
+      legs_total_a: x.la || 0, legs_total_b: x.lb || 0, winner: m.winner || null, loser: m.loser || null,
+      result_source: m.status === 'bye' ? 'bye' : x.src || null, finished_at: x.fin || null};
+  });
+}
+
+function assign(tid) {
+  const T = D.T[tid];
+  const rows = rowsFor(tid);
+  const busy = new Set(rows.filter(r => ['queued', 'live'].includes(r.status)).map(r => r.board_id));
+  const sched = Object.fromEntries(T.rounds.map(r => [r.id, r.sched]));
+  const ready = rows.filter(r => r.status === 'ready').sort((a, b) => sched[a.round_id] - sched[b.round_id] || a.position - b.position);
+  for (const b of D.boards.filter(b => b.tournament_id === tid && b.active).sort((a, b) => a.number - b.number)) {
+    if (busy.has(b.id)) continue;
+    const m = ready.shift(); if (!m) break;
+    T.extra[m.key].board_id = b.id;
+  }
+}
+
+window.__DART_DB__ = {
+  async login(u, p) { if (u === 'robin' && p === 'geheim123') { logged = true; return D.admins[0]; } throw new Error('Benutzername oder Passwort falsch.'); },
+  async logout() { logged = false; },
+  async currentAdmin() { return logged ? D.admins[0] : null; },
+  async adminUsers(action) { if (action === 'list') return {admins: D.admins}; return {ok: true}; },
+
+  async listPlayers() { return [...D.players].sort((a, b) => a.name.localeCompare(b.name)); },
+  async savePlayer(p) {
+    if (p.id) { Object.assign(D.players.find(x => x.id === p.id), p); return D.players.find(x => x.id === p.id); }
+    const n = {archived: false, ...p, id: uid()}; D.players.push(n); return n;
+  },
+  async deletePlayer(id) { D.players = D.players.filter(p => p.id !== id); },
+
+  async listTournaments() { return D.tournaments; },
+  async getTournament(id) { return {...D.tournaments.find(t => t.id === id)}; },
+  async saveTournament(t) {
+    if (t.id) { const o = D.tournaments.find(x => x.id === t.id); Object.assign(o, t); return {...o}; }
+    const n = {status: 'draft', format: 'double_ko', start_score: 501, out_mode: 'double', input_mode: 'visit', grand_final_reset: true, third_place: false,
+      seeding: 'random', ask_double_darts: false, is_public: true, ...t, id: uid()};
+    D.tournaments.push(n); return {...n};
+  },
+  async deleteTournament(id) { D.tournaments = D.tournaments.filter(t => t.id !== id); },
+
+  async listEntries(tid) { return D.entries.filter(e => e.tournament_id === tid).map(e => ({...e, player_ids: [...e.player_ids]})); },
+  async saveEntry(e, pids) {
+    let o = e.id && D.entries.find(x => x.id === e.id);
+    if (o) Object.assign(o, e); else { o = {checked_in: false, withdrawn: false, seed: null, player_ids: [], ...e, id: uid()}; D.entries.push(o); }
+    if (pids) o.player_ids = [...pids];
+    return o;
+  },
+  async patchEntries(ids, patch) { D.entries.filter(e => ids.includes(e.id)).forEach(e => Object.assign(e, patch)); },
+  async deleteEntry(id) { D.entries = D.entries.filter(e => e.id !== id); },
+
+  async listBoards(tid) { return D.boards.filter(b => b.tournament_id === tid).sort((a, b) => a.number - b.number).map(b => ({...b})); },
+  async addBoard(tid, number) { const b = {id: uid(), tournament_id: tid, number, name: null, active: true, token: uid().replace(/-/g, '')}; D.boards.push(b); return b; },
+  async updateBoard(id, patch) { Object.assign(D.boards.find(b => b.id === id), patch); },
+  async deleteBoard(id) { D.boards = D.boards.filter(b => b.id !== id); },
+  async rotateToken(id) { const b = D.boards.find(x => x.id === id); b.token = uid().replace(/-/g, ''); return b.token; },
+
+  async listRounds(tid) { return D.T[tid] ? D.T[tid].rounds.map(r => ({...r})) : []; },
+  async listMatches(tid) { return rowsFor(tid); },
+  async createBracket(tid, bracket, formats) {
+    D.T[tid] = {bracket, st: initState(bracket), extra: {},
+      rounds: bracket.rounds.map(r => ({id: uid(), tournament_id: tid, key: r.key, bracket: r.bracket, round_no: r.round_no, name: r.name, sort: r.order, sched: r.sched,
+        sets_to_win: formats[r.key].sets, legs_to_win: formats[r.key].legs}))};
+  },
+  async discardBracket(tid) { delete D.T[tid]; },
+  async setRoundFormat(rid, sets, legs) {
+    for (const T of Object.values(D.T)) { const r = T.rounds.find(x => x.id === rid); if (r) { r.sets_to_win = sets; r.legs_to_win = legs; } }
+    return 0;
+  },
+  async startTournament(tid) { D.tournaments.find(t => t.id === tid).status = 'running'; assign(tid); },
+  async assignBoards(tid) { assign(tid); },
+  async setMatchBoard(mid, boardId) {
+    for (const T of Object.values(D.T)) for (const [k, x] of Object.entries(T.extra)) if (x.id === mid) x.board_id = boardId;
+  },
+  async setResult(mid, side, sa, sb, la, lb, wo) {
+    for (const [tid, T] of Object.entries(D.T)) for (const [k, x] of Object.entries(T.extra)) if (x.id === mid) {
+      const m = T.st.byKey[k];
+      Object.assign(x, {sa, sb, la, lb, src: wo ? 'walkover' : 'admin', fin: new Date().toISOString(), board_id: null});
+      reportResult(T.st, k, side === 'a' ? m.a.entry : m.b.entry);
+      if (T.st.matches.every(mm => ['done', 'bye', 'skipped'].includes(mm.status))) D.tournaments.find(t => t.id === tid).status = 'finished';
+      else if (D.tournaments.find(t => t.id === tid).status === 'running') assign(tid);
+      return;
+    }
+  },
+  subscribeTournament() { return () => {}; },
+  async rpc() { throw new Error('nicht in der Attrappe'); },
+};

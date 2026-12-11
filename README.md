@@ -23,7 +23,10 @@ Es werden **keine E-Mails** verschickt. Admins legen neue Admins selbst an und s
 | X01-Regeln, Checkout-Wege 2–170, Spielstand mit Legs/Sätzen, Statistik | ✅ mit Tests |
 | Datenbank: Tabellen, Zugriffsregeln, Counter-Funktionen, Fortschreiben im Baum, Scheiben-Warteschlange | ✅ mit Tests |
 | Admin-Anmeldung und Admin-Verwaltung | ✅ |
-| Turniere, Spieler, Startplätze, Check-in, Auslosung (Oberfläche) | ⏳ nächster Schritt |
+| Spieler, Turniere, Startplätze (Einzel/Team), Check-in, Setzliste | ✅ |
+| Scheiben mit QR-Codes und Druckansicht | ✅ |
+| Auslosung mit Vorschau, Turnierbaum, Formate je Runde, Turnierstart | ✅ |
+| Spielbetrieb: Scheibenbelegung, Warteschlange, Ergebnis von Hand / kampflos | ✅ |
 | Counter-Oberfläche (inkl. Offline-Absicherung) | ⏳ |
 | Live-Ansicht mobil, TV-Ansicht, Ranglisten | ⏳ |
 
@@ -114,6 +117,7 @@ Datenbank alle drei Tage kurz ab. Dafür im Repository unter **Settings › Secr
 
 ```bash
 npm test                 # Turnierlogik, X01-Regeln, Statistik (Node ≥ 20)
+python3 test/ui_admin_test.py   # Oberfläche Turnierleitung mit Attrappe (Playwright + Chrome)
 bash test/db_test.sh     # Datenbank: Zugriffsregeln, Counter, kompletter Turnierablauf (lokales Postgres 16)
 ```
 Beide laufen auch automatisch bei jedem Push (GitHub Actions).

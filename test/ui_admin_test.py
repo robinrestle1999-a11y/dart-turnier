@@ -1,0 +1,115 @@
+"""Oberflächentest der Turnierleitung mit der Attrappe (test/mockdb.js).
+Start: python3 test/ui_admin_test.py  (braucht Playwright + Chrome; startet selbst einen lokalen Server)
+Optional: QR_LIB=/pfad/zu/qrcode.js, damit die QR-Bibliothek ohne Internet geladen wird.
+"""
+import os, sys, threading, http.server, functools, socketserver
+from playwright.sync_api import sync_playwright
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT = os.environ.get('SHOTS', '/tmp/shots'); os.makedirs(OUT, exist_ok=True)
+QR = os.environ.get('QR_LIB')
+
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+srv = socketserver.TCPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=ROOT))
+port = srv.server_address[1]
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+
+errors, fails = [], 0
+def ok(name, cond):
+    global fails
+    print(('  ok  ' if cond else 'FAIL  ') + name); fails += 0 if cond else 1
+
+with sync_playwright() as p:
+    b = p.chromium.launch(executable_path='/usr/bin/google-chrome' if os.path.exists('/usr/bin/google-chrome') else None)
+    page = b.new_page(viewport={'width': 1280, 'height': 900})
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.on('console', lambda m: m.type == 'error' and errors.append(m.text))
+    if QR:
+        page.route('**/qrcode-generator@1.4.4/qrcode.js', lambda r: r.fulfill(path=QR, content_type='application/javascript'))
+    page.goto(f'http://127.0.0.1:{port}/test/admin_ui.html')
+    page.wait_for_selector('text=Turniere')
+
+    # Spieler vorab (schneller als 14 Dialoge)
+    page.evaluate("""async () => { for (const n of ['Anna','Ben','Chris','Dani','Emil','Fritz','Gabi','Hans','Ines','Jonas','Kai','Lena','Max','Nina'])
+        await window.__DART_DB__.savePlayer({name: n, nickname: n === 'Max' ? 'The Hammer' : ''}); }""")
+    # Spieler-Ansicht
+    page.click('a.tab:has-text("Spieler")'); page.wait_for_selector('td:has-text("Nina")')
+    page.click('#add'); page.fill('.modal [name=name]', 'Otto'); page.fill('.modal [name=walkon_song]', 'Eye of the Tiger'); page.click('.modal button:has-text("Speichern")')
+    page.wait_for_selector('td:has-text("Otto")'); ok('Spieler anlegen', True)
+    page.screenshot(path=f'{OUT}/1_spieler.png')
+
+    # Turnier anlegen
+    page.click('a.tab:has-text("Turniere")'); page.click('#new')
+    page.click('.modal button:has-text("Anlegen")')
+    page.wait_for_selector('#sf'); ok('Turnier angelegt, Einstellungen offen', True)
+    page.select_option('#sf [name=seeding]', 'manual'); page.click('#sf button:has-text("Speichern")')
+    page.wait_for_timeout(200)
+
+    # Startplätze: 11 Einzelspieler + 1 Team
+    page.click('.subtabs a:has-text("Startplätze")'); page.wait_for_selector('#addS')
+    page.click('#addS'); page.wait_for_selector('.picklist input')
+    boxes = page.query_selector_all('.picklist input')
+    for bx in boxes[:11]: bx.check()
+    page.click('.modal button:has-text("Hinzufügen")'); page.wait_for_selector('td:has-text("Anna")')
+    page.click('#addT'); page.fill('.modal [name=tname]', 'Die Doppelpacker')
+    page.query_selector_all('.picklist input')[0].check(); page.query_selector_all('.picklist input')[1].check()
+    page.click('.modal button:has-text("Team anlegen")'); page.wait_for_selector('td:has-text("Die Doppelpacker")')
+    ok('12 Startplätze', page.locator('tbody tr').count() == 12)
+    page.fill('[data-seed] >> nth=0', '1'); page.locator('[data-seed] >> nth=0').dispatch_event('change')
+    page.fill('[data-seed] >> nth=1', '2'); page.locator('[data-seed] >> nth=1').dispatch_event('change')
+    page.click('#ciAll'); page.wait_for_timeout(200)
+    ok('alle eingecheckt', '12</b> eingecheckt' in page.inner_html('#sec'))
+    page.screenshot(path=f'{OUT}/2_startplaetze.png', full_page=True)
+
+    # Scheiben
+    page.click('.subtabs a:has-text("Scheiben")'); page.fill('#cnt', '4'); page.click('#mk')
+    page.wait_for_selector('text=Scheibe 4'); page.wait_for_timeout(800 if QR else 100)
+    ok('4 Scheiben', page.locator('.board-card').count() == 4)
+    if QR: ok('QR-Codes gezeichnet', page.locator('.qr svg').count() == 5)
+    page.screenshot(path=f'{OUT}/3_scheiben.png', full_page=True)
+
+    # Auslosung
+    page.click('.subtabs a:has-text("Auslosung")'); page.click('#draw'); page.wait_for_selector('.bracket')
+    ok('Vorschau mit Gesetzten', page.locator('.seed').count() >= 2)
+    page.select_option('[data-fl="GF1"]', '5'); page.wait_for_selector('text=Best of 9 Legs')
+    page.screenshot(path=f'{OUT}/4_vorschau.png', full_page=True)
+    page.click('#commit'); page.click('.modal button:has-text("Festschreiben")')
+    page.wait_for_selector('#start'); ok('Baum festgeschrieben', True)
+    page.click('#start'); page.click('.modal button:has-text("Starten")')
+    page.wait_for_selector('text=Warteschlange'); ok('Turnier gestartet → Spielbetrieb', True)
+    ok('4 Scheiben belegt', page.locator('.board-card.st-queued').count() == 4)
+    page.screenshot(path=f'{OUT}/5_spielbetrieb.png', full_page=True)
+
+    # Ergebnis von Hand
+    page.click('[data-res] >> nth=0'); page.fill('.modal [name=sa]', '2'); page.fill('.modal [name=sb]', '1')
+    page.click('.modal button:has-text("Speichern")'); page.wait_for_selector('text=Zuletzt beendet')
+    page.wait_for_timeout(200)
+    ok('Ergebnis eingetragen', '2:1' in page.inner_html('#sec'))
+    # falsches Ergebnis wird abgefangen
+    page.click('[data-res] >> nth=0'); page.fill('.modal [name=sa]', '1'); page.fill('.modal [name=sb]', '1'); page.check('.modal [name=w][value=a]')
+    page.click('.modal button:has-text("Speichern")'); ok('unmögliches Ergebnis abgelehnt', page.locator('.modal [data-err]').inner_text() != '')
+    page.click('.modal button:has-text("Abbrechen")')
+
+    # Rest per Attrappe durchspielen und Ende prüfen
+    for _ in range(40):
+        btn = page.query_selector('[data-res]')
+        if not btn: break
+        btn.click()
+        import re
+        bo = int(re.search(r'Best of (\d+)', page.inner_text('.modal')).group(1))
+        page.fill('.modal [name=sa]', str((bo + 1) // 2)); page.fill('.modal [name=sb]', '0'); page.click('.modal button:has-text("Speichern")')
+        page.wait_for_timeout(60)
+    ok('Turnier beendet', page.locator('text=Turnier beendet.').count() == 1)
+    page.click('.subtabs a:has-text("Auslosung")'); page.wait_for_selector('.bracket')
+    page.screenshot(path=f'{OUT}/6_baum_ende.png', full_page=True)
+
+    # Handy-Breite
+    page.set_viewport_size({'width': 390, 'height': 844}); page.click('.subtabs a:has-text("Startplätze")'); page.wait_for_timeout(200)
+    page.screenshot(path=f'{OUT}/7_mobil.png', full_page=True)
+    b.close()
+
+errs = [e for e in errors if 'qrcode' not in e.lower() or not QR]
+ok('keine JavaScript-Fehler', not errs)
+for e in errs: print('   ', e)
+sys.exit(1 if fails else 0)
