@@ -66,9 +66,22 @@ export async function renderTournament(main, ctx, tid, tab) {
       </div>
       ${locked ? `<p class="small mut">Modus, Auslosung und Finale sind gesperrt, weil der Turnierbaum schon erzeugt ist. Zum Ändern den Baum unter „Auslosung & Baum“ verwerfen.</p>` : ''}
       ${running ? `<p class="small mut">Spielregeln sind gesperrt, solange das Turnier läuft.</p>` : ''}
-      <div class="row"><button class="btn primary">Speichern</button><div class="spacer"></div>
-        ${!started() ? `<button type="button" class="btn ghost danger" id="del">Turnier löschen</button>` : ''}</div>
-    </form>`;
+      <div class="row"><button class="btn primary">Speichern</button></div>
+    </form>
+    <form class="card stack" id="pwf" style="margin-top:16px">
+      <h2>Turnier-Passwort</h2>
+      <p class="small mut">Mit diesem Passwort öffnen Helfer das Turnier ohne eigenes Konto (Turnierleitung → „Turnier öffnen“).
+        Beim Ändern werden alle anderen Geräte sofort ausgesperrt und brauchen das neue Passwort.
+        Status: <b id="pwstate">…</b></p>
+      <div class="row"><input name="p" type="text" autocomplete="off" minlength="6" placeholder="neues Passwort (mind. 6 Zeichen)" style="flex:1;min-width:200px">
+        <button class="btn">Passwort setzen</button></div>
+    </form>
+    <div class="card stack danger-zone" style="margin-top:16px">
+      <h2>Turnier löschen</h2>
+      <p class="small mut">Löscht das Turnier mit allen Startplätzen, Scheiben, Spielen, Aufnahmen und den nur für dieses Turnier angelegten Spielern.
+        Spieler aus der gemeinsamen Datenbank bleiben erhalten. Das lässt sich nicht rückgängig machen.</p>
+      <div><button type="button" class="btn danger" id="del">Turnier löschen …</button></div>
+    </div>`;
     const f = sec.querySelector('#sf');
     f.format.onchange = () => { S.t = {...S.t, format: f.format.value}; secSettings(sec); };
     f.onsubmit = async e => {
@@ -82,10 +95,23 @@ export async function renderTournament(main, ctx, tid, tab) {
       if (f.input_mode.value === 'dart') toast('Erfassung pro Dart folgt später – bleibt vorerst „pro Aufnahme“.');
       try { S.t = await db.saveTournament(patch); toast('Gespeichert'); draw(); } catch (err) { toast(errText(err)); }
     };
-    const del = sec.querySelector('#del');
-    if (del) del.onclick = async () => {
-      if (!await confirmDialog('Turnier löschen', `„${t.name}“ mit allen Startplätzen, Scheiben und Spielen löschen? Die Spieler bleiben erhalten.`, 'Löschen', true)) return;
-      try { await db.deleteTournament(t.id); location.hash = '#/turniere'; } catch (err) { toast(errText(err)); }
+    db.tournamentHasPassword(t.id).then(has => { const el = sec.querySelector('#pwstate'); if (el) el.textContent = has ? 'vergeben' : 'noch keins – ohne Passwort kann nur ein Admin das Turnier öffnen'; }).catch(() => {});
+    const pwf = sec.querySelector('#pwf');
+    pwf.onsubmit = async e => {
+      e.preventDefault();
+      if (pwf.p.value.length < 6) { toast('Das Passwort braucht mindestens 6 Zeichen.'); return; }
+      if (!await confirmDialog('Turnier-Passwort ändern', 'Alle anderen Geräte, die dieses Turnier geöffnet haben, werden ausgesperrt und brauchen das neue Passwort.', 'Ändern')) return;
+      try { await db.setTournamentPassword(t.id, pwf.p.value); pwf.p.value = ''; toast('Passwort gespeichert'); secSettings(sec); } catch (err) { toast(errText(err)); }
+    };
+    sec.querySelector('#del').onclick = async () => {
+      const r = await modal({
+        title: 'Turnier endgültig löschen',
+        body: `<p>Zur Bestätigung bitte den Namen des Turniers eintippen:</p><p><b>${esc(t.name)}</b></p><input name="n" autocomplete="off">`,
+        buttons: [{label: 'Abbrechen', value: null}, {label: 'Endgültig löschen', value: 'ok', primary: true, danger: true}],
+        validate: f => f.n.value.trim() === t.name.trim() ? '' : 'Der Name stimmt nicht überein.',
+      });
+      if (!r) return;
+      try { await db.deleteTournament(t.id); if (ctx.refreshMe) await ctx.refreshMe(); toast('Turnier gelöscht'); location.hash = '#/turniere'; } catch (err) { toast(errText(err)); }
     };
   }
 
@@ -120,7 +146,7 @@ export async function renderTournament(main, ctx, tid, tab) {
 
     const reload = async () => { S.entries = await db.listEntries(tid); S.players = await db.listPlayers(); secEntries(sec); };
     const pickPlayers = async (title, okLabel, preselected = [], withName = false, team = null) => {
-      let all = S.players.filter(p => !p.archived && (!used.has(p.id) || preselected.includes(p.id)));
+      let all = S.players.filter(p => !p.archived && (!p.tournament_id || p.tournament_id === tid) && (!used.has(p.id) || preselected.includes(p.id)));
       const r = await modal({
         title,
         body: `${withName ? `<label>Teamname<input name="tname" value="${esc(team ? team.name : '')}" required></label>` : ''}
@@ -133,13 +159,13 @@ export async function renderTournament(main, ctx, tid, tab) {
           const paint = () => {
             const q = f.q.value.trim().toLowerCase();
             const shown = all.filter(p => !q || (p.name + ' ' + (p.nickname || '')).toLowerCase().includes(q));
-            list.innerHTML = shown.length ? shown.map(p => `<label class="check"><input type="checkbox" value="${p.id}" ${sel.has(p.id) ? 'checked' : ''}> ${esc(playerLabel(p))}</label>`).join('')
+            list.innerHTML = shown.length ? shown.map(p => `<label class="check"><input type="checkbox" value="${p.id}" ${sel.has(p.id) ? 'checked' : ''}> ${esc(playerLabel(p))}${p.tournament_id ? ' <span class="badge">nur dieses Turnier</span>' : ''}</label>`).join('')
               : `<p class="mut small">${all.length ? 'Kein Treffer.' : 'Alle Spieler sind schon eingetragen – lege einen neuen an.'}</p>`;
             list.querySelectorAll('input').forEach(i => i.onchange = () => { i.checked ? sel.add(i.value) : sel.delete(i.value); });
           };
           f.q.oninput = paint;
           f.querySelector('[data-new]').onclick = async () => {
-            const p = await editPlayer(db, {name: f.q.value.trim()});
+            const p = await editPlayer(db, {name: f.q.value.trim(), tournament_id: tid}, {admin: !!ctx.me.admin});
             if (p) { S.players.push(p); all.unshift(p); sel.add(p.id); f.q.value = ''; paint(); }
           };
           f._sel = sel; paint();

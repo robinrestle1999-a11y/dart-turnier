@@ -39,20 +39,47 @@ export async function api() {
   const rpc = async (name, args) => check(await c.rpc(name, args));
 
   apiInstance = {
-    /* ---------- Anmeldung ---------- */
+    /* ---------- Anmeldung ----------
+       Zwei Wege: Gesamt-Admin (Benutzername/Passwort) oder Turnierleitung per
+       Turnier-Passwort (unsichtbare anonyme Sitzung je Gerät). */
     async login(username, password) {
       check(await c.auth.signInWithPassword({email: usernameToEmail(username), password}));
-      const admin = await this.currentAdmin();
-      if (!admin) { await c.auth.signOut(); throw new Error('Dieser Zugang ist kein (aktiver) Admin.'); }
-      return admin;
+      const s = await this.session();
+      if (!s.admin) { await c.auth.signOut(); throw new Error('Dieser Zugang ist kein (aktiver) Admin.'); }
+      return s;
     },
     async logout() { await c.auth.signOut(); },
-    async currentAdmin() {
+    /** {user, admin, anonymous, tournaments:[ids]} oder null ohne Sitzung */
+    async session() {
       const {data} = await c.auth.getSession();
       if (!data.session) return null;
-      const {data: row} = await T('admins').select('user_id, username, display_name, active').eq('user_id', data.session.user.id).maybeSingle();
-      return row && row.active ? row : null;
+      const user = data.session.user;
+      const {data: row} = await T('admins').select('user_id, username, display_name, active').eq('user_id', user.id).maybeSingle();
+      const ids = check(await c.rpc('my_tournaments')) || [];
+      return {user, admin: row && row.active ? row : null, anonymous: !!user.is_anonymous,
+        tournaments: ids.map(x => typeof x === 'string' ? x : x.my_tournaments)};
     },
+    async ensureSession() {
+      const {data} = await c.auth.getSession();
+      if (data.session) return;
+      const {error} = await c.auth.signInAnonymously();
+      if (error) throw new Error(/anonymous|Signups not allowed/i.test(error.message)
+        ? 'Anmeldung ohne Konto ist in Supabase noch nicht freigeschaltet (siehe Anleitung).' : errText(error));
+    },
+    async tournamentDirectory() { return check(await c.rpc('tournament_directory')); },
+    async unlockTournament(tid, password) {
+      await this.ensureSession();
+      const r = check(await c.rpc('unlock_tournament', {p_tournament: tid, p_password: password}));
+      if (r !== 'ok') throw new Error(r);
+    },
+    async createTournament({code, name, date, format, password}) {
+      await this.ensureSession();
+      return check(await c.rpc('create_tournament', {p_code: code || null, p_name: name, p_date: date || null, p_format: format, p_password: password}));
+    },
+    async setTournamentPassword(tid, password) { check(await c.rpc('set_tournament_password', {p_tournament: tid, p_password: password})); },
+    async tournamentHasPassword(tid) { return check(await c.rpc('tournament_has_password', {p_tournament: tid})); },
+    async setCreateCode(code) { check(await c.rpc('admin_set_create_code', {p_code: code})); },
+    async createCodeSet() { return check(await c.rpc('admin_create_code_set')); },
     async adminUsers(action, payload = {}) {
       const {data, error} = await c.functions.invoke('admin-users', {body: {action, ...payload}});
       if (error) {
@@ -63,21 +90,26 @@ export async function api() {
       return data;
     },
 
-    /* ---------- Spieler ---------- */
+    /* ---------- Spieler (gemeinsam: tournament_id null, privat: tournament_id gesetzt) ---------- */
     async listPlayers() { return check(await T('players').select('*').order('name')); },
     async savePlayer(p) {
-      const row = {name: p.name, nickname: p.nickname || null, birth_year: p.birth_year || null, walkon_song: p.walkon_song || null,
-        notes: p.notes || null, archived: !!p.archived};
+      const row = {name: p.name, nickname: p.nickname || null, walkon_song: p.walkon_song || null,
+        archived: !!p.archived, tournament_id: p.tournament_id || null};
       if (p.id) return check(await T('players').update(row).eq('id', p.id).select().single());
       return check(await T('players').insert(row).select().single());
     },
     async deletePlayer(id) { check(await T('players').delete().eq('id', id)); },
+    /** Geburtsjahr/Notizen – nur Gesamt-Admins */
+    async listPlayerDetails() { return check(await T('player_details').select('*')); },
+    async savePlayerDetails(id, d) {
+      check(await T('player_details').upsert({player_id: id, birth_year: d.birth_year || null, notes: d.notes || null}));
+    },
 
     /* ---------- Turniere ---------- */
     async listTournaments() { return check(await T('tournaments').select('*').order('event_date', {ascending: false, nullsFirst: true}).order('created_at', {ascending: false})); },
     async getTournament(id) { return check(await T('tournaments').select('*').eq('id', id).single()); },
     async saveTournament(t) {
-      const {id, created_at, ...row} = t;
+      const {id, created_at, created_by, ...row} = t;
       if (id) return check(await T('tournaments').update(row).eq('id', id).select().single());
       return check(await T('tournaments').insert(row).select().single());
     },

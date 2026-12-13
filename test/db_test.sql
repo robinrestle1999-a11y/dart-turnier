@@ -35,7 +35,8 @@ insert into public.entries (id, tournament_id, name, kind)
     from generate_series(1, 27) i;
 insert into public.boards (id, tournament_id, number)
   select ('b0000000-0000-0000-0000-' || lpad(i::text, 12, '0'))::uuid, '70000000-0000-0000-0000-000000000001', i from generate_series(1, 8) i;
-insert into public.players (id, name, birth_year, walkon_song) values ('90000000-0000-0000-0000-000000000001', 'Max Muster', 1990, 'Song 2');
+insert into public.players (id, name, walkon_song) values ('90000000-0000-0000-0000-000000000001', 'Max Muster', 'Song 2');
+insert into public.player_details (player_id, birth_year) values ('90000000-0000-0000-0000-000000000001', 1990);
 insert into public.entry_players values ('e0000000-0000-0000-0000-000000000001', '90000000-0000-0000-0000-000000000001');
 select test.ok((select count(*) = 8 from public.board_tokens), 'jede Scheibe bekommt automatisch einen Zugangscode');
 
@@ -185,4 +186,100 @@ begin
   perform test.ok((select status = 'finished' from public.tournaments where id = t), 'Turnier beendet');
 end $$;
 reset role;
+
+
+-- =====================================================================
+\echo '--- Turnier-Passwörter und Vereins-Code'
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000d', false);
+select test.ok(not public.is_manager(), 'neue anonyme Sitzung verwaltet nichts');
+select test.ok((select count(*) = 0 from public.players), 'ohne Turnier keine Spielerdatenbank sichtbar');
+select test.expect_fail($$select public.create_tournament('irgendwas', 'Spaßturnier', '2026-12-30', 'ko', 'geheim123')$$, 'kein Vereins-Code');
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false);
+select public.admin_set_create_code('FCV-2026');
+select test.ok(public.admin_create_code_set(), 'Admin hat Vereins-Code gesetzt');
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000d', false);
+select test.expect_fail($$select public.admin_set_create_code('HACK')$$, 'Keine Berechtigung');
+select test.expect_fail($$select public.create_tournament('falsch', 'Spaßturnier', '2026-12-30', 'ko', 'geheim123')$$, 'Vereins-Code falsch');
+select test.expect_fail($$select public.create_tournament('FCV-2026', 'Spaßturnier', '2026-12-30', 'ko', 'kurz')$$, 'mindestens 6');
+select test.expect_fail($$insert into public.tournaments (name) values ('am Code vorbei')$$, '');
+create temp table nt as select public.create_tournament(' FCV-2026 ', 'Spaßturnier', '2026-12-30', 'ko', 'geheim123') as id;
+reset role;
+grant select on nt to authenticated;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000d', false);
+select test.ok(public.can_manage((select id from nt)), 'Organisator verwaltet sein neues Turnier');
+select test.ok(not public.can_manage('70000000-0000-0000-0000-000000000001'), 'aber nicht das Vereinsturnier');
+select test.ok((select count(*) = 1 from public.my_tournaments()), 'my_tournaments liefert genau eins');
+select test.ok((select count(*) >= 2 from public.tournament_directory()), 'Turnierliste für die Anmeldung');
+-- eigenes Turnier bearbeiten
+insert into public.boards (tournament_id, number) select id, 1 from nt;
+select test.ok((select count(*) = 1 from public.board_tokens bt join public.boards b on b.id = bt.board_id where b.tournament_id = (select id from nt)), 'Organisator sieht eigene Zugangscodes');
+select test.ok((select count(*) = 0 from public.board_tokens bt join public.boards b on b.id = bt.board_id where b.tournament_id = '70000000-0000-0000-0000-000000000001'), 'aber keine fremden');
+select test.expect_fail($$update public.entries set name = 'gehackt' where tournament_id = '70000000-0000-0000-0000-000000000001'$$, '');
+select test.expect_fail($$update public.tournaments set name = 'gehackt' where id = '70000000-0000-0000-0000-000000000001'$$, '');
+select test.expect_fail($$select public.admin_set_result((select id from public.matches where tournament_id = '70000000-0000-0000-0000-000000000003' limit 1), 'a', 0, 0, 2, 0)$$, 'Keine Berechtigung');
+-- Spieler: gemeinsame sichtbar (ohne Details), eigene privat
+select test.ok((select count(*) = 1 from public.players where tournament_id is null), 'gemeinsame Spielerdatenbank sichtbar');
+select test.ok((select count(*) = 0 from public.player_details), 'Geburtsjahr/Notizen nicht sichtbar');
+select test.expect_fail($$insert into public.players (name) values ('gemeinsam angelegt')$$, '');
+select test.expect_fail($$insert into public.players (name, tournament_id) values ('fremd', '70000000-0000-0000-0000-000000000001')$$, '');
+insert into public.players (id, name, tournament_id) select '90000000-0000-0000-0000-0000000000a1', 'Gast Gustav', id from nt;
+insert into public.entries (id, tournament_id, name) select 'e9000000-0000-0000-0000-000000000001', id, 'Gast Gustav' from nt;
+insert into public.entry_players values ('e9000000-0000-0000-0000-000000000001', '90000000-0000-0000-0000-0000000000a1');
+insert into public.entry_players values ('e9000000-0000-0000-0000-000000000001', '90000000-0000-0000-0000-000000000001');
+select test.expect_fail($$update public.players set name = 'umbenannt' where id = '90000000-0000-0000-0000-000000000001'$$, '');
+reset role;
+-- Admin sieht private Spieler und kann sie übernehmen
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false);
+select test.ok((select count(*) = 1 from public.players where tournament_id is not null), 'Admin sieht private Spieler');
+reset role;
+-- privater Spieler darf nicht in fremdem Turnier landen
+insert into public.tournaments (id, name) values ('70000000-0000-0000-0000-000000000009', 'Fremd');
+insert into public.tournament_secrets values ('70000000-0000-0000-0000-000000000009', crypt('x', gen_salt('bf')), 1);
+insert into public.tournament_access values ('00000000-0000-0000-0000-00000000000d', '70000000-0000-0000-0000-000000000009', 1);
+insert into public.entries (id, tournament_id, name) values ('e9000000-0000-0000-0000-000000000009', '70000000-0000-0000-0000-000000000009', 'X');
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000d', false);
+select test.expect_fail($$insert into public.entry_players values ('e9000000-0000-0000-0000-000000000009', '90000000-0000-0000-0000-0000000000a1')$$, 'row-level');
+reset role;
+
+\echo '--- Freischalten, Sperre gegen Durchprobieren, Passwortwechsel'
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000e', false);
+do $$ declare r text; i int; begin
+  for i in 1..5 loop r := public.unlock_tournament((select id from nt), 'rate' || i); end loop;
+  perform test.ok(r = 'Passwort falsch.', 'falsches Passwort abgelehnt');
+  r := public.unlock_tournament((select id from nt), 'geheim123');
+  perform test.ok(r like 'Zu viele Fehlversuche%', 'nach 5 Fehlversuchen gesperrt – auch mit richtigem Passwort');
+  perform test.ok(not public.can_manage((select id from nt)), 'Rater hat keinen Zugriff');
+end $$;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000f', false);
+select test.ok(public.unlock_tournament((select id from nt), 'geheim123') = 'ok', 'Helfer schaltet mit Passwort frei');
+select test.ok(public.can_manage((select id from nt)), 'Helfer verwaltet das Turnier');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000d', false);
+select public.set_tournament_password((select id from nt), 'neuesPasswort');
+select test.ok(public.can_manage((select id from nt)), 'wer das Passwort ändert, behält den Zugriff');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000f', false);
+select test.ok(not public.can_manage((select id from nt)), 'nach Passwortwechsel ist der Helfer ausgesperrt');
+select test.ok(public.unlock_tournament((select id from nt), 'neuesPasswort') = 'ok', 'mit neuem Passwort wieder drin');
+reset role;
+set role anon;
+select test.expect_fail($$select * from public.tournament_secrets$$, 'permission');
+select test.expect_fail($$select public.unlock_tournament('70000000-0000-0000-0000-000000000001', 'x')$$, 'permission');
+reset role;
+
+\echo '--- Organisator löscht sein Turnier'
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000d', false);
+delete from public.tournaments where id = (select id from nt);
+reset role;
+select test.ok(not exists (select 1 from public.tournaments t join nt on nt.id = t.id), 'Turnier gelöscht');
+select test.ok(not exists (select 1 from public.players where id = '90000000-0000-0000-0000-0000000000a1'), 'private Spieler mitgelöscht');
+select test.ok(exists (select 1 from public.players where id = '90000000-0000-0000-0000-000000000001'), 'gemeinsamer Spieler bleibt');
 \echo '--- fertig'

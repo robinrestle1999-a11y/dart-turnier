@@ -1,10 +1,12 @@
 /* =========================================================================
    Turnierleitung
+   Zugang: Gesamt-Admin (Benutzername + Passwort) oder Turnierleitung per
+   Turnier-Passwort (ohne Konto, gilt nur für freigeschaltete Turniere).
    Ansichten (über die Adresse #/…):
-     #/turniere                 Turnierliste
-     #/turnier/<id>/<bereich>   ein Turnier: einstellungen | startplaetze | scheiben | baum | spielbetrieb
-     #/spieler                  Spielerverwaltung (turnierübergreifend)
-     #/admins                   Admin-Zugänge
+     #/turniere                 Turnierliste (Admins: alle, sonst freigeschaltete)
+     #/turnier/<id>/<bereich>   einstellungen | startplaetze | scheiben | baum | spielbetrieb
+     #/spieler                  Spielerdatenbank (nur Admins)
+     #/admins                   Admin-Zugänge, Vereins-Code (nur Admins)
    ========================================================================= */
 import {isConfigured, api, errText} from './db.js';
 import {esc, toast, modal, confirmDialog, fmtDate} from './ui/common.js';
@@ -13,7 +15,7 @@ import {renderTournament} from './admin/tournament.js';
 import {STATUS_LABEL, FORMAT_LABEL} from './admin/labels.js';
 
 const app = document.getElementById('app');
-let db, me = null;
+let db, me = null;     // me = {user, admin, anonymous, tournaments}
 
 async function start() {
   if (!isConfigured()) {
@@ -22,57 +24,105 @@ async function start() {
     return;
   }
   db = await api();
-  try { me = await db.currentAdmin(); } catch { me = null; }
-  if (!me) return renderLogin();
+  try { me = await db.session(); } catch { me = null; }
   window.addEventListener('hashchange', route);
+  if (!me || (!me.admin && !me.tournaments.length)) return renderLogin();
   route();
 }
 
-function renderLogin(error = '') {
-  app.innerHTML = `<div class="center"><form class="card stack" id="f" style="max-width:380px;width:100%">
+async function refreshMe() { me = await db.session(); }
+
+/* ---------------- Startbildschirm: Turnier öffnen / anlegen / Admin ---------------- */
+async function renderLogin(mode = 'open', error = '') {
+  let dir = [];
+  try { dir = await db.tournamentDirectory(); } catch { /* ohne Verbindung leer */ }
+  const opt = dir.map(t => `<option value="${t.id}" ${t.has_password ? '' : 'disabled'}>${esc(t.name)}${t.event_date ? ' – ' + fmtDate(t.event_date) : ''}${t.has_password ? '' : ' (kein Passwort vergeben)'}</option>`).join('');
+  const tabs = [['open', 'Turnier öffnen'], ['new', 'Neues Turnier'], ['admin', 'Admin']];
+  app.innerHTML = `<div class="center"><div class="card stack" style="max-width:440px;width:100%">
     <div class="row"><div class="logo"></div><h1 style="margin:0">Turnierleitung</h1></div>
-    <label>Benutzername<input name="u" autocomplete="username" autocapitalize="none" required></label>
-    <label>Passwort<input name="p" type="password" autocomplete="current-password" required></label>
-    <div class="err">${esc(error)}</div>
-    <button class="btn primary" type="submit">Anmelden</button>
-    <p class="small mut">Zugänge vergibt ein bestehender Admin. Passwort vergessen? Bitte einen anderen Admin, es zurückzusetzen.</p>
-  </form></div>`;
+    <nav class="seg">${tabs.map(([k, l]) => `<button type="button" class="${k === mode ? 'on' : ''}" data-mode="${k}">${l}</button>`).join('')}</nav>
+    ${mode === 'open' ? `<form id="f" class="stack">
+        <label>Turnier<select name="t" required>${opt || '<option value="">– noch keine Turniere –</option>'}</select></label>
+        <label>Turnier-Passwort<input name="p" type="password" autocomplete="current-password" required></label>
+        <div class="err">${esc(error)}</div>
+        <button class="btn primary">Öffnen</button>
+        <p class="small mut">Das Passwort bekommst du von der Turnierleitung. Danach bleibt das Turnier auf diesem Gerät freigeschaltet.</p>
+      </form>` : mode === 'new' ? `<form id="f" class="stack">
+        <label>Vereins-Code<input name="code" autocomplete="off" required placeholder="vom Admin erhalten"></label>
+        <label>Name des Turniers<input name="name" required value="Dartturnier ${new Date().getFullYear()}"></label>
+        <div class="form2"><label>Datum<input name="date" type="date"></label>
+          <label>Modus<select name="format"><option value="double_ko">Doppel-K.O.</option><option value="ko">K.O.</option></select></label></div>
+        <label>Turnier-Passwort (für dich und deine Helfer)<input name="p" type="password" autocomplete="new-password" minlength="6" required></label>
+        <label>Passwort wiederholen<input name="p2" type="password" autocomplete="new-password" required></label>
+        <div class="err">${esc(error)}</div>
+        <button class="btn primary">Turnier anlegen</button>
+      </form>` : `<form id="f" class="stack">
+        <label>Benutzername<input name="u" autocomplete="username" autocapitalize="none" required></label>
+        <label>Passwort<input name="p" type="password" autocomplete="current-password" required></label>
+        <div class="err">${esc(error)}</div>
+        <button class="btn primary">Als Admin anmelden</button>
+        <p class="small mut">Nur für Gesamt-Admins (alle Turniere, Spielerdatenbank, Zugänge).</p>
+      </form>`}
+    ${me && me.tournaments.length ? `<a class="small" href="#/turniere">← zurück zu meinen Turnieren</a>` : ''}
+  </div></div>`;
+  app.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => renderLogin(b.dataset.mode));
   const f = document.getElementById('f');
-  f.u.focus();
+  (mode === 'open' ? f.p : f.querySelector('input')).focus();
   f.onsubmit = async e => {
     e.preventDefault();
-    f.querySelector('button').disabled = true;
-    try { me = await db.login(f.u.value, f.p.value); window.addEventListener('hashchange', route); route(); }
-    catch (err) { renderLogin(errText(err)); }
+    const btn = f.querySelector('button'); btn.disabled = true;
+    try {
+      if (mode === 'admin') {
+        me = await db.login(f.u.value, f.p.value);
+        location.hash = '#/turniere'; route();
+      } else if (mode === 'open') {
+        if (!f.t.value) throw new Error('Bitte ein Turnier auswählen.');
+        await db.unlockTournament(f.t.value, f.p.value);
+        await refreshMe(); location.hash = `#/turnier/${f.t.value}`; route();
+      } else {
+        if (f.p.value !== f.p2.value) throw new Error('Die Passwörter stimmen nicht überein.');
+        const id = await db.createTournament({code: f.code.value, name: f.name.value.trim(), date: f.date.value, format: f.format.value, password: f.p.value});
+        await refreshMe(); location.hash = `#/turnier/${id}/einstellungen`; route();
+      }
+    } catch (err) { renderLogin(mode, errText(err)); }
   };
 }
 
 let cleanup = null;
 function shell(active) {
   if (cleanup) { cleanup(); cleanup = null; }
+  const admin = !!me.admin;
   app.innerHTML = `<header class="topbar">
       <a class="row brandlink" href="#/turniere"><div class="logo sm"></div><b>Turnierleitung</b></a>
       <nav class="row">
-        <a class="tab ${active === 'turniere' ? 'on' : ''}" href="#/turniere">Turniere</a>
-        <a class="tab ${active === 'spieler' ? 'on' : ''}" href="#/spieler">Spieler</a>
-        <a class="tab ${active === 'admins' ? 'on' : ''}" href="#/admins">Admins</a>
+        <a class="tab ${active === 'turniere' ? 'on' : ''}" href="#/turniere">${admin ? 'Turniere' : 'Meine Turniere'}</a>
+        ${admin ? `<a class="tab ${active === 'spieler' ? 'on' : ''}" href="#/spieler">Spieler</a>
+        <a class="tab ${active === 'admins' ? 'on' : ''}" href="#/admins">Admins</a>` : ''}
       </nav>
       <div class="spacer"></div>
-      <span class="mut small hide-sm">${esc(me.display_name || me.username)}</span>
+      <span class="mut small hide-sm">${admin ? esc(me.admin.display_name || me.admin.username) : 'per Turnier-Passwort'}</span>
       <button class="btn ghost small" id="out">Abmelden</button>
     </header>
     <main class="wrap" id="main"></main>`;
-  document.getElementById('out').onclick = async () => { await db.logout(); me = null; location.hash = ''; renderLogin(); };
+  document.getElementById('out').onclick = async () => {
+    if (!admin && !await confirmDialog('Abmelden', 'Die Freischaltung deiner Turniere auf diesem Gerät wird entfernt. Zum Weitermachen brauchst du danach wieder das Turnier-Passwort.', 'Abmelden')) return;
+    await db.logout(); me = null; location.hash = ''; renderLogin();
+  };
   return document.getElementById('main');
 }
 
 async function route() {
   const parts = (location.hash.replace(/^#\/?/, '') || 'turniere').split('/');
-  const ctx = {db, me, setCleanup: fn => { cleanup = fn; }};
+  if (parts[0] === 'neu') return renderLogin(parts[1] === 'turnier' ? 'new' : 'open');
+  if (!me || (!me.admin && !me.tournaments.length)) return renderLogin();
+  const ctx = {db, me, refreshMe, setCleanup: fn => { cleanup = fn; }};
   try {
-    if (parts[0] === 'spieler') return renderPlayers(shell('spieler'), ctx);
-    if (parts[0] === 'admins') return renderAdmins(shell('admins'));
-    if (parts[0] === 'turnier' && parts[1]) return renderTournament(shell('turniere'), ctx, parts[1], parts[2] || 'startplaetze');
+    if (parts[0] === 'spieler' && me.admin) return renderPlayers(shell('spieler'), ctx);
+    if (parts[0] === 'admins' && me.admin) return renderAdmins(shell('admins'));
+    if (parts[0] === 'turnier' && parts[1]) {
+      if (!me.admin && !me.tournaments.includes(parts[1])) return renderLogin('open', 'Dieses Turnier ist auf diesem Gerät nicht (mehr) freigeschaltet.');
+      return renderTournament(shell('turniere'), ctx, parts[1], parts[2] || 'startplaetze');
+    }
     return renderTournamentList(shell('turniere'));
   } catch (e) {
     toast(errText(e));
@@ -80,51 +130,63 @@ async function route() {
 }
 
 /* ---------------- Turnierliste ---------------- */
-
 async function renderTournamentList(main) {
   main.innerHTML = `<div class="card mut">Turniere werden geladen …</div>`;
-  const list = await db.listTournaments();
-  main.innerHTML = `<div class="row" style="margin-bottom:16px"><h1 style="margin:0">Turniere</h1><div class="spacer"></div>
+  let list = await db.listTournaments();
+  if (!me.admin) list = list.filter(t => me.tournaments.includes(t.id));
+  main.innerHTML = `<div class="row" style="margin-bottom:16px"><h1 style="margin:0">${me.admin ? 'Turniere' : 'Meine Turniere'}</h1><div class="spacer"></div>
+      ${me.admin ? '' : `<a class="btn" href="#/neu/oeffnen">Weiteres Turnier öffnen</a>`}
       <button class="btn primary" id="new">+ Neues Turnier</button></div>
     ${list.length ? `<div class="grid">${list.map(t => `
       <a class="card tcard" href="#/turnier/${t.id}">
         <div class="row"><b>${esc(t.name)}</b><div class="spacer"></div><span class="badge st-${t.status}">${STATUS_LABEL[t.status]}</span></div>
         <div class="mut small">${fmtDate(t.event_date) || 'ohne Datum'} · ${FORMAT_LABEL[t.format]} · ${t.start_score}</div>
       </a>`).join('')}</div>`
-      : `<div class="card stack"><p>Noch kein Turnier angelegt.</p><p class="mut small">Lege zuerst die Spieler unter „Spieler“ an – oder direkt beim Erfassen der Startplätze.</p></div>`}`;
+      : `<div class="card stack"><p>Noch kein Turnier angelegt.</p></div>`}`;
   document.getElementById('new').onclick = async () => {
+    if (!me.admin) { location.hash = '#/neu/turnier'; return; }
     const r = await modal({
       title: 'Neues Turnier',
       body: `<div class="form2">
         <label class="full">Name<input name="name" required value="Vereins-Dartturnier ${new Date().getFullYear()}"></label>
-        <label>Datum<input name="date" type="date" value="${new Date().getFullYear()}-12-28"></label>
+        <label>Datum<input name="date" type="date"></label>
         <label>Modus<select name="format"><option value="double_ko">Doppel-K.O.</option><option value="ko">K.O.</option></select></label>
-      </div><p class="small mut">Alle weiteren Einstellungen (501, Double-Out, Grand Final …) findest du danach unter „Einstellungen“.</p>`,
+        <label class="full">Turnier-Passwort (für die Turnierleitung, mind. 6 Zeichen)<input name="pw" type="text" autocomplete="off" minlength="6" required></label>
+      </div><p class="small mut">Mit dem Turnier-Passwort können Helfer ohne eigenes Konto dieses Turnier verwalten.</p>`,
       buttons: [{label: 'Abbrechen', value: null}, {label: 'Anlegen', value: 'ok', primary: true}],
-      validate: f => f.name.value.trim() ? '' : 'Bitte einen Namen eingeben.',
+      validate: f => !f.name.value.trim() ? 'Bitte einen Namen eingeben.' : f.pw.value.length < 6 ? 'Das Passwort braucht mindestens 6 Zeichen.' : '',
     });
     if (!r) return;
     try {
-      const t = await db.saveTournament({name: r.form.name.value.trim(), event_date: r.form.date.value || null, format: r.form.format.value});
-      location.hash = `#/turnier/${t.id}/einstellungen`;
+      const id = await db.createTournament({name: r.form.name.value.trim(), date: r.form.date.value, format: r.form.format.value, password: r.form.pw.value});
+      location.hash = `#/turnier/${id}/einstellungen`;
     } catch (e) { toast(errText(e)); }
   };
 }
 
-/* ---------------- Admins ---------------- */
+/* ---------------- Admins & Vereins-Code ---------------- */
 async function renderAdmins(main) {
   main.innerHTML = `<div class="card mut">Admins werden geladen …</div>`;
-  let list;
-  try { list = (await db.adminUsers('list')).admins; }
+  let list, codeSet = false;
+  try { [list, codeSet] = await Promise.all([db.adminUsers('list').then(r => r.admins), db.createCodeSet()]); }
   catch (e) { main.innerHTML = `<div class="card err">${esc(errText(e))}</div>`; return; }
-  main.innerHTML = `<h1>Admins</h1><div class="card stack">
+  main.innerHTML = `<h1>Admins & Zugänge</h1>
+    <form class="card stack" id="cf">
+      <h2>Vereins-Code für neue Turniere</h2>
+      <p class="small mut">Wer diesen Code kennt, kann ohne Konto ein eigenes Turnier anlegen und verwaltet dann nur dieses.
+        Status: ${codeSet ? '<b class="ok-t">festgelegt</b>' : '<b class="bad-t">noch nicht festgelegt</b> – ohne Code können nur Admins Turniere anlegen'}.</p>
+      <div class="row"><input name="code" placeholder="neuer Vereins-Code (mind. 4 Zeichen)" autocomplete="off" style="flex:1;min-width:200px">
+        <button class="btn">${codeSet ? 'Code ändern' : 'Code festlegen'}</button></div>
+      <p class="small mut">Der Code wird verschlüsselt gespeichert und kann nicht wieder angezeigt werden – notiere ihn dir.</p>
+    </form>
+    <div class="card stack" style="margin-top:16px"><h2>Gesamt-Admins</h2>
       <table><thead><tr><th>Benutzername</th><th>Name</th><th>Status</th><th></th></tr></thead><tbody>
       ${list.map(a => `<tr>
         <td><b>${esc(a.username)}</b></td><td>${esc(a.display_name || '')}</td>
         <td>${a.active ? '<span class="badge ok">aktiv</span>' : '<span class="badge bad">gesperrt</span>'}</td>
         <td class="row" style="justify-content:flex-end">
           <button class="btn ghost small" data-pw="${a.user_id}" data-name="${esc(a.username)}">Passwort setzen</button>
-          ${a.user_id === me.user_id ? '' : `<button class="btn ghost small ${a.active ? 'danger' : ''}" data-act="${a.user_id}" data-on="${a.active ? 0 : 1}">${a.active ? 'Sperren' : 'Entsperren'}</button>`}
+          ${a.user_id === me.admin.user_id ? '' : `<button class="btn ghost small ${a.active ? 'danger' : ''}" data-act="${a.user_id}" data-on="${a.active ? 0 : 1}">${a.active ? 'Sperren' : 'Entsperren'}</button>`}
         </td></tr>`).join('')}
       </tbody></table>
     </div>
@@ -137,8 +199,13 @@ async function renderAdmins(main) {
       </div>
       <div class="err" id="nerr"></div>
       <div><button class="btn primary">Anlegen</button></div>
-      <p class="small mut">Benutzername und Startpasswort persönlich weitergeben. Es wird keine Mail verschickt.</p>
+      <p class="small mut">Admins sehen alle Turniere und die komplette Spielerdatenbank. Für einzelne Turniere reicht das Turnier-Passwort.</p>
     </form>`;
+  const cf = document.getElementById('cf');
+  cf.onsubmit = async e => {
+    e.preventDefault();
+    try { await db.setCreateCode(cf.code.value); toast('Vereins-Code gespeichert'); renderAdmins(main); } catch (err) { toast(errText(err)); }
+  };
   const nf = document.getElementById('nf');
   nf.onsubmit = async e => {
     e.preventDefault();

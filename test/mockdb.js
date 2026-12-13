@@ -38,12 +38,45 @@ function assign(tid) {
 }
 
 window.__DART_DB__ = {
-  async login(u, p) { if (u === 'robin' && p === 'geheim123') { logged = true; return D.admins[0]; } throw new Error('Benutzername oder Passwort falsch.'); },
-  async logout() { logged = false; },
-  async currentAdmin() { return logged ? D.admins[0] : null; },
+  // Sitzung: standardmäßig Admin; sessionStorage 'role' = 'none' | 'manager' für Tests der Turnierleitung
+  _role() { return sessionStorage.getItem('role') || 'admin'; },
+  _access() { return JSON.parse(sessionStorage.getItem('access') || '[]'); },
+  async login(u, p) { if (u === 'robin' && p === 'geheim123') { sessionStorage.setItem('role', 'admin'); return this.session(); } throw new Error('Benutzername oder Passwort falsch.'); },
+  async logout() { sessionStorage.setItem('role', 'none'); sessionStorage.removeItem('access'); },
+  async session() {
+    const r = this._role(); if (r === 'none') return null;
+    return {user: {id: r}, admin: r === 'admin' ? D.admins[0] : null, anonymous: r !== 'admin',
+      tournaments: r === 'admin' ? D.tournaments.map(t => t.id) : this._access().filter(id => D.tournaments.some(t => t.id === id))};
+  },
+  async ensureSession() { if (this._role() === 'none') sessionStorage.setItem('role', 'manager'); },
+  async tournamentDirectory() { return D.tournaments.map(t => ({id: t.id, name: t.name, event_date: t.event_date, status: t.status, has_password: !!t._pw})); },
+  async unlockTournament(tid, pw) {
+    await this.ensureSession();
+    const t = D.tournaments.find(x => x.id === tid);
+    if (!t || t._pw !== pw) throw new Error('Passwort falsch.');
+    sessionStorage.setItem('access', JSON.stringify([...new Set([...this._access(), tid])]));
+  },
+  async createTournament({code, name, date, format, password}) {
+    if (this._role() !== 'admin' && code !== (D.code || '\u0000')) throw new Error('Vereins-Code falsch.');
+    if (!password || password.length < 6) throw new Error('Das Passwort braucht mindestens 6 Zeichen.');
+    await this.ensureSession();
+    const t = await this.saveTournament({name, event_date: date || null, format});
+    D.tournaments.find(x => x.id === t.id)._pw = password;
+    if (this._role() !== 'admin') sessionStorage.setItem('access', JSON.stringify([...this._access(), t.id]));
+    return t.id;
+  },
+  async setTournamentPassword(tid, pw) { D.tournaments.find(x => x.id === tid)._pw = pw; },
+  async tournamentHasPassword(tid) { return !!D.tournaments.find(x => x.id === tid)._pw; },
+  async setCreateCode(code) { D.code = code; },
+  async createCodeSet() { return !!D.code; },
   async adminUsers(action) { if (action === 'list') return {admins: D.admins}; return {ok: true}; },
+  async listPlayerDetails() { return D.details || []; },
+  async savePlayerDetails(id, d) { D.details = (D.details || []).filter(x => x.player_id !== id).concat([{player_id: id, ...d}]); },
 
-  async listPlayers() { return [...D.players].sort((a, b) => a.name.localeCompare(b.name)); },
+  async listPlayers() {
+    const r = this._role(), acc = this._access();
+    return [...D.players].filter(p => r === 'admin' || (!p.tournament_id && acc.length) || acc.includes(p.tournament_id)).sort((a, b) => a.name.localeCompare(b.name));
+  },
   async savePlayer(p) {
     if (p.id) { Object.assign(D.players.find(x => x.id === p.id), p); return D.players.find(x => x.id === p.id); }
     const n = {archived: false, ...p, id: uid()}; D.players.push(n); return n;
@@ -58,7 +91,7 @@ window.__DART_DB__ = {
       seeding: 'random', ask_double_darts: false, is_public: true, ...t, id: t.id || uid()};
     D.tournaments.push(n); return {...n};
   },
-  async deleteTournament(id) { D.tournaments = D.tournaments.filter(t => t.id !== id); },
+  async deleteTournament(id) { D.tournaments = D.tournaments.filter(t => t.id !== id); D.players = D.players.filter(p => p.tournament_id !== id); },
 
   async listEntries(tid) { return D.entries.filter(e => e.tournament_id === tid).map(e => ({...e, player_ids: [...e.player_ids]})); },
   async saveEntry(e, pids) {

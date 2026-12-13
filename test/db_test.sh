@@ -7,6 +7,6 @@ H=${PGHOST:-/tmp/pgsock2}; P=${PGPORT:-5434}
 PSQL="psql -h $H -p $P -U postgres -v ON_ERROR_STOP=1 -q"
 $PSQL -d postgres -c "drop database if exists dart_test" -c "create database dart_test"
 $PSQL -d dart_test -f test/stub.sql
-$PSQL -d dart_test -f supabase/migrations/001_dart_turnier.sql
+for f in supabase/migrations/*.sql; do $PSQL -d dart_test -f "$f"; done
 $PSQL -d dart_test -f test/db_test.sql
 echo "Datenbank-Tests: alle bestanden"

@@ -115,3 +115,12 @@ input,select{max-width:100%}
 .board-card .row{gap:4px}
 label.row{flex-direction:row;align-items:center}
 .board-card .btn.small{padding:5px 8px}
+
+/* Segment-Umschalter, Gefahrenbereich */
+.seg{display:flex;gap:4px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:4px;flex-wrap:wrap}
+.seg button{font:inherit;font-weight:600;font-size:14px;flex:1;border:0;background:none;color:var(--mut);padding:8px 10px;border-radius:7px;cursor:pointer;white-space:nowrap}
+.seg button.on{background:var(--brand);color:#fff}
+.danger-zone{border-color:color-mix(in srgb,var(--bad) 45%,var(--line))}
+.btn.danger:not(.ghost){border-color:var(--bad)}
+.ok-t{color:var(--ok)}.bad-t{color:var(--bad)}
+.btn.primary.danger{background:var(--bad);border-color:var(--bad);color:#fff}

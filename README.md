@@ -7,9 +7,13 @@ Technik wie beim Festhelfer: statische Dateien ohne Build-Schritt, Supabase (Dat
 
 ## Rollen
 
+> Seit Migration 003: Zugang je Turnier per **Turnier-Passwort**, neue Turniere mit **Vereins-Code** (siehe unten).
+
 | Wer | Zugang | Darf |
 |---|---|---|
-| **Turnierleitung (Admin)** | `/admin.html`, Benutzername + Passwort | alles: Turniere, Spieler, Scheiben, Ergebnisse korrigieren, Admins verwalten |
+| **Gesamt-Admin** | `/admin.html` › Admin, Benutzername + Passwort | alles: alle Turniere, Spielerdatenbank, Vereins-Code, Admins |
+| **Turnierleitung** | `/admin.html` › Turnier öffnen, **Turnier-Passwort** (ohne Konto) | nur dieses Turnier; Spieler aus der gemeinsamen Datenbank auswählen, eigene (private) Spieler anlegen |
+| **Organisator neuer Turniere** | `/admin.html` › Neues Turnier, **Vereins-Code** | legt ein Turnier an und vergibt dessen Passwort |
 | **Counter** | QR-Code an der Scheibe (geheimer Token), kein Login | nur Spiele *dieser* Scheibe zählen |
 | **Besucher** | QR-Code / Link, kein Login | Live-Ansicht, Turnierbaum, Statistik lesen |
 
@@ -71,11 +75,12 @@ Spiele, die schon laufen oder beendet sind, behalten ihr Format.
 ### 1. Supabase-Projekt anlegen
 1. Im Supabase-Dashboard **New project**, Name `dart-turnier`, Region **Central EU (Frankfurt)**.
    (Kostenloser Plan: höchstens 2 aktive Projekte – ggf. ein anderes pausieren.)
-2. **SQL Editor › New query**: Inhalt von `supabase/migrations/001_dart_turnier.sql` einfügen und **Run**, danach ebenso `002_revoke_trigger_fn.sql`.
+2. **SQL Editor › New query**: alle Dateien aus `supabase/migrations/` der Reihe nach einfügen und **Run** (001, 002, 003 …).
 
 ### 2. Anmeldung einstellen
 1. **Authentication › Sign In / Providers**:
-   - *Allow new users to sign up*: **aus** (nur Admins legen Zugänge an)
+   - *Allow new users to sign up*: **an** (nötig für die Anmeldung per Turnier-Passwort; Rechte gibt es trotzdem nur über Admin-Tabelle bzw. Turnier-Passwort)
+   - *Allow anonymous sign-ins*: **an**
    - *Email*: aktiviert lassen, *Confirm email*: **aus**
 2. Sonst nichts – es gibt keinen Mailversand.
 

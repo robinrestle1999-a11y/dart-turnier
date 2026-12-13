@@ -9,4 +9,9 @@ grant execute on function auth.uid() to anon, authenticated;
 insert into auth.users values
  ('00000000-0000-0000-0000-00000000000a', 'robin@dart-turnier.example'),
  ('00000000-0000-0000-0000-00000000000b', 'gesperrt@dart-turnier.example'),
- ('00000000-0000-0000-0000-00000000000c', 'fremd@dart-turnier.example') on conflict do nothing;
+ ('00000000-0000-0000-0000-00000000000c', 'fremd@dart-turnier.example'),
+ ('00000000-0000-0000-0000-00000000000d', null),   -- anonyme Sitzung: Organisator
+ ('00000000-0000-0000-0000-00000000000e', null),   -- anonyme Sitzung: Passwort-Rater
+ ('00000000-0000-0000-0000-00000000000f', null)    -- anonyme Sitzung: Helfer mit Passwort
+ on conflict do nothing;
+create schema if not exists extensions;
