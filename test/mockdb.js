@@ -132,8 +132,23 @@ window.__DART_DB__ = {
       const m = T.st.byKey[k];
       Object.assign(x, {sa, sb, la, lb, src: wo ? 'walkover' : 'admin', fin: new Date().toISOString(), board_id: null});
       reportResult(T.st, k, side === 'a' ? m.a.entry : m.b.entry);
+      (T.history ||= []).push({k, w: side === 'a' ? m.a.entry : m.b.entry});
       if (T.st.matches.every(mm => ['done', 'bye', 'skipped'].includes(mm.status))) D.tournaments.find(t => t.id === tid).status = 'finished';
       else if (D.tournaments.find(t => t.id === tid).status === 'running') assign(tid);
+      return;
+    }
+  },
+  async reopenMatch(mid) {
+    for (const [tid, T] of Object.entries(D.T)) for (const [k, x] of Object.entries(T.extra)) if (x.id === mid) {
+      const rest = (T.history || []).filter(h => h.k !== k);
+      const st = initState(T.bracket);
+      for (const h of rest) {
+        const mm = st.byKey[h.k];
+        if (!['ready', 'live'].includes(mm.status) || (mm.a.entry !== h.w && mm.b.entry !== h.w)) throw new Error('Das Folgespiel hat schon begonnen – erst dieses Spiel korrigieren.');
+        reportResult(st, h.k, h.w);
+      }
+      T.st = st; T.history = rest; Object.assign(x, {sa: 0, sb: 0, la: 0, lb: 0, src: null, fin: null, board_id: null, live: false});
+      const t = D.tournaments.find(q => q.id === tid); if (t.status === 'finished') t.status = 'running';
       return;
     }
   },

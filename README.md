@@ -31,6 +31,7 @@ Es werden **keine E-Mails** verschickt. Admins legen neue Admins selbst an und s
 | Scheiben mit QR-Codes und Druckansicht | ✅ |
 | Auslosung mit Vorschau, Turnierbaum, Formate je Runde, Turnierstart | ✅ |
 | Spielbetrieb: Scheibenbelegung, Warteschlange, Ergebnis von Hand / kampflos | ✅ |
+| Beendetes Spiel korrigieren oder wieder öffnen (solange Folgespiele nicht begonnen haben) | ✅ |
 | Counter: Anwurf, Score-Tastatur, Checkout-Hinweise, Bust, Rückgängig, Spielende bestätigen | ✅ |
 | Counter: Eingabe je Dart als Rechenhilfe (vor jedem Spiel wählbar, gesendet wird die Aufnahme) | ✅ |
 | Counter: Offline-Absicherung (lokal speichern, nachsenden, Neuladen ohne Netz), Bildschirm bleibt an, Hinweis bei zweitem Gerät | ✅ |

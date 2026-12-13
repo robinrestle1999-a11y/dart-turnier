@@ -101,6 +101,11 @@ with sync_playwright() as p:
     page.click('.modal button:has-text("Speichern")'); page.wait_for_selector('text=Zuletzt beendet')
     page.wait_for_timeout(200)
     ok('Ergebnis eingetragen', '2:1' in page.inner_html('#sec'))
+    # Ergebnis korrigieren: Sieger umdrehen
+    page.click('[data-res]:has-text("Korrigieren") >> nth=0'); page.wait_for_selector('text=Ergebnis korrigieren')
+    page.check('.modal [name=w][value=b]'); page.fill('.modal [name=sa]', '1'); page.fill('.modal [name=sb]', '2'); page.check('.modal [name=w][value=b]')
+    page.click('.modal button:has-text("Korrigieren")'); page.wait_for_timeout(200)
+    ok('Ergebnis korrigiert (1:2)', '1:2' in page.inner_html('#sec'))
     # falsches Ergebnis wird abgefangen
     page.click('[data-res] >> nth=0'); page.fill('.modal [name=sa]', '1'); page.fill('.modal [name=sb]', '1'); page.check('.modal [name=w][value=a]')
     page.click('.modal button:has-text("Speichern")'); ok('unmögliches Ergebnis abgelehnt', page.locator('.modal [data-err]').inner_text() != '')
@@ -108,7 +113,7 @@ with sync_playwright() as p:
 
     # Rest per Attrappe durchspielen und Ende prüfen
     for _ in range(40):
-        btn = page.query_selector('[data-res]')
+        btn = page.query_selector('[data-res]:not(:has-text("Korrigieren"))')
         if not btn: break
         btn.click()
         import re

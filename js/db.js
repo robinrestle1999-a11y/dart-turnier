@@ -159,6 +159,7 @@ export async function api() {
     async startTournament(tid) { return rpc('admin_start_tournament', {p_tournament: tid}); },
     async assignBoards(tid) { return rpc('admin_assign_boards', {p_tournament: tid}); },
     async setMatchBoard(mid, boardId) { return rpc('admin_set_board', {p_match: mid, p_board: boardId}); },
+    async reopenMatch(mid) { return rpc('admin_reopen_match', {p_match: mid}); },
     async setResult(mid, side, setsA, setsB, legsA, legsB, walkover) {
       return rpc('admin_set_result', {p_match: mid, p_winner_side: side, p_sets_a: setsA, p_sets_b: setsB, p_legs_a: legsA, p_legs_b: legsB, p_walkover: !!walkover});
     },

@@ -407,7 +407,8 @@ export async function renderTournament(main, ctx, tid, tab) {
     const onBoard = Object.fromEntries(S.matches.filter(m => ['queued', 'live'].includes(m.status) && m.board_id).map(m => [m.board_id, m]));
     const waiting = S.matches.filter(m => m.status === 'ready' || (m.status === 'queued' && !m.board_id))
       .sort((a, b) => (rmap[a.round_id]?.sched ?? 0) - (rmap[b.round_id]?.sched ?? 0) || a.position - b.position);
-    const done = S.matches.filter(m => m.status === 'done').sort((a, b) => (b.finished_at || '').localeCompare(a.finished_at || '')).slice(0, 12);
+    const allDone = S.matches.filter(m => m.status === 'done').sort((a, b) => (b.finished_at || '').localeCompare(a.finished_at || ''));
+    const done = S.showAllDone ? allDone : allDone.slice(0, 12);
     const freeBoards = S.boards.filter(b => b.active && !onBoard[b.id]);
     // Anzahl echter Spiele: K.O. n-1 (+ Platz 3), Doppel-K.O. 2n-2 (+ Entscheidungsspiel, falls nötig)
     const n = new Set(S.matches.filter(m => m.bracket === 'W' && m.round_no === 1).flatMap(m => [m.entry_a, m.entry_b]).filter(Boolean)).size;
@@ -434,10 +435,13 @@ export async function renderTournament(main, ctx, tid, tab) {
             ${freeBoards.length ? `<select data-to="${m.id}"><option value="">Scheibe …</option>${freeBoards.map(b => `<option value="${b.id}">Scheibe ${b.number}</option>`).join('')}</select>` : ''}
             <button class="btn ghost small" data-res="${m.id}">Ergebnis</button></td></tr>`).join('')}</tbody></table>`
         : '<p class="mut small">Keine wartenden Spiele.</p>'}</div>
-      <div class="card stack" style="margin-top:16px"><h2>Zuletzt beendet</h2>
+      <div class="card stack" style="margin-top:16px"><div class="row"><h2 style="margin:0">${S.showAllDone ? 'Alle Ergebnisse' : 'Zuletzt beendet'}</h2><div class="spacer"></div>
+          ${allDone.length > 12 ? `<button class="btn ghost small" id="allDone">${S.showAllDone ? 'Nur die letzten 12' : `Alle ${allDone.length} anzeigen`}</button>` : ''}</div>
         ${done.length ? `<table class="tbl"><tbody>${done.map(m => `<tr><td>${esc(nm[m.entry_a])} <b>${score(m)}</b> ${esc(nm[m.entry_b])}
-          <div class="small mut">${esc(rmap[m.round_id]?.name || '')} · Sieger: ${esc(nm[m.winner] || '')}${m.result_source === 'admin' ? ' · von Hand' : m.result_source === 'walkover' ? ' · kampflos' : ''}</div></td></tr>`).join('')}</tbody></table>`
+          <div class="small mut">${esc(rmap[m.round_id]?.name || '')} · Sieger: ${esc(nm[m.winner] || '')}${m.result_source === 'admin' ? ' · von Hand' : m.result_source === 'walkover' ? ' · kampflos' : ''}</div></td>
+          <td style="text-align:right"><button class="btn ghost small" data-res="${m.id}">Korrigieren</button></td></tr>`).join('')}</tbody></table>`
         : '<p class="mut small">Noch keine Ergebnisse.</p>'}</div>`;
+    const ad = sec.querySelector('#allDone'); if (ad) ad.onclick = () => { S.showAllDone = !S.showAllDone; secPlay(sec); };
 
     sec.querySelector('#assign').onclick = async () => { try { await db.assignBoards(tid); await refresh(); } catch (e) { toast(errText(e)); } };
     sec.querySelectorAll('[data-to]').forEach(s => s.onchange = async () => {
@@ -500,8 +504,9 @@ export async function renderTournament(main, ctx, tid, tab) {
   async function resultDialog(m) {
     const nm = names(), r = S.rounds.find(x => x.id === m.round_id);
     const sets = (m.sets_to_win ?? r.sets_to_win) || 0, legs = m.legs_to_win ?? r.legs_to_win;
+    const fix = m.status === 'done';
     const res = await modal({
-      title: 'Ergebnis eintragen',
+      title: fix ? 'Ergebnis korrigieren' : 'Ergebnis eintragen',
       body: `<p class="small mut">${esc(r.name)} · ${sets ? formatLabel({sets, legs}) : formatLabel({sets: 0, legs})}</p>
         <div class="result-grid">
           <span></span><span class="small mut">${sets ? 'Sätze' : 'Legs'}</span>
@@ -509,13 +514,17 @@ export async function renderTournament(main, ctx, tid, tab) {
           <label class="check"><input type="radio" name="w" value="b"> <b>${esc(nm[m.entry_b])}</b></label><input name="sb" type="number" min="0" max="15" value="${sets ? m.sets_b : m.legs_total_b}">
         </div>
         <label class="check" style="margin-top:10px"><input type="checkbox" name="wo"> Kampflos (Aufgabe / nicht angetreten)</label>
-        <p class="small mut">Das Ergebnis gilt sofort; Sieger und Verlierer ziehen im Baum weiter.</p>`,
-      buttons: [{label: 'Abbrechen', value: null}, {label: 'Speichern', value: 'ok', primary: true}],
+        <p class="small mut">${fix ? 'Geht nur, solange die Folgespiele von Sieger und Verlierer noch nicht begonnen haben. „Nur wieder öffnen“ stellt das Spiel zurück in die Warteschlange (z. B. zum Neuspielen).'
+          : 'Das Ergebnis gilt sofort; Sieger und Verlierer ziehen im Baum weiter.'}</p>`,
+      buttons: fix ? [{label: 'Abbrechen', value: null}, {label: 'Nur wieder öffnen', value: 'reopen'}, {label: 'Korrigieren', value: 'ok', primary: true}]
+        : [{label: 'Abbrechen', value: null}, {label: 'Speichern', value: 'ok', primary: true}],
       onMount: f => {
+        if (fix && m.winner) f.w.value = m.winner === m.entry_a ? 'a' : 'b';
         const auto = () => { const a = +f.sa.value, b = +f.sb.value; const need = sets || legs; if (a >= need && a > b) f.w.value = 'a'; else if (b >= need && b > a) f.w.value = 'b'; };
         f.sa.oninput = auto; f.sb.oninput = auto;
       },
-      validate: f => {
+      validate: (f, value) => {
+        if (value === 'reopen') return '';
         if (!f.w.value) return 'Bitte den Sieger auswählen.';
         if (f.wo.checked) return '';
         const a = +f.sa.value, b = +f.sb.value, need = sets || legs, win = f.w.value === 'a' ? a : b, lose = f.w.value === 'a' ? b : a;
@@ -526,8 +535,10 @@ export async function renderTournament(main, ctx, tid, tab) {
     if (!res) return;
     const f = res.form, a = +f.sa.value || 0, b = +f.sb.value || 0;
     try {
+      if (fix) await db.reopenMatch(m.id);
+      if (res.value === 'reopen') { toast('Spiel wieder geöffnet'); await refresh(); return; }
       await db.setResult(m.id, f.w.value, sets ? a : 0, sets ? b : 0, sets ? 0 : a, sets ? 0 : b, f.wo.checked);
-      toast('Ergebnis gespeichert'); await refresh();
+      toast(fix ? 'Ergebnis korrigiert' : 'Ergebnis gespeichert'); await refresh();
     } catch (e) { toast(errText(e)); }
   }
 

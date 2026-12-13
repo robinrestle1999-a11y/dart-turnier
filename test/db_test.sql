@@ -2,6 +2,7 @@
 \set ON_ERROR_STOP 1
 \set fx `node test/make_fixture.mjs 27 double_ko true`
 \set fx8 `node test/make_fixture.mjs 8 double_ko true`
+\set fx5 `node test/make_fixture.mjs 5 double_ko true`
 
 create schema test;
 grant usage on schema test to anon, authenticated;
@@ -289,4 +290,64 @@ reset role;
 select test.ok(not exists (select 1 from public.tournaments t join nt on nt.id = t.id), 'Turnier gelöscht');
 select test.ok(not exists (select 1 from public.players where id = '90000000-0000-0000-0000-0000000000a1'), 'private Spieler mitgelöscht');
 select test.ok(exists (select 1 from public.players where id = '90000000-0000-0000-0000-000000000001'), 'gemeinsamer Spieler bleibt');
+
+\echo '--- Ergebnis korrigieren (5 Startplätze, viele Freilose)'
+insert into public.tournaments (id, name) values ('70000000-0000-0000-0000-000000000005', 'Korrektur-Test');
+insert into public.entries (id, tournament_id, name)
+  select ('e5000000-0000-0000-0000-' || lpad(i::text, 12, '0'))::uuid, '70000000-0000-0000-0000-000000000005', 'K' || i from generate_series(1, 5) i;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false);
+select public.admin_create_bracket('70000000-0000-0000-0000-000000000005',
+  replace(((:'fx5'::jsonb) -> 'bracket')::text, 'e0000000-', 'e5000000-')::jsonb, (:'fx5'::jsonb) -> 'formats');
+do $$
+declare t uuid := '70000000-0000-0000-0000-000000000005'; m record; snap jsonb; snap2 jsonb; guard int := 0; first_key text;
+begin
+  -- erstes echtes Spiel (WB-Runde 1, ohne Freilos) spielen, Stand vorher merken
+  select * into m from public.matches where tournament_id = t and status = 'ready' order by key limit 1;
+  first_key := m.key;
+  select jsonb_agg(jsonb_build_array(key, status, entry_a, entry_b, bye_a, bye_b) order by key) into snap from public.matches where tournament_id = t;
+  perform public.admin_set_result(m.id, 'a', 0, 0, 2, 0);
+  perform test.ok((select count(*) > 0 from public.matches where tournament_id = t and (entry_a = m.entry_b or entry_b = m.entry_b) and key like 'L%'), 'Verlierer im Loser-Bracket');
+  -- wieder öffnen: Baum muss exakt wie vorher aussehen
+  perform public.admin_reopen_match(m.id);
+  select jsonb_agg(jsonb_build_array(key, status, entry_a, entry_b, bye_a, bye_b) order by key) into snap2 from public.matches where tournament_id = t;
+  perform test.ok(snap = snap2, 'Wieder öffnen stellt den Baum exakt wieder her (inkl. Freilos-Ketten)');
+  -- jetzt andersherum entscheiden
+  perform public.admin_set_result(m.id, 'b', 0, 0, 0, 2);
+  perform test.ok((select winner = m.entry_b from public.matches where id = m.id), 'neues Ergebnis gilt');
+  -- Folgespiel des Siegers spielen → Korrektur gesperrt
+  loop
+    select * into m from public.matches where tournament_id = t and status = 'ready' and key <> first_key
+      and (entry_a = (select winner from public.matches where tournament_id = t and key = first_key) or entry_b = (select winner from public.matches where tournament_id = t and key = first_key)) limit 1;
+    exit when m.id is not null;
+    select * into m from public.matches where tournament_id = t and status = 'ready' order by key limit 1;
+    perform public.admin_set_result(m.id, 'a', 0, 0, 2, 0);
+    guard := guard + 1; if guard > 10 then raise exception 'FAIL: Folgespiel nicht gefunden'; end if;
+  end loop;
+  perform public.admin_set_result(m.id, 'a', 0, 0, 2, 0);
+  begin
+    perform public.admin_reopen_match((select id from public.matches where tournament_id = t and key = first_key));
+    raise exception 'FAIL: Korrektur trotz gespieltem Folgespiel';
+  exception when others then
+    if sqlerrm like 'FAIL%' then raise; end if;
+    perform test.ok(sqlerrm like '%Folgespiel%', 'Korrektur gesperrt, sobald das Folgespiel begonnen hat');
+  end;
+  -- Rest durchspielen, Turnier muss sauber enden
+  guard := 0;
+  loop
+    select * into m from public.matches where tournament_id = t and status in ('ready', 'queued', 'live') order by key limit 1;
+    exit when m.id is null; guard := guard + 1; if guard > 30 then raise exception 'FAIL: Endlosschleife'; end if;
+    perform public.admin_set_result(m.id, 'a', 0, 0, 2, 0);
+  end loop;
+  perform test.ok((select status = 'finished' from public.tournaments where id = t), 'Turnier nach Korrektur sauber beendet');
+  -- Finale wieder öffnen → Turnier läuft wieder
+  perform public.admin_reopen_match((select id from public.matches where tournament_id = t and key = 'GF1-1'));
+  perform test.ok((select status = 'running' from public.tournaments where id = t), 'Finale wieder geöffnet → Turnier läuft wieder');
+  perform test.ok((select status = 'pending' from public.matches where tournament_id = t and key = 'GF2-1'), 'Entscheidungsspiel zurückgesetzt');
+end $$;
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000e', false);
+select test.expect_fail($$select public.admin_reopen_match((select id from public.matches where tournament_id = '70000000-0000-0000-0000-000000000005' and status = 'done' limit 1))$$, 'Keine Berechtigung');
+reset role;
 \echo '--- fertig'
