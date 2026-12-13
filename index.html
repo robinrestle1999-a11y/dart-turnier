@@ -28,8 +28,10 @@
     try {
       const db = await api();
       const list = (await db.listTournaments()).filter(t => t.status !== 'draft').slice(0, 5);
-      document.getElementById('tl').innerHTML = list.map(t => `<a class="btn ${t.status === 'running' ? 'primary' : ''}" href="live.html?t=${t.id}">
-        ${t.status === 'running' ? '● Live: ' : ''}${esc(t.name)} <span class="small">${fmtDate(t.event_date)}</span></a>`).join('');
+      document.getElementById('tl').innerHTML = list.map(t => `<a class="btn tl-item ${t.status === 'running' ? 'primary' : ''}" href="live.html?t=${t.id}">
+        ${t.status === 'running' ? '<span class="live-badge">Live</span>' : ''}
+        <span class="tl-name">${esc(t.name)}</span>
+        <span class="tl-meta">${fmtDate(t.event_date) || 'ohne Datum'}${t.status === 'finished' ? ' · beendet' : ''}</span></a>`).join('');
     } catch { /* ohne Verbindung einfach keine Liste */ }
   })();
 </script>
