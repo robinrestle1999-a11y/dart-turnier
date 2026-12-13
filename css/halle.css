@@ -109,3 +109,42 @@ body.tv-page{overflow:hidden;cursor:none;background:#0a0e0c}
 .h-podium .p2{min-height:30vh}.h-podium .p3{min-height:24vh}
 .h-tree .br-section h3{display:none}
 .h-tree .bracket{width:max-content}
+
+/* Letzter Wurf: Einblendung */
+.h-pop{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity .35s}
+.h-pop.on{opacity:1}
+.h-popbox{background:rgba(12,18,15,.94);border:.5vh solid #2a6f47;border-radius:3vh;padding:3vh 6vw;text-align:center;min-width:42vw;box-shadow:0 3vh 10vh rgba(0,0,0,.6);transform:scale(.8);transition:transform .35s cubic-bezier(.2,1.4,.4,1)}
+.h-pop.on .h-popbox{transform:scale(1)}
+.h-popname{font-size:5vh;font-weight:700}
+.h-popname span{color:#a6b6ae;font-weight:400}
+.h-popscore{font-family:var(--head);font-size:28vh;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.h-poptitle{font-size:5vh;font-weight:700;color:#e8b931;text-transform:uppercase;letter-spacing:.3vw}
+.h-popsub{font-size:4vh;color:#cfdad4;margin-top:.6vh}
+.h-pop.max .h-popbox{border-color:#e8b931;background:rgba(40,30,5,.95)}
+.h-pop.max .h-popscore{color:#ffd54a;animation:hpulse .5s 3 alternate}
+.h-pop.out .h-popbox{border-color:#3dd68c}
+.h-pop.out .h-popscore,.h-pop.out .h-poptitle{color:#3dd68c}
+.h-pop.bust .h-popbox{border-color:#e0574f}
+.h-pop.bust .h-popscore,.h-pop.bust .h-poptitle{color:#ff6b61}
+@keyframes hpulse{to{transform:scale(1.08)}}
+
+/* zuletzt geworfen / Leg-Verlauf */
+.h-lastv{font-style:normal;font-size:2.4vh;color:#a6b6ae}
+.h-hist{width:min(1500px,88vw);background:#141b18;border:1px solid #24302b;border-radius:1.6vh;padding:1vh 1.2vw}
+.h-histhead{font-size:2.2vh;color:#a6b6ae;margin-bottom:.6vh}
+.h-histrow{display:grid;grid-template-columns:22vw 1fr;align-items:center;gap:1vw;padding:.5vh 0}
+.h-histrow b{font-size:3vh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h-histrow div{display:flex;gap:.6vw;flex-wrap:nowrap;overflow:hidden}
+.h-chip{font-family:var(--head);font-size:3.6vh;font-weight:700;min-width:7.5vh;text-align:center;padding:.3vh .6vw;border-radius:1vh;background:#1f2925;font-variant-numeric:tabular-nums}
+.h-chip.ton{background:#21402f}
+.h-chip.max{background:#5a4510;color:#ffd54a}
+.h-chip.out{background:#1d5a3a;color:#3dd68c}
+.h-chip.bust{background:#4a1f1d;color:#ff6b61}
+.h-chip.empty{background:none;color:#5d6d66}
+.h-chip.new{outline:.4vh solid #e8b931;animation:hfade .6s}
+.h-stage>*{flex-shrink:0}
+.h-stage:has(.h-hist){gap:1.2vh}
+.h-stage:has(.h-hist) .h-card.big .h-rest{font-size:11vh}
+.h-stage:has(.h-hist) .h-card.big .h-row{padding-top:.6vh;padding-bottom:.6vh}
+.h-stage:has(.h-hist) .h-cmp b{font-size:3.8vh}
+.h-stage:has(.h-hist) .h-cmp{padding:.2vh 0}

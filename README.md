@@ -141,6 +141,11 @@ Danach schaltet die Turnierleitung von dort aus um: Turnierbetrieb, Warteschlang
 
 Optionen in der Adresse (ohne Fernsteuerung): `&mode=queue|stage|stats|auto`, `&sec=20` (Wechselzeit im Turnierbetrieb).
 
+### Letzter Wurf
+- **Bühne:** Jede neue Aufnahme des gezeigten Spiels wird ca. 3 s groß eingeblendet (180 und Checkout 5 s, farbig; Überworfen rot). Danach steht sie im Verlauf des laufenden Legs unter der Spielkarte (neueste gelb umrandet).
+- **Turnierbetrieb/Warteschlange:** Jede Spielkarte zeigt „zuletzt …“; eine **180** wird auf jeder Ansicht mit Scheibennummer eingeblendet (nicht bei Ansagen).
+- Gezeigt wird die Summe der Aufnahme – einzelne Darts werden nicht gespeichert.
+
 ## Vollbild
 
 Browser schalten aus Sicherheitsgründen nie von selbst in den Vollbildmodus – es braucht einen Tipp, Klick oder Tastendruck.

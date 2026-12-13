@@ -159,7 +159,8 @@ window.__DART_DB__ = {
   async listVisits(tid) { return D.visits.filter(v => v.tournament_id === tid); },
   async listMatchVisits(mid) { return D.visits.filter(v => v.match_id === mid); },
   async entryMembers(tid) { return D.members.filter(m => m.tid === tid); },
-  subscribeLive() { return () => {}; },
+  subscribeLive(tid, onMatch, onVisit) { this._onVisit = onVisit; return () => {}; },
+  _pushVisit(v) { D.visits.push(v); this._onVisit && this._onVisit({eventType: 'INSERT', new: v}); },
   // nur für Tests: Spiel live schalten, Aufnahmen und Walk-on-Songs hinterlegen
   _setLive(mid, first) { for (const T of Object.values(D.T)) for (const x of Object.values(T.extra)) if (x.id === mid) { x.live = true; x.first = first; } },
   _addVisits(vs) { D.visits.push(...vs); },

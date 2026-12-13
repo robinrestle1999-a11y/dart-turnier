@@ -42,6 +42,7 @@ v.push({id: uid(), tournament_id: TID, match_id: live.id, entry_id: live.entry_a
 v[v.length - 1].side = 'b'; v[v.length - 1].entry_id = live.entry_b;
 v.push({id: uid(), tournament_id: TID, match_id: live.id, entry_id: live.entry_a, side: 'a', seq_no: seq.n++, set_no: 1, leg_no: 2, visit_no: 1, score: 140, darts: 3, bust: false, checkout: false});
 db._addVisits(v);
+window.__LIVE_MATCH__ = live;
 const qp = new URLSearchParams(location.search);
 if (qp.get('msg')) await db.saveTournament({id: TID, screen: {mode: 'message', text: qp.get('msg')}});
 const page = qp.get('page') || 'live';

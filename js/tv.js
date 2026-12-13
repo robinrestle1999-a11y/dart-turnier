@@ -54,6 +54,59 @@ function paint(rotate) {
     ${qr && sc.mode !== 'stage' ? `<aside class="h-qr">${qr}<span>Live am Handy</span></aside>` : ''}
   </div>`;
   const tree = document.getElementById('htree'); if (tree) fit(tree);
+  watchVisits(S, sc);
+}
+
+/* ---------- Letzter Wurf: Einblendung ---------- */
+const visitText = v => v.bust ? 'überworfen' : v.checkout ? `${v.score} Check` : String(v.score);
+const seen = new Set();
+let primed = false, popTimer;
+/** Neue Aufnahmen erkennen. Bühne: jede Aufnahme des gezeigten Spiels. Sonst: nur 180er. */
+function watchVisits(S, sc) {
+  const fresh = S.visits.filter(v => !seen.has(v.id));
+  fresh.forEach(v => seen.add(v.id));
+  if (!primed) { primed = true; return; }          // beim Laden nichts einblenden
+  if (!fresh.length || S.t.status === 'finished' && sc.mode === 'auto') return;
+  const sm = sc.mode === 'stage' ? stageMatch(S, sc) : null;
+  const latest = arr => arr.sort((a, b) => a.seq_no - b.seq_no).pop();
+  const own = sm && latest(fresh.filter(v => v.match_id === sm.id));
+  if (own) return popup(S, sm, own, true);
+  if (sc.mode === 'message') return;
+  const big = latest(fresh.filter(v => !v.bust && v.score === 180));
+  if (big) { const m = S.matches.find(x => x.id === big.match_id); if (m) popup(S, m, big, false); }
+}
+
+function popup(S, m, v, onStage) {
+  const {st} = liveState(S, m);
+  const name = entryName(S, m['entry_' + v.side]);
+  const k = v.bust ? 'bust' : v.checkout ? 'out' : v.score === 180 ? 'max' : v.score >= 100 ? 'ton' : '';
+  const title = v.bust ? 'Überworfen' : v.checkout ? 'Checkout' : v.score === 180 ? 'Maximum!' : v.score >= 140 ? 'Starke Aufnahme' : '';
+  const sub = v.checkout ? (st.winner ? `${esc(name)} gewinnt das Spiel` : 'Leg gewonnen')
+    : `Rest ${st.rest[v.side] ?? ''}${v.bust ? ' (bleibt)' : ''}`;
+  let el = document.getElementById('hpop');
+  if (!el) { el = document.createElement('div'); el.id = 'hpop'; document.body.appendChild(el); }
+  el.className = `h-pop ${k}`;
+  el.innerHTML = `<div class="h-popbox">
+    <div class="h-popname">${esc(name)}${onStage ? '' : ` <span>· Scheibe ${bno(S, m.board_id) || '–'}</span>`}</div>
+    <div class="h-popscore">${v.bust ? '✕' : v.score}</div>
+    ${title ? `<div class="h-poptitle">${title}</div>` : ''}
+    <div class="h-popsub">${sub}</div></div>`;
+  void el.offsetWidth; el.classList.add('on');
+  clearTimeout(popTimer);
+  popTimer = setTimeout(() => el.classList.remove('on'), k === 'max' || k === 'out' ? 5000 : 3200);
+}
+
+/** Verlauf des aktuellen Legs je Spieler (Bühne) */
+function legHistory(S, m) {
+  const vs = [...(S.byMatch[m.id] || [])].sort((a, b) => a.seq_no - b.seq_no);
+  if (!vs.length) return '';
+  const cur = vs[vs.length - 1], leg = vs.filter(v => v.set_no === cur.set_no && v.leg_no === cur.leg_no);
+  const chips = side => leg.filter(v => v.side === side).slice(-8).map(v =>
+    `<span class="h-chip ${v.bust ? 'bust' : v.checkout ? 'out' : v.score === 180 ? 'max' : v.score >= 100 ? 'ton' : ''} ${v.id === cur.id ? 'new' : ''}">${v.bust ? '✕' : v.score}</span>`).join('') || '<span class="h-chip empty">–</span>';
+  const name = side => esc(entryName(S, m['entry_' + side]));
+  return `<div class="h-hist"><div class="h-histhead">Verlauf${cur.set_no > 1 ? ` · Satz ${cur.set_no}` : ''} · Leg ${cur.leg_no}</div>
+    <div class="h-histrow"><b>${name('a')}</b><div>${chips('a')}</div></div>
+    <div class="h-histrow"><b>${name('b')}</b><div>${chips('b')}</div></div></div>`;
 }
 
 /* ---------- Bausteine ---------- */
@@ -64,12 +117,13 @@ const called = S => S.matches.filter(m => m.status === 'queued').sort((a, b) => 
 
 /** Große Spielkarte mit Reststand */
 function matchCard(S, m, big = false) {
-  const {st, sets} = liveState(S, m);
+  const {st, sets, last} = liveState(S, m);
   const row = s => {
     const on = !st.winner && st.toThrow === s, rest = st.rest[s];
     const hint = on && rest <= 170 ? checkout(rest, 3, S.t.out_mode) : null;
+    const lv = !big && !st.winner && last(s);
     return `<div class="h-row ${on ? 'on' : ''} ${st.winner === s ? 'won' : ''}">
-      <div class="h-name"><span>${esc(entryName(S, m['entry_' + s]))}</span>${hint ? `<small>${hint.join(' ')}</small>` : ''}</div>
+      <div class="h-name"><span>${esc(entryName(S, m['entry_' + s]))}</span>${hint ? `<small>${hint.join(' ')}</small>` : ''}${lv ? `<i class="h-lastv">zuletzt ${visitText(lv)}</i>` : ''}</div>
       ${sets ? `<div class="h-num">${st.sets[s]}</div>` : ''}<div class="h-num">${st.legs[s]}</div>
       <div class="h-rest">${st.winner ? '' : rest}</div></div>`;
   };
@@ -136,9 +190,13 @@ function queue(S) {
 }
 
 /* ---------- Bühne / Finale ---------- */
+function stageMatch(S, sc) {
+  const m = sc.match && S.matches.find(x => x.id === sc.match);
+  return m || S.matches.filter(x => x.status === 'live').pop() || S.matches.filter(x => x.status === 'queued').pop();
+}
+
 function stage(S, sc) {
-  let m = sc.match && S.matches.find(x => x.id === sc.match);
-  if (!m) m = S.matches.filter(x => x.status === 'live').pop() || S.matches.filter(x => x.status === 'queued').pop();
+  const m = stageMatch(S, sc);
   if (!m) return `<div class="h-big">Bühne<small>Kein Spiel ausgewählt</small></div>`;
   const r = roundOf(S, m), vs = (S.byMatch[m.id] || []);
   const stat = side => {
@@ -157,7 +215,7 @@ function stage(S, sc) {
   const winner = m.status === 'done' ? `<div class="h-winner">🏆 ${esc(entryName(S, m.winner))} gewinnt</div>` : '';
   const line = (label, x, y) => `<div class="h-cmp"><b>${x}</b><span>${label}</span><b>${y}</b></div>`;
   return `<div class="h-stage"><div class="h-round">${esc(r.name || '')}</div>${winner}
-    ${m.status === 'live' ? matchCard(S, m, true) : `<div class="h-vs"><div class="h-vsn">${name('a')}</div><div></div><div class="h-vsn">${name('b')}</div></div>`}
+    ${m.status === 'live' ? matchCard(S, m, true) + legHistory(S, m) : `<div class="h-vs"><div class="h-vsn">${name('a')}</div><div></div><div class="h-vsn">${name('b')}</div></div>`}
     <div class="h-cmps">${line('Average', a.avg, b.avg)}${line('180er', a.n180, b.n180)}${m.status === 'live' ? '' : line('140+', a.n140, b.n140) + line('Höchste Aufnahme', a.high || '–', b.high || '–')}${line('Höchstes Finish', a.fin || '–', b.fin || '–')}</div></div>`;
 }
 
