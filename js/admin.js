@@ -13,6 +13,15 @@ import {esc, toast, modal, confirmDialog, fmtDate} from './ui/common.js';
 import {renderPlayers} from './admin/players.js';
 import {renderTournament} from './admin/tournament.js';
 import {STATUS_LABEL, FORMAT_LABEL} from './admin/labels.js';
+import {setupHelp} from './ui/help.js';
+setupHelp({context: () => {
+  const seg = document.querySelector('.seg [data-mode].on');           // Anmeldeseite
+  if (seg) return {open: 'oeffnen', new: 'neu', admin: 'zugang'}[seg.dataset.mode];
+  const p = (location.hash.replace(/^#\/?/, '') || 'turniere').split('/');
+  if (p[0] === 'turnier') return p[2] || 'einstellungen';
+  if (p[0] === 'neu') return 'neu';
+  return {spieler: 'spieler', admins: 'admins'}[p[0]] || 'start';
+}});
 
 const app = document.getElementById('app');
 let db, me = null;     // me = {user, admin, anonymous, tournaments}

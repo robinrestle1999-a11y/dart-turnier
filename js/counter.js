@@ -15,6 +15,8 @@ import {esc} from './ui/common.js';
 import {matchState, applyVisit, minDartsToFinish, checkout} from './engine/x01.js';
 import {formatLabel} from './engine/bracket.js';
 import {setupFullscreen} from './ui/fullscreen.js';
+import {setupHelp} from './ui/help.js';
+setupHelp({context: () => 'counter', position: 'top'});
 setupFullscreen({position: 'top'});
 
 const app = document.getElementById('app');

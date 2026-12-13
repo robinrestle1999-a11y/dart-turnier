@@ -146,6 +146,10 @@ Optionen in der Adresse (ohne Fernsteuerung): `&mode=queue|stage|stats|auto`, `&
 - **Turnierbetrieb/Warteschlange:** Jede Spielkarte zeigt „zuletzt …“; eine **180** wird auf jeder Ansicht mit Scheibennummer eingeblendet (nicht bei Ansagen).
 - Gezeigt wird die Summe der Aufnahme – einzelne Darts werden nicht gespeichert.
 
+## Hilfe im Tool
+
+Knopf **„? Hilfe“** unten rechts (am Counter oben rechts) auf Startseite, Turnierleitung, Counter und Live-Ansicht. Öffnet direkt das Thema zur aktuellen Seite; 16 Themen von „Was kann das Tool?“ bis „Wenn etwas nicht klappt“, mit Suche und „Weiter“ zum Durchlesen. Texte stehen in `js/ui/help-content.js`.
+
 ## Vollbild
 
 Browser schalten aus Sicherheitsgründen nie von selbst in den Vollbildmodus – es braucht einen Tipp, Klick oder Tastendruck.

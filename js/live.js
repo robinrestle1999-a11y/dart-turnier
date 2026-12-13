@@ -8,6 +8,8 @@ import {createLive, boardsView, rankings, totals, standings, entryName, roundOf}
 import {liveCard} from './ui/live-card.js';
 import {renderBracket, viewFromDb} from './ui/bracket-view.js';
 import {setupFullscreen} from './ui/fullscreen.js';
+import {setupHelp} from './ui/help.js';
+setupHelp({context: () => 'live', position: 'bottom'});
 setupFullscreen({auto: false});
 
 const app = document.getElementById('app');
