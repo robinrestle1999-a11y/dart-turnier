@@ -11,7 +11,7 @@ import {renderBracket, viewFromDb, viewFromEngine, matchLabel} from '../ui/brack
 
 const TABS = [
   ['einstellungen', 'Einstellungen'], ['startplaetze', 'Startplätze'], ['scheiben', 'Scheiben & QR'],
-  ['baum', 'Auslosung & Baum'], ['spielbetrieb', 'Spielbetrieb'],
+  ['baum', 'Auslosung & Baum'], ['spielbetrieb', 'Spielbetrieb'], ['halle', 'Hallen-Bildschirm'],
 ];
 
 export async function renderTournament(main, ctx, tid, tab) {
@@ -43,7 +43,7 @@ export async function renderTournament(main, ctx, tid, tab) {
     const chip = main.querySelector('#codechip');
     if (chip) chip.onclick = async () => { try { await navigator.clipboard.writeText(t.code); toast('Turnier-ID kopiert'); } catch { toast('Turnier-ID: ' + t.code); } };
     const sec = main.querySelector('#sec');
-    ({einstellungen: secSettings, startplaetze: secEntries, scheiben: secBoards, baum: secBracket, spielbetrieb: secPlay}[tab] || secEntries)(sec);
+    ({einstellungen: secSettings, startplaetze: secEntries, scheiben: secBoards, baum: secBracket, spielbetrieb: secPlay, halle: secScreen}[tab] || secEntries)(sec);
   };
 
   /* ================= Einstellungen ================= */
@@ -260,12 +260,8 @@ export async function renderTournament(main, ctx, tid, tab) {
         </div></div>
       </div>
       <div class="card stack" style="margin-top:16px">
-        <b>TV-Ansicht (Großbildschirm im Vereinsheim)</b>
-        <span class="small mut">Wechselt automatisch zwischen laufenden Spielen, nächsten Spielen, Turnierbaum und Ranglisten. Am TV doppelklicken für Vollbild.</span>
-        <div class="row">
-          <a class="btn small" href="${esc(appUrl('tv.html', {t: tid}))}" target="_blank" rel="noopener">TV-Ansicht öffnen</a>
-          ${S.boards.map(b => `<a class="btn ghost small" href="${esc(appUrl('tv.html', {t: tid, board: b.number}))}" target="_blank" rel="noopener">nur Scheibe ${b.number}</a>`).join('')}
-        </div>
+        <b>Hallen-Bildschirm</b>
+        <span class="small mut">Link und Steuerung für den großen Bildschirm findest du unter <a href="#/turnier/${tid}/halle">Hallen-Bildschirm</a>.</span>
       </div>`;
     const reload = async () => { S.boards = await db.listBoards(tid); secBoards(sec); };
     sec.querySelector('#mk').onclick = async () => {
@@ -450,6 +446,55 @@ export async function renderTournament(main, ctx, tid, tab) {
     });
     sec.querySelectorAll('[data-unq]').forEach(b => b.onclick = async () => { try { await db.setMatchBoard(b.dataset.unq, null); await refresh(); } catch (e) { toast(errText(e)); } });
     sec.querySelectorAll('[data-res]').forEach(b => b.onclick = () => resultDialog(S.matches.find(m => m.id === b.dataset.res)));
+  }
+
+  /* ================= Hallen-Bildschirm ================= */
+  function secScreen(sec) {
+    const sc = S.t.screen || {mode: 'auto'};
+    const url = appUrl('tv.html', {t: tid});
+    const nm = names(), rm = Object.fromEntries(S.rounds.map(r => [r.id, r]));
+    const ST = {live: 'läuft', queued: 'aufgerufen', ready: 'wartet', done: 'beendet'};
+    const choices = S.matches.filter(m => ST[m.status] && m.entry_a && m.entry_b)
+      .sort((a, b) => ['live', 'queued', 'ready', 'done'].indexOf(a.status) - ['live', 'queued', 'ready', 'done'].indexOf(b.status) || (rm[b.round_id]?.sort ?? 0) - (rm[a.round_id]?.sort ?? 0));
+    const MODES = [
+      ['auto', 'Turnierbetrieb', 'Links laufende Spiele und aktuelle Runden im Wechsel, rechts die Aufrufe'],
+      ['queue', 'Warteschlange', 'Nur: wer an welche Scheibe muss und wer gleich dran ist'],
+      ['stage', 'Bühne / Finale', 'Ein Spiel groß mit Live-Score und direktem Vergleich'],
+      ['stats', 'Ranglisten', 'Average, Finish, 180er, höchste Aufnahme'],
+      ['message', 'Ansage', 'Eigener Text, z. B. Pause oder Siegerehrung'],
+    ];
+    sec.innerHTML = `<div class="card stack">
+        <div class="row"><b>Bildschirm-Adresse</b><div class="spacer"></div>
+          <a class="btn small" href="${esc(url)}" target="_blank" rel="noopener">Öffnen</a><button class="btn ghost small" id="copyTv">Link kopieren</button></div>
+        <p class="small mut">Einmal am Rechner/TV-Stick des Hallen-Bildschirms öffnen und doppelklicken (Vollbild). Danach steuerst du von hier aus – der Bildschirm wechselt innerhalb von etwa einer Sekunde.</p>
+      </div>
+      <div class="card stack" style="margin-top:16px">
+        <h2>Was soll der Bildschirm zeigen?</h2>
+        <div class="screen-modes">${MODES.map(([k, l, d]) => `<button class="screen-btn ${sc.mode === k ? 'on' : ''}" data-mode="${k}"><b>${l}</b><span>${d}</span></button>`).join('')}</div>
+        <div id="modeopts"></div>
+      </div>`;
+    const opts = sec.querySelector('#modeopts');
+    const save = async screen => {
+      try { S.t = await db.saveTournament({id: tid, screen}); toast('Bildschirm umgeschaltet'); secScreen(sec); } catch (e) { toast(errText(e)); }
+    };
+    if (sc.mode === 'stage') {
+      opts.innerHTML = `<label>Spiel auf der Bühne<select id="stm"><option value="">automatisch: aktuell laufendes Spiel</option>
+        ${choices.map(m => `<option value="${m.id}" ${sc.match === m.id ? 'selected' : ''}>${esc(rm[m.round_id]?.name || '')}: ${esc(nm[m.entry_a])} – ${esc(nm[m.entry_b])} (${ST[m.status]})</option>`).join('')}</select></label>`;
+      opts.querySelector('#stm').onchange = e => save({mode: 'stage', match: e.target.value || null});
+    }
+    if (sc.mode === 'message') {
+      const presets = ['Pause – gleich geht es weiter!', 'Finale!', 'Siegerehrung', 'Bitte alle zur Auslosung'];
+      opts.innerHTML = `<label>Text<input id="mtx" value="${esc(sc.text || '')}" maxlength="80"></label>
+        <div class="row">${presets.map(p => `<button class="btn ghost small" data-pre="${esc(p)}">${esc(p)}</button>`).join('')}<div class="spacer"></div><button class="btn primary" id="msave">Anzeigen</button></div>`;
+      opts.querySelectorAll('[data-pre]').forEach(b => b.onclick = () => { opts.querySelector('#mtx').value = b.dataset.pre; });
+      opts.querySelector('#msave').onclick = () => save({mode: 'message', text: opts.querySelector('#mtx').value.trim()});
+    }
+    sec.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => {
+      const m = b.dataset.mode;
+      if (m === 'message') { S.t = {...S.t, screen: {mode: 'message', text: sc.text || 'Pause – gleich geht es weiter!'}}; return save(S.t.screen); }
+      save(m === 'stage' ? {mode: 'stage', match: sc.match || null} : {mode: m});
+    });
+    sec.querySelector('#copyTv').onclick = async () => { try { await navigator.clipboard.writeText(url); toast('Link kopiert'); } catch { toast(url); } };
   }
 
   async function resultDialog(m) {

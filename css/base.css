@@ -137,3 +137,7 @@ a.btn.primary{color:var(--brand-ink)}
 .code-chip b{color:var(--ink);font-family:var(--head);letter-spacing:.08em;margin-left:4px}
 .code-big{font-family:var(--head);font-size:22px;letter-spacing:.12em}
 .code-in{font-family:var(--head);font-size:20px;letter-spacing:.15em;text-transform:uppercase}
+.screen-modes{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.screen-btn{font:inherit;text-align:left;background:var(--panel2);border:2px solid var(--line);border-radius:12px;padding:14px;color:var(--ink);cursor:pointer;display:flex;flex-direction:column;gap:4px}
+.screen-btn b{font-size:16px}.screen-btn span{font-size:13px;color:var(--mut)}
+.screen-btn.on{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 18%,var(--panel2))}

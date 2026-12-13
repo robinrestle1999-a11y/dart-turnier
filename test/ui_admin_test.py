@@ -84,6 +84,18 @@ with sync_playwright() as p:
     ok('4 Scheiben belegt', page.locator('.board-card.st-queued').count() == 4)
     page.screenshot(path=f'{OUT}/5_spielbetrieb.png', full_page=True)
 
+    # Hallen-Bildschirm steuern
+    page.click('.subtabs a:has-text("Hallen-Bildschirm")'); page.wait_for_selector('.screen-modes')
+    page.click('.screen-btn[data-mode="stage"]'); page.wait_for_selector('#stm')
+    page.select_option('#stm', index=1); page.wait_for_timeout(150)
+    ok('Bühne mit gewähltem Spiel', page.evaluate("window.__DART_DB__.listTournaments().then(l => l.find(t => t.screen && t.screen.mode === 'stage' && t.screen.match) ? 1 : 0)") == 1)
+    page.click('.screen-btn[data-mode="message"]'); page.wait_for_selector('#mtx')
+    page.click('[data-pre="Siegerehrung"]'); page.click('#msave'); page.wait_for_timeout(150)
+    ok('Ansage gesetzt', page.evaluate("window.__DART_DB__.listTournaments().then(l => l.some(t => t.screen && t.screen.text === 'Siegerehrung') ? 1 : 0)") == 1)
+    page.screenshot(path=f'{OUT}/5b_halle_steuerung.png', full_page=True)
+    page.click('.screen-btn[data-mode="auto"]'); page.wait_for_timeout(100)
+    page.click('.subtabs a:has-text("Spielbetrieb")'); page.wait_for_selector('text=Warteschlange')
+
     # Ergebnis von Hand
     page.click('[data-res] >> nth=0'); page.fill('.modal [name=sa]', '2'); page.fill('.modal [name=sb]', '1')
     page.click('.modal button:has-text("Speichern")'); page.wait_for_selector('text=Zuletzt beendet')

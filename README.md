@@ -35,7 +35,7 @@ Es werden **keine E-Mails** verschickt. Admins legen neue Admins selbst an und s
 | Counter: Eingabe je Dart als Rechenhilfe (vor jedem Spiel wählbar, gesendet wird die Aufnahme) | ✅ |
 | Counter: Offline-Absicherung (lokal speichern, nachsenden, Neuladen ohne Netz), Bildschirm bleibt an, Hinweis bei zweitem Gerät | ✅ |
 | Live-Ansicht mobil: alle Scheiben / eine Scheibe, Turnierbaum, Statistik, Ergebnisse, Endstand | ✅ |
-| TV-Ansicht: rotierende Folien (Live, Als Nächstes, Baum, Ranglisten), Einzelscheibe, Siegerpodest | ✅ |
+| Hallen-Bildschirm (80", 5–15 m): Turnierbetrieb geteilt, Warteschlange, Bühne/Finale, Ranglisten, Ansage – ferngesteuert aus der Turnierleitung | ✅ |
 
 ## Aufbau
 
@@ -133,12 +133,9 @@ bash test/db_test.sh     # Datenbank: Zugriffsregeln, Counter, kompletter Turnie
 ```
 Beide laufen auch automatisch bei jedem Push (GitHub Actions).
 
-## TV-Ansicht – Optionen
+## Hallen-Bildschirm
 
-`tv.html?t=<Turnier-ID>` (Link unter „Scheiben & QR“). Doppelklick oder Taste `f` = Vollbild.
+Turnier › **Hallen-Bildschirm**: Link am Rechner/TV-Stick des Bildschirms einmal öffnen (Doppelklick = Vollbild).
+Danach schaltet die Turnierleitung von dort aus um: Turnierbetrieb, Warteschlange, Bühne/Finale (Spiel wählbar), Ranglisten, Ansage.
 
-| Zusatz | Wirkung |
-|---|---|
-| `&board=3` | nur Scheibe 3, sehr groß |
-| `&slides=live,stats` | nur diese Folien (live, next, baum, stats) in dieser Reihenfolge |
-| `&sec=20` | Sekunden je Folie (Standard 15) |
+Optionen in der Adresse (ohne Fernsteuerung): `&mode=queue|stage|stats|auto`, `&sec=20` (Wechselzeit im Turnierbetrieb).

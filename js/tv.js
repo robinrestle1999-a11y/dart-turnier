@@ -1,113 +1,183 @@
 /* =========================================================================
-   TV-Ansicht (Vollbild im Vereinsheim): tv.html?t=<Turnier>
-   Optionen: &board=N  nur eine Scheibe groß
-             &slides=live,next,baum,stats  Auswahl/Reihenfolge der Folien
-             &sec=15  Sekunden je Folie
+   Hallen-Bildschirm (großer TV an der Wand): tv.html?t=<Turnier> bzw. ?id=<Turnier-ID>
+   Was angezeigt wird, steuert die Turnierleitung (Turnier › Hallen-Bildschirm):
+     auto     Turnierbetrieb – links im Wechsel laufende Spiele / aktuelle Runden, rechts Aufrufe
+     queue    Warteschlange – wer an welche Scheibe muss, wer gleich dran ist
+     stage    Bühne – ein Spiel groß mit direktem Vergleich (z. B. Finale)
+     stats    Ranglisten
+     message  Ansage (freier Text)
+   Optional: &mode=… erzwingt eine Ansicht am Gerät (ohne Fernsteuerung), &sec=15 Wechselzeit.
+   Ausgelegt auf ca. 80" in 5–15 m Entfernung: wenig Inhalt, sehr große Schrift.
    ========================================================================= */
 import {isConfigured, errText, api} from './db.js';
 import {esc, appUrl, qrSvg} from './ui/common.js';
-import {createLive, boardsView, rankings, totals, standings, entryName, roundOf} from './live-data.js';
-import {liveCard} from './ui/live-card.js';
+import {createLive, rankings, standings, entryName, roundOf, liveState, walkons} from './live-data.js';
+import {checkout} from './engine/x01.js';
+import {formatLabel} from './engine/bracket.js';
 import {renderBracket, viewFromDb} from './ui/bracket-view.js';
 
 const app = document.getElementById('app');
 const params = new URLSearchParams(location.search);
 let TID = params.get('t');
-const BOARD = params.get('board') ? +params.get('board') : null;
-const SLIDES = (params.get('slides') || 'live,next,baum,stats').split(',').filter(Boolean);
-const SEC = Math.max(5, +(params.get('sec') || 15));
-let L, slide = 0, qr = '';
+const FORCE = params.get('mode');
+const SEC = Math.max(6, +(params.get('sec') || 15));
+let L, qr = '', tick = 0, lastMode = null;
 
 async function start() {
   if (!isConfigured()) return msg('Nicht eingerichtet.');
   if (!TID && params.get('id')) { try { TID = await (await api()).publicTournamentId(params.get('id')); } catch { TID = null; } }
-  if (!TID) return msg('tv.html?id=<Turnier-ID> aufrufen (Link in der Turnierleitung).');
+  if (!TID) return msg('Hallen-Bildschirm: Link aus der Turnierleitung öffnen (Turnier › Hallen-Bildschirm).');
   try { L = await createLive(TID, () => paint(false)); } catch (e) { return msg(errText(e)); }
   try { qr = await qrSvg(appUrl('live.html', {t: TID}), 4); } catch { qr = ''; }
   paint(true);
-  if (!BOARD) setInterval(() => { slide = (slide + 1) % SLIDES.length; paint(true); }, SEC * 1000);
+  setInterval(() => { tick++; paint(true); }, SEC * 1000);
   setInterval(() => { const c = document.getElementById('clock'); if (c) c.textContent = clock(); }, 10000);
   document.addEventListener('keydown', e => { if (e.key === 'f') document.documentElement.requestFullscreen?.(); });
   app.addEventListener('dblclick', () => document.documentElement.requestFullscreen?.());
 }
 
-const msg = t => { app.innerHTML = `<div class="center"><h1>${esc(t)}</h1></div>`; };
+const msg = t => { app.innerHTML = `<div class="center"><h1 style="font-size:4vh">${esc(t)}</h1></div>`; };
 const clock = () => new Date().toLocaleTimeString('de-DE', {hour: '2-digit', minute: '2-digit'});
+const screen = () => FORCE ? {mode: FORCE} : (L.S.t.screen || {mode: 'auto'});
 
-function paint(anim) {
-  const S = L.S;
-  const kind = BOARD ? 'board' : SLIDES[slide];
-  const body = {live: slideLive, next: slideNext, baum: slideTree, stats: slideStats, board: slideBoard}[kind] || slideLive;
-  app.innerHTML = `<div class="tv ${anim ? 'fade' : ''}">
-    <header class="tv-head"><div class="logo"></div><h1>${esc(S.t.name)}</h1><div class="spacer"></div>
-      ${!BOARD ? `<div class="tv-dots">${SLIDES.map((_, i) => `<i class="${i === slide ? 'on' : ''}"></i>`).join('')}</div>` : ''}
-      <b id="clock">${clock()}</b></header>
-    <main class="tv-main">${body(S)}</main>
-    ${qr ? `<aside class="tv-qr">${qr}<span>Live am Handy</span></aside>` : ''}
+function paint(rotate) {
+  const S = L.S, sc = screen();
+  if (sc.mode !== lastMode) { tick = 0; lastMode = sc.mode; }
+  let body;
+  if (S.t.status === 'finished' && sc.mode === 'auto') body = podium(S);
+  else body = ({queue, stage, stats, message}[sc.mode] || auto)(S, sc);
+  app.innerHTML = `<div class="h ${rotate ? 'fade' : ''}">
+    <header class="h-head"><div class="logo"></div><h1>${esc(S.t.name)}</h1><div class="spacer"></div><b id="clock">${clock()}</b></header>
+    <main class="h-main">${body}</main>
+    ${qr && sc.mode !== 'stage' ? `<aside class="h-qr">${qr}<span>Live am Handy</span></aside>` : ''}
   </div>`;
-  if (kind === 'baum') fitTree();
+  const tree = document.getElementById('htree'); if (tree) fit(tree);
 }
 
-function slideLive(S) {
-  const bv = boardsView(S);
-  if (!S.matches.length) return `<div class="tv-big mut">Gleich geht's los – die Auslosung steht noch aus.</div>`;
-  if (S.t.status === 'finished') return slideFinal(S);
-  const cols = bv.length <= 4 ? 2 : bv.length <= 6 ? 3 : 4;
-  return `<h2 class="tv-title">Live an den Scheiben</h2><div class="tv-grid" style="grid-template-columns:repeat(${cols},1fr)">${bv.map(x => liveCard(S, x.board, x.match)).join('')}</div>`;
+/* ---------- Bausteine ---------- */
+const rmap = S => Object.fromEntries(S.rounds.map(r => [r.id, r]));
+const bno = (S, id) => (S.boards.find(b => b.id === id) || {}).number;
+const waiting = S => { const r = rmap(S); return S.matches.filter(m => m.status === 'ready').sort((a, b) => (r[a.round_id]?.sched ?? 0) - (r[b.round_id]?.sched ?? 0) || a.position - b.position); };
+const called = S => S.matches.filter(m => m.status === 'queued').sort((a, b) => (bno(S, a.board_id) || 0) - (bno(S, b.board_id) || 0));
+
+/** Große Spielkarte mit Reststand */
+function matchCard(S, m, big = false) {
+  const {st, sets} = liveState(S, m);
+  const row = s => {
+    const on = !st.winner && st.toThrow === s, rest = st.rest[s];
+    const hint = on && rest <= 170 ? checkout(rest, 3, S.t.out_mode) : null;
+    return `<div class="h-row ${on ? 'on' : ''} ${st.winner === s ? 'won' : ''}">
+      <div class="h-name"><span>${esc(entryName(S, m['entry_' + s]))}</span>${hint ? `<small>${hint.join(' ')}</small>` : ''}</div>
+      ${sets ? `<div class="h-num">${st.sets[s]}</div>` : ''}<div class="h-num">${st.legs[s]}</div>
+      <div class="h-rest">${st.winner ? '' : rest}</div></div>`;
+  };
+  return `<div class="h-card ${big ? 'big' : ''} ${sets ? 'sets' : ''}">
+    <div class="h-cardhead"><b>Scheibe ${bno(S, m.board_id) || '–'}</b><span>${esc(roundOf(S, m).name || '')}</span></div>
+    <div class="h-cols"><span></span>${sets ? '<span>Sätze</span>' : ''}<span>Legs</span><span>Rest</span></div>
+    ${row('a')}${row('b')}</div>`;
 }
 
-function slideBoard(S) {
-  const x = boardsView(S).find(v => v.board.number === BOARD);
-  if (!x) return `<div class="tv-big">Scheibe ${BOARD} gibt es nicht.</div>`;
-  return `<div class="tv-single">${liveCard(S, x.board, x.match)}</div>`;
+function callList(S, max) {
+  const c = called(S), w = waiting(S).slice(0, Math.max(0, max - c.length));
+  return `${c.map(m => `<div class="h-call"><b class="h-bno">${bno(S, m.board_id)}</b><span>${esc(entryName(S, m.entry_a))}</span><em>–</em><span>${esc(entryName(S, m.entry_b))}</span></div>`).join('')}
+    ${w.length ? `<div class="h-sub">Gleich dran</div>${w.map(m => `<div class="h-next"><span>${esc(entryName(S, m.entry_a))}</span><em>–</em><span>${esc(entryName(S, m.entry_b))}</span></div>`).join('')}` : ''}
+    ${!c.length && !w.length ? '<div class="h-empty">Keine wartenden Spiele</div>' : ''}`;
 }
 
-function slideNext(S) {
-  const rmap = Object.fromEntries(S.rounds.map(r => [r.id, r]));
-  const queued = S.matches.filter(m => m.status === 'queued');
-  const next = S.matches.filter(m => m.status === 'ready').sort((a, b) => (rmap[a.round_id]?.sched ?? 0) - (rmap[b.round_id]?.sched ?? 0) || a.position - b.position).slice(0, 8);
-  const done = S.matches.filter(m => m.status === 'done').sort((a, b) => (b.finished_at || '').localeCompare(a.finished_at || '')).slice(0, 8);
-  const bno = id => (S.boards.find(b => b.id === id) || {}).number;
-  const line = m => `<div class="tv-li"><span>${esc(entryName(S, m.entry_a))}</span><em>–</em><span>${esc(entryName(S, m.entry_b))}</span><small>${esc(roundOf(S, m).name || '')}</small></div>`;
-  const res = m => { const s = (m.sets_to_win || 0) > 0 ? `${m.sets_a}:${m.sets_b}` : `${m.legs_total_a}:${m.legs_total_b}`;
-    return `<div class="tv-li"><span class="${m.winner === m.entry_a ? 'win' : ''}">${esc(entryName(S, m.entry_a))}</span><em>${m.result_source === 'walkover' ? 'k.l.' : s}</em><span class="${m.winner === m.entry_b ? 'win' : ''}">${esc(entryName(S, m.entry_b))}</span><small>${esc(roundOf(S, m).name || '')}</small></div>`; };
-  return `<div class="tv-2col">
-    <section><h2 class="tv-title">Aufgerufen &amp; als Nächstes</h2>
-      ${queued.map(m => `<div class="tv-li call"><b class="tv-bno">${bno(m.board_id)}</b><span>${esc(entryName(S, m.entry_a))}</span><em>–</em><span>${esc(entryName(S, m.entry_b))}</span></div>`).join('')}
-      ${next.map(line).join('') || (!queued.length ? '<p class="mut">Keine wartenden Spiele.</p>' : '')}</section>
-    <section><h2 class="tv-title">Letzte Ergebnisse</h2>${done.map(res).join('') || '<p class="mut">Noch keine Ergebnisse.</p>'}</section></div>`;
+/* ---------- Turnierbetrieb (geteilt) ---------- */
+function auto(S) {
+  if (!S.matches.length) return `<div class="h-big">Gleich geht's los!<small>Die Auslosung steht noch aus.</small></div>`;
+  const live = S.matches.filter(m => m.status === 'live').sort((a, b) => (bno(S, a.board_id) || 0) - (bno(S, b.board_id) || 0));
+  const pages = Math.ceil(live.length / 4);
+  const active = new Set(S.matches.filter(m => ['ready', 'queued', 'live'].includes(m.status)).map(m => m.round_id));
+  const brs = ['W', 'L', 'GF', 'P3'].filter(b => S.rounds.some(r => r.bracket === b && active.has(r.id)));
+  const slides = [...Array.from({length: pages}, (_, i) => ({k: 'live', i})), ...(brs.length ? brs : ['W']).map(b => ({k: 'tree', b}))];
+  const cur = slides[tick % slides.length];
+  let left;
+  if (cur.k === 'live') {
+    const part = live.slice(cur.i * 4, cur.i * 4 + 4);
+    left = `<h2 class="h-title">Laufende Spiele${pages > 1 ? ` <small>${cur.i + 1}/${pages}</small>` : ''}</h2>
+      <div class="h-grid n${part.length}">${part.map(m => matchCard(S, m)).join('')}</div>`;
+  } else left = treeNow(S, cur.b);
+  return `<div class="h-split"><section class="h-left">${left}</section>
+    <section class="h-right"><h2 class="h-title">An die Scheibe</h2>${callList(S, 7)}</section></div>`;
 }
 
-function slideTree(S) {
-  if (!S.matches.length) return `<div class="tv-big mut">Die Auslosung steht noch aus.</div>`;
+/** Turnierbaum eines Bereichs (Winner-/Loser-Bracket, Finale): nur aktive Runden + die jeweils nächste */
+const BR = {W: 'Winner-Bracket', L: 'Loser-Bracket', GF: 'Finale', P3: 'Spiel um Platz 3'};
+function treeNow(S, br) {
+  const inBr = S.rounds.filter(r => r.bracket === br);
+  const active = new Set(S.matches.filter(m => ['ready', 'queued', 'live'].includes(m.status)).map(m => m.round_id));
+  let first = inBr.findIndex(r => active.has(r.id));
+  if (first < 0) first = Math.max(0, inBr.length - 2);
+  const rs = inBr.slice(first, first + 3);
+  const ids = new Set(rs.map(r => r.id));
   const names = Object.fromEntries(S.entries.map(e => [e.id, e.name]));
   const boards = Object.fromEntries(S.boards.map(b => [b.id, b.number]));
-  return `<div class="tv-tree" id="tree">${renderBracket(S.rounds, viewFromDb(S.rounds, S.matches, names, boards))}</div>`;
+  const isDouble = S.rounds.some(r => r.bracket === 'L');
+  return `<h2 class="h-title">${isDouble ? BR[br] : 'Turnierbaum'} – aktuelle Runden</h2><div class="h-tree" id="htree">${renderBracket(rs, viewFromDb(S.rounds, S.matches.filter(m => ids.has(m.round_id)), names, boards))}</div>`;
 }
-
-function fitTree() {
-  const box = document.getElementById('tree'); if (!box) return;
-  const inner = box.firstElementChild;
-  const s = Math.min(box.clientWidth / inner.scrollWidth, box.clientHeight / inner.scrollHeight, 1.6);
+function fit(box) {
+  const inner = box.firstElementChild; if (!inner) return;
+  inner.style.transform = '';
+  const s = Math.min(box.clientWidth / inner.scrollWidth, box.clientHeight / inner.scrollHeight, 2.2);
   inner.style.transform = `scale(${s})`; inner.style.transformOrigin = 'top left';
 }
 
-function slideStats(S) {
-  const R = rankings(S), T = totals(S);
-  const cards = ['average', 'highestFinish', 'n180', 'highest', 'bestLeg', 'bestMatchAverage'].map(k => R[k]).filter(c => c.items.length);
-  return `<div class="tv-kpis"><div><b>${T.done}</b><span>Spiele</span></div><div><b>${T.n180}</b><span>180er</span></div><div><b>${T.avg ? T.avg.toFixed(1) : '–'}</b><span>Ø Turnier</span></div></div>
-    ${cards.length ? `<div class="tv-ranks">${cards.slice(0, 6).map(c => `<section><h3>${esc(c.title)}</h3><ol>${c.items.slice(0, 5).map((x, i) =>
-      `<li class="${i === 0 ? 'first' : ''}"><span>${esc(x.name)}</span><b>${c.fmt(x[Object.keys(R).find(k => R[k] === c)])}</b></li>`).join('')}</ol></section>`).join('')}</div>`
-      : '<div class="tv-big mut">Statistiken erscheinen, sobald gespielt wird.</div>'}`;
+/* ---------- Warteschlange ---------- */
+function queue(S) {
+  const c = called(S), w = waiting(S).slice(0, 6);
+  return `<div class="h-split q"><section><h2 class="h-title">Jetzt an die Scheibe</h2>
+      ${c.map(m => `<div class="h-call xl"><b class="h-bno">${bno(S, m.board_id)}</b><span>${esc(entryName(S, m.entry_a))}</span><em>–</em><span>${esc(entryName(S, m.entry_b))}</span></div>`).join('') || '<div class="h-empty">Gerade niemand aufgerufen</div>'}</section>
+    <section><h2 class="h-title">Gleich dran</h2>
+      ${w.map(m => `<div class="h-next xl"><span>${esc(entryName(S, m.entry_a))}</span><em>–</em><span>${esc(entryName(S, m.entry_b))}</span></div>`).join('') || '<div class="h-empty">–</div>'}</section></div>`;
 }
 
-function slideFinal(S) {
-  const st = standings(S).slice(0, 8);
+/* ---------- Bühne / Finale ---------- */
+function stage(S, sc) {
+  let m = sc.match && S.matches.find(x => x.id === sc.match);
+  if (!m) m = S.matches.filter(x => x.status === 'live').pop() || S.matches.filter(x => x.status === 'queued').pop();
+  if (!m) return `<div class="h-big">Bühne<small>Kein Spiel ausgewählt</small></div>`;
+  const r = roundOf(S, m), vs = (S.byMatch[m.id] || []);
+  const stat = side => {
+    const x = vs.filter(v => v.side === side), d = x.reduce((a, v) => a + v.darts, 0), p = x.reduce((a, v) => a + (v.bust ? 0 : v.score), 0);
+    return {avg: d ? (p / d * 3).toFixed(1) : '–', n180: x.filter(v => !v.bust && v.score === 180).length,
+      n140: x.filter(v => !v.bust && v.score >= 140 && v.score < 180).length, high: Math.max(0, ...x.map(v => v.bust ? 0 : v.score)),
+      fin: Math.max(0, ...x.filter(v => v.checkout).map(v => v.score))};
+  };
+  const a = stat('a'), b = stat('b');
+  const name = s => esc(entryName(S, m['entry_' + s]));
+  const song = s => walkons(S, m['entry_' + s]).map(x => `<div class="h-song">♪ ${esc(x)}</div>`).join('');
+  if (['queued', 'ready', 'pending'].includes(m.status)) {
+    return `<div class="h-stage"><div class="h-round">${esc(r.name || '')} · ${esc(formatLabel({sets: r.sets_to_win, legs: r.legs_to_win}))}</div>
+      <div class="h-walk"><div><b>${name('a')}</b>${song('a')}</div><em>gegen</em><div><b>${name('b')}</b>${song('b')}</div></div></div>`;
+  }
+  const winner = m.status === 'done' ? `<div class="h-winner">🏆 ${esc(entryName(S, m.winner))} gewinnt</div>` : '';
+  const line = (label, x, y) => `<div class="h-cmp"><b>${x}</b><span>${label}</span><b>${y}</b></div>`;
+  return `<div class="h-stage"><div class="h-round">${esc(r.name || '')}</div>${winner}
+    ${m.status === 'live' ? matchCard(S, m, true) : `<div class="h-vs"><div class="h-vsn">${name('a')}</div><div></div><div class="h-vsn">${name('b')}</div></div>`}
+    <div class="h-cmps">${line('Average', a.avg, b.avg)}${line('180er', a.n180, b.n180)}${m.status === 'live' ? '' : line('140+', a.n140, b.n140) + line('Höchste Aufnahme', a.high || '–', b.high || '–')}${line('Höchstes Finish', a.fin || '–', b.fin || '–')}</div></div>`;
+}
+
+/* ---------- Ranglisten ---------- */
+function stats(S) {
+  const R = rankings(S);
+  const cards = [['average', R.average], ['highestFinish', R.highestFinish], ['n180', R.n180], ['highest', R.highest]].filter(([, c]) => c.items.length);
+  if (!cards.length) return `<div class="h-big">Ranglisten<small>erscheinen, sobald gespielt wird</small></div>`;
+  return `<div class="h-ranks">${cards.map(([k, c]) => `<section><h3>${esc(c.title)}</h3><ol>${c.items.slice(0, 5).map((x, i) =>
+    `<li class="${i === 0 ? 'first' : ''}"><span>${esc(x.name)}</span><b>${c.fmt(x[k])}</b></li>`).join('')}</ol></section>`).join('')}</div>`;
+}
+
+/* ---------- Ansage ---------- */
+function message(S, sc) { return `<div class="h-big msg">${esc(sc.text || '')}</div>`; }
+
+/* ---------- Endstand ---------- */
+function podium(S) {
+  const st = standings(S);
   const p = n => st.filter(x => x.place === n).map(x => esc(x.name)).join(' / ');
-  return `<div class="tv-podium"><h2 class="tv-title">Endstand</h2>
-    <div class="pod"><div class="p2"><span>2</span><b>${p(2)}</b></div><div class="p1"><span>🏆</span><b>${p(1)}</b></div><div class="p3"><span>3</span><b>${p(3)}</b></div></div>
-    <ol class="tv-rest">${st.filter(x => x.place > 3).map(x => `<li><span>${x.place}.</span> ${esc(x.name)}</li>`).join('')}</ol></div>`;
+  return `<div class="h-podium"><h2 class="h-title">Endstand</h2>
+    <div class="pod"><div class="p2"><span>2</span><b>${p(2)}</b></div><div class="p1"><span>🏆</span><b>${p(1)}</b></div><div class="p3"><span>3</span><b>${p(3)}</b></div></div></div>`;
 }
 
-window.addEventListener('resize', () => { if (document.getElementById('tree')) fitTree(); });
+window.addEventListener('resize', () => { const t = document.getElementById('htree'); if (t) fit(t); });
 start();
