@@ -2,9 +2,10 @@
   "name": "Dart-Turnier",
   "short_name": "Dart-Turnier",
   "lang": "de",
-  "start_url": "./",
+  "start_url": "./?app=1",
   "scope": "./",
-  "display": "standalone",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
   "background_color": "#0F1412",
   "theme_color": "#0F1412"
 }

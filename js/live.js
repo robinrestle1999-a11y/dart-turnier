@@ -7,6 +7,8 @@ import {esc, fmtDate} from './ui/common.js';
 import {createLive, boardsView, rankings, totals, standings, entryName, roundOf} from './live-data.js';
 import {liveCard} from './ui/live-card.js';
 import {renderBracket, viewFromDb} from './ui/bracket-view.js';
+import {setupFullscreen} from './ui/fullscreen.js';
+setupFullscreen({auto: false});
 
 const app = document.getElementById('app');
 const params = new URLSearchParams(location.search);

@@ -140,3 +140,16 @@ Turnier › **Hallen-Bildschirm**: Link am Rechner/TV-Stick des Bildschirms einm
 Danach schaltet die Turnierleitung von dort aus um: Turnierbetrieb, Warteschlange, Bühne/Finale (Spiel wählbar), Ranglisten, Ansage.
 
 Optionen in der Adresse (ohne Fernsteuerung): `&mode=queue|stage|stats|auto`, `&sec=20` (Wechselzeit im Turnierbetrieb).
+
+## Vollbild
+
+Browser schalten aus Sicherheitsgründen nie von selbst in den Vollbildmodus – es braucht einen Tipp, Klick oder Tastendruck.
+
+| Gerät | So geht's |
+|---|---|
+| Hallen-TV / Laptop am TV | Seite öffnen, **einmal irgendwo klicken oder OK auf der Fernbedienung** → Vollbild. Knopf und Mauszeiger blenden sich nach 4 s aus. Für Daueranzeige ohne jeden Klick: Browser im Kiosk-Modus starten (Chrome/Edge: `--kiosk <URL>`, Fire TV/Android: App „Fully Kiosk Browser“). |
+| Tablet/Handy am Counter (Android) | Erster Tipp schaltet Vollbild ein. Dauerhaft: Menü ⋮ → „Zum Startbildschirm hinzufügen“ – das Symbol öffnet direkt den Counter dieser Scheibe, randlos. |
+| iPhone / iPad | Teilen → „Zum Home-Bildschirm“, dann über das Symbol öffnen (iPhone kennt keinen Vollbildmodus für Webseiten; der Knopf erklärt das). |
+| Live-Ansicht (Besucher) | Nur per Knopf ⛶ unten rechts, damit Scrollen nicht stört. |
+
+Das Startbildschirm-Symbol öffnet immer die zuletzt auf diesem Gerät genutzte Ansicht (Counter, Halle oder Live).

@@ -5,9 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0F1412">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Dart-Turnier">
 <title>Dart-Turnier</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="css/base.css?v=20261213b">
+<link rel="stylesheet" href="css/base.css?v=20261213c">
 </head>
 <body>
 <div class="center">
@@ -25,6 +29,12 @@
     </div>
   </div>
 </div>
+<script>
+  // Vom Startbildschirm-Symbol geöffnet: direkt zur zuletzt genutzten Ansicht (Counter, Halle, Live)
+  if (new URLSearchParams(location.search).has('app')) {
+    try { const p = localStorage.getItem('dart:last-page'); if (p && /^(counter|tv|live)(\.html)?\?/.test(p)) location.replace(p); } catch (e) {}
+  }
+</script>
 <script type="module">
   import {isConfigured, api, errText} from './js/db.js';
   const f = document.getElementById('idf');

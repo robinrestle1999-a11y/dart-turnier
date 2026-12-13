@@ -141,3 +141,15 @@ a.btn.primary{color:var(--brand-ink)}
 .screen-btn{font:inherit;text-align:left;background:var(--panel2);border:2px solid var(--line);border-radius:12px;padding:14px;color:var(--ink);cursor:pointer;display:flex;flex-direction:column;gap:4px}
 .screen-btn b{font-size:16px}.screen-btn span{font-size:13px;color:var(--mut)}
 .screen-btn.on{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 18%,var(--panel2))}
+
+/* Vollbild */
+.fs-btn{position:fixed;right:12px;bottom:12px;z-index:50;display:flex;gap:6px;align-items:center;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:color-mix(in srgb,var(--panel2) 85%,transparent);color:var(--ink);font:inherit;font-size:14px;cursor:pointer;opacity:.85;transition:opacity .4s}
+.fs-btn span{font-size:16px;line-height:1}
+.fs-btn.hide{opacity:0;pointer-events:none}
+html.idle, html.idle *{cursor:none!important}
+.fs-hint{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;padding:16px}
+.fs-hint .card{max-width:440px;width:100%}
+:fullscreen{background:var(--bg,#0F1412)}
+.fs-btn.top{top:8px;bottom:auto;padding:5px 10px;font-size:12px}
+.fs-btn em{font-style:normal}
+@media (max-width:560px){.fs-btn.top em{display:none}.fs-btn.top{padding:6px 9px}}

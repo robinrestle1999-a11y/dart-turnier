@@ -14,6 +14,8 @@ import {isConfigured, api, errText} from './db.js';
 import {esc} from './ui/common.js';
 import {matchState, applyVisit, minDartsToFinish, checkout} from './engine/x01.js';
 import {formatLabel} from './engine/bracket.js';
+import {setupFullscreen} from './ui/fullscreen.js';
+setupFullscreen({position: 'top'});
 
 const app = document.getElementById('app');
 const params = new URLSearchParams(location.search);

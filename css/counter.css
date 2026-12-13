@@ -75,3 +75,5 @@ body.counter{user-select:none;-webkit-user-select:none;touch-action:manipulation
 .small-seg{display:flex;gap:2px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:2px}
 .small-seg button{font:inherit;font-weight:600;border:0;background:none;color:var(--mut);border-radius:6px;cursor:pointer}
 .small-seg button.on{background:var(--brand);color:#fff}
+body:has(.fs-btn.top) .c-head{padding-right:124px}
+@media (max-width:560px){body:has(.fs-btn.top) .c-head{padding-right:52px}}

@@ -15,6 +15,8 @@ import {createLive, rankings, standings, entryName, roundOf, liveState, walkons}
 import {checkout} from './engine/x01.js';
 import {formatLabel} from './engine/bracket.js';
 import {renderBracket, viewFromDb} from './ui/bracket-view.js';
+import {setupFullscreen} from './ui/fullscreen.js';
+setupFullscreen({hideIdle: 4000});
 
 const app = document.getElementById('app');
 const params = new URLSearchParams(location.search);
