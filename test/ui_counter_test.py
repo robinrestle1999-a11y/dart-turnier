@@ -88,7 +88,10 @@ with sync_playwright() as p:
     # Handy hoch
     page.evaluate('sessionStorage.removeItem("other")')
     page.set_viewport_size({'width': 390, 'height': 844}); page.reload(); page.wait_for_selector('text=Wer wirft an?')
-    page.click('.c-mode [data-mode="dart"]'); page.click('[data-first="b"]'); page.wait_for_selector('.c-dkeys')
+    page.click('.c-mode [data-mode="dart"]'); page.wait_for_timeout(100)
+    ok('Auswahl sichtbar umgeschaltet', page.locator('.c-mode [data-mode="dart"].on').count() == 1)
+    page.screenshot(path=f'{OUT}/c0_aufruf_handy.png')
+    page.click('[data-first="b"]'); page.wait_for_selector('.c-dkeys')
     ok('Eingabe je Dart gewählt', page.locator('.c-dkeys [data-d]').count() == 22)
     def dart(n, m=1):
         if m > 1: page.click(f'[data-mult="{m}"]')
