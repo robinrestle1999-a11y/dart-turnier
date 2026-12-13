@@ -2,7 +2,7 @@
    Live-Ansicht für Besucher (Handy): live.html?t=<Turnier>[&tab=…][&board=N]
    Bereiche: Live (alle Scheiben oder eine), Turnierbaum, Statistik, Ergebnisse
    ========================================================================= */
-import {isConfigured, errText} from './db.js';
+import {isConfigured, errText, api} from './db.js';
 import {esc, fmtDate} from './ui/common.js';
 import {createLive, boardsView, rankings, totals, standings, entryName, roundOf} from './live-data.js';
 import {liveCard} from './ui/live-card.js';
@@ -10,15 +10,19 @@ import {renderBracket, viewFromDb} from './ui/bracket-view.js';
 
 const app = document.getElementById('app');
 const params = new URLSearchParams(location.search);
-const TID = params.get('t');
+let TID = params.get('t');
 let tab = params.get('tab') || 'live';
 let boardFilter = params.get('board') ? +params.get('board') : null;
 let statKey = 'average';
 let L;
 
 async function start() {
-  if (!TID) return msg('Kein Turnier gewählt', 'Bitte den QR-Code für Besucher scannen.');
   if (!isConfigured()) return msg('Nicht eingerichtet', 'Die App ist noch nicht mit der Datenbank verbunden.');
+  if (!TID && params.get('id')) {
+    try { TID = await (await api()).publicTournamentId(params.get('id')); } catch { TID = null; }
+    if (!TID) return msg('Turnier nicht gefunden', 'Kein öffentliches Turnier mit dieser ID.');
+  }
+  if (!TID) return msg('Kein Turnier gewählt', 'Bitte den QR-Code für Besucher scannen oder auf der Startseite die Turnier-ID eingeben.');
   try { L = await createLive(TID, render); }
   catch (e) { return msg('Turnier nicht gefunden', /JSON object|0 rows|PGRST116/i.test(String(e.message)) ? 'Dieses Turnier gibt es nicht oder es ist nicht öffentlich.' : errText(e)); }
   render();

@@ -66,12 +66,15 @@ export async function api() {
       if (error) throw new Error(/anonymous|Signups not allowed/i.test(error.message)
         ? 'Anmeldung ohne Konto ist in Supabase noch nicht freigeschaltet (siehe Anleitung).' : errText(error));
     },
-    async tournamentDirectory() { return check(await c.rpc('tournament_directory')); },
-    async unlockTournament(tid, password) {
+    /** Turnier mit Turnier-ID + Passwort freischalten, liefert die interne ID */
+    async unlockByCode(code, password) {
       await this.ensureSession();
-      const r = check(await c.rpc('unlock_tournament', {p_tournament: tid, p_password: password}));
-      if (r !== 'ok') throw new Error(r);
+      const r = check(await c.rpc('unlock_tournament_by_code', {p_code: code, p_password: password}));
+      if (!r || !r.ok) throw new Error((r && r.message) || 'Turnier-ID oder Passwort falsch.');
+      return r.id;
     },
+    /** Öffentliches Turnier per Turnier-ID finden (für Besucher) */
+    async publicTournamentId(code) { return check(await c.rpc('public_tournament_by_code', {p_code: code})); },
     async createTournament({code, name, date, format, password}) {
       await this.ensureSession();
       return check(await c.rpc('create_tournament', {p_code: code || null, p_name: name, p_date: date || null, p_format: format, p_password: password}));

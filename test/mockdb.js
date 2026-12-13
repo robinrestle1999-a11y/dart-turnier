@@ -49,13 +49,14 @@ window.__DART_DB__ = {
       tournaments: r === 'admin' ? D.tournaments.map(t => t.id) : this._access().filter(id => D.tournaments.some(t => t.id === id))};
   },
   async ensureSession() { if (this._role() === 'none') sessionStorage.setItem('role', 'manager'); },
-  async tournamentDirectory() { return D.tournaments.map(t => ({id: t.id, name: t.name, event_date: t.event_date, status: t.status, has_password: !!t._pw})); },
-  async unlockTournament(tid, pw) {
+  async unlockByCode(code, pw) {
     await this.ensureSession();
-    const t = D.tournaments.find(x => x.id === tid);
-    if (!t || t._pw !== pw) throw new Error('Passwort falsch.');
-    sessionStorage.setItem('access', JSON.stringify([...new Set([...this._access(), tid])]));
+    const t = D.tournaments.find(x => x.code === String(code).toUpperCase().replace(/[^A-Z0-9]/g, ''));
+    if (!t || t._pw !== pw) throw new Error('Turnier-ID oder Passwort falsch.');
+    sessionStorage.setItem('access', JSON.stringify([...new Set([...this._access(), t.id])]));
+    return t.id;
   },
+  async publicTournamentId(code) { const t = D.tournaments.find(x => x.code === String(code).toUpperCase().replace(/[^A-Z0-9]/g, '')); return t && t.is_public ? t.id : null; },
   async createTournament({code, name, date, format, password}) {
     if (this._role() !== 'admin' && code !== (D.code || '\u0000')) throw new Error('Vereins-Code falsch.');
     if (!password || password.length < 6) throw new Error('Das Passwort braucht mindestens 6 Zeichen.');
@@ -88,7 +89,7 @@ window.__DART_DB__ = {
   async saveTournament(t) {
     if (t.id && D.tournaments.some(x => x.id === t.id)) { const o = D.tournaments.find(x => x.id === t.id); Object.assign(o, t); return {...o}; }
     const n = {status: 'draft', format: 'double_ko', start_score: 501, out_mode: 'double', input_mode: 'visit', grand_final_reset: true, third_place: false,
-      seeding: 'random', ask_double_darts: false, is_public: true, ...t, id: t.id || uid()};
+      seeding: 'random', ask_double_darts: false, is_public: true, code: Math.random().toString(36).slice(2, 8).toUpperCase().replace(/[01IOL]/g, 'X'), ...t, id: t.id || uid()};
     D.tournaments.push(n); return {...n};
   },
   async deleteTournament(id) { D.tournaments = D.tournaments.filter(t => t.id !== id); D.players = D.players.filter(p => p.tournament_id !== id); },

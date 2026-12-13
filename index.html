@@ -15,25 +15,30 @@
     <div class="row"><div class="logo"></div><h1 style="margin:0">Dart-Turnier</h1></div>
     <p class="mut">Spielstände, Turnierbaum und Statistiken unseres Vereinsturniers.</p>
     <p class="small mut">Zum Mitzählen an einer Scheibe bitte den QR-Code scannen, der an der Scheibe ausliegt.</p>
-    <div id="tl" class="stack"></div>
+    <form id="idf" class="stack">
+      <label>Turnier live verfolgen – Turnier-ID eingeben<input name="id" class="code-in" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="z. B. K7P-4XM" required></label>
+      <div class="err" id="iderr"></div>
+      <button class="btn primary">Zur Live-Ansicht</button>
+    </form>
     <div class="row">
       <a class="btn ghost" href="admin.html">Turnierleitung</a>
     </div>
   </div>
 </div>
 <script type="module">
-  import {isConfigured, api} from './js/db.js';
-  import {esc, fmtDate} from './js/ui/common.js';
-  if (isConfigured()) (async () => {
+  import {isConfigured, api, errText} from './js/db.js';
+  const f = document.getElementById('idf');
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const err = document.getElementById('iderr'); err.textContent = '';
+    if (!isConfigured()) return;
     try {
       const db = await api();
-      const list = (await db.listTournaments()).filter(t => t.status !== 'draft').slice(0, 5);
-      document.getElementById('tl').innerHTML = list.map(t => `<a class="btn tl-item ${t.status === 'running' ? 'primary' : ''}" href="live.html?t=${t.id}">
-        ${t.status === 'running' ? '<span class="live-badge">Live</span>' : ''}
-        <span class="tl-name">${esc(t.name)}</span>
-        <span class="tl-meta">${fmtDate(t.event_date) || 'ohne Datum'}${t.status === 'finished' ? ' · beendet' : ''}</span></a>`).join('');
-    } catch { /* ohne Verbindung einfach keine Liste */ }
-  })();
+      const id = await db.publicTournamentId(f.id.value);
+      if (!id) { err.textContent = 'Kein öffentliches Turnier mit dieser ID gefunden.'; return; }
+      location.href = 'live.html?t=' + id;
+    } catch (x) { err.textContent = errText(x); }
+  };
 </script>
 </body>
 </html>

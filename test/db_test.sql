@@ -215,7 +215,8 @@ select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000d
 select test.ok(public.can_manage((select id from nt)), 'Organisator verwaltet sein neues Turnier');
 select test.ok(not public.can_manage('70000000-0000-0000-0000-000000000001'), 'aber nicht das Vereinsturnier');
 select test.ok((select count(*) = 1 from public.my_tournaments()), 'my_tournaments liefert genau eins');
-select test.ok((select count(*) >= 2 from public.tournament_directory()), 'Turnierliste für die Anmeldung');
+select test.expect_fail($$select * from public.tournament_directory()$$, 'permission');
+select test.ok((select length(code) = 6 from public.tournaments where id = (select id from nt)), 'neues Turnier hat eine 6-stellige ID');
 -- eigenes Turnier bearbeiten
 insert into public.boards (tournament_id, number) select id, 1 from nt;
 select test.ok((select count(*) = 1 from public.board_tokens bt join public.boards b on b.id = bt.board_id where b.tournament_id = (select id from nt)), 'Organisator sieht eigene Zugangscodes');
@@ -252,26 +253,32 @@ reset role;
 \echo '--- Freischalten, Sperre gegen Durchprobieren, Passwortwechsel'
 set role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000e', false);
-do $$ declare r text; i int; begin
-  for i in 1..5 loop r := public.unlock_tournament((select id from nt), 'rate' || i); end loop;
-  perform test.ok(r = 'Passwort falsch.', 'falsches Passwort abgelehnt');
-  r := public.unlock_tournament((select id from nt), 'geheim123');
-  perform test.ok(r like 'Zu viele Fehlversuche%', 'nach 5 Fehlversuchen gesperrt – auch mit richtigem Passwort');
+do $$ declare r jsonb; i int; c text; begin
+  select code into c from public.tournaments where id = (select id from nt);
+  r := public.unlock_tournament_by_code('ZZZZZZ', 'geheim123');
+  perform test.ok(r ->> 'message' = 'Turnier-ID oder Passwort falsch.', 'unbekannte ID: gleiche Meldung wie falsches Passwort');
+  for i in 1..7 loop r := public.unlock_tournament_by_code(c, 'rate' || i); end loop;
+  perform test.ok(r ->> 'message' = 'Turnier-ID oder Passwort falsch.', 'falsches Passwort abgelehnt');
+  r := public.unlock_tournament_by_code(c, 'geheim123');
+  perform test.ok(r ->> 'message' like 'Zu viele Fehlversuche%', 'nach 8 Fehlversuchen gesperrt – auch mit richtigem Passwort');
   perform test.ok(not public.can_manage((select id from nt)), 'Rater hat keinen Zugriff');
 end $$;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000f', false);
-select test.ok(public.unlock_tournament((select id from nt), 'geheim123') = 'ok', 'Helfer schaltet mit Passwort frei');
+select test.expect_fail($$select public.unlock_tournament((select id from nt), 'geheim123')$$, 'permission');
+select test.ok((public.unlock_tournament_by_code(' ' || lower((select code from public.tournaments where id = (select id from nt))) || ' ', 'geheim123')) ->> 'ok' = 'true', 'Helfer öffnet mit ID (klein, mit Leerzeichen) und Passwort');
 select test.ok(public.can_manage((select id from nt)), 'Helfer verwaltet das Turnier');
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000d', false);
 select public.set_tournament_password((select id from nt), 'neuesPasswort');
 select test.ok(public.can_manage((select id from nt)), 'wer das Passwort ändert, behält den Zugriff');
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000f', false);
 select test.ok(not public.can_manage((select id from nt)), 'nach Passwortwechsel ist der Helfer ausgesperrt');
-select test.ok(public.unlock_tournament((select id from nt), 'neuesPasswort') = 'ok', 'mit neuem Passwort wieder drin');
+select test.ok((public.unlock_tournament_by_code((select code from public.tournaments where id = (select id from nt)), 'neuesPasswort')) ->> 'ok' = 'true', 'mit neuem Passwort wieder drin');
 reset role;
 set role anon;
 select test.expect_fail($$select * from public.tournament_secrets$$, 'permission');
-select test.expect_fail($$select public.unlock_tournament('70000000-0000-0000-0000-000000000001', 'x')$$, 'permission');
+select test.expect_fail($$select public.unlock_tournament_by_code('ABCDEF', 'x')$$, 'permission');
+select test.ok(public.public_tournament_by_code((select code from public.tournaments where id = '70000000-0000-0000-0000-000000000001')) = '70000000-0000-0000-0000-000000000001', 'Besucher findet öffentliches Turnier per ID');
+select test.ok(public.public_tournament_by_code((select code from public.tournaments where id = '70000000-0000-0000-0000-000000000002')) is null, 'nicht öffentliches Turnier per ID nicht auffindbar');
 reset role;
 
 \echo '--- Organisator löscht sein Turnier'

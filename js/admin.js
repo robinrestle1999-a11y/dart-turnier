@@ -34,19 +34,16 @@ async function refreshMe() { me = await db.session(); }
 
 /* ---------------- Startbildschirm: Turnier öffnen / anlegen / Admin ---------------- */
 async function renderLogin(mode = 'open', error = '') {
-  let dir = [];
-  try { dir = await db.tournamentDirectory(); } catch { /* ohne Verbindung leer */ }
-  const opt = dir.map(t => `<option value="${t.id}" ${t.has_password ? '' : 'disabled'}>${esc(t.name)}${t.event_date ? ' – ' + fmtDate(t.event_date) : ''}${t.has_password ? '' : ' (kein Passwort vergeben)'}</option>`).join('');
   const tabs = [['open', 'Turnier öffnen'], ['new', 'Neues Turnier'], ['admin', 'Admin']];
   app.innerHTML = `<div class="center"><div class="card stack" style="max-width:440px;width:100%">
     <div class="row"><div class="logo"></div><h1 style="margin:0">Turnierleitung</h1></div>
     <nav class="seg">${tabs.map(([k, l]) => `<button type="button" class="${k === mode ? 'on' : ''}" data-mode="${k}">${l}</button>`).join('')}</nav>
     ${mode === 'open' ? `<form id="f" class="stack">
-        <label>Turnier<select name="t" required>${opt || '<option value="">– noch keine Turniere –</option>'}</select></label>
+        <label>Turnier-ID<input name="t" required autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="z. B. K7P4XM" class="code-in"></label>
         <label>Turnier-Passwort<input name="p" type="password" autocomplete="current-password" required></label>
         <div class="err">${esc(error)}</div>
         <button class="btn primary">Öffnen</button>
-        <p class="small mut">Das Passwort bekommst du von der Turnierleitung. Danach bleibt das Turnier auf diesem Gerät freigeschaltet.</p>
+        <p class="small mut">Turnier-ID und Passwort bekommst du von der Turnierleitung. Danach bleibt das Turnier auf diesem Gerät freigeschaltet.</p>
       </form>` : mode === 'new' ? `<form id="f" class="stack">
         <label>Vereins-Code<input name="code" autocomplete="off" required placeholder="vom Admin erhalten"></label>
         <label>Name des Turniers<input name="name" required value="Dartturnier ${new Date().getFullYear()}"></label>
@@ -67,7 +64,7 @@ async function renderLogin(mode = 'open', error = '') {
   </div></div>`;
   app.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => renderLogin(b.dataset.mode));
   const f = document.getElementById('f');
-  (mode === 'open' ? f.p : f.querySelector('input')).focus();
+  f.querySelector('input').focus();
   f.onsubmit = async e => {
     e.preventDefault();
     const btn = f.querySelector('button'); btn.disabled = true;
@@ -76,9 +73,8 @@ async function renderLogin(mode = 'open', error = '') {
         me = await db.login(f.u.value, f.p.value);
         location.hash = '#/turniere'; route();
       } else if (mode === 'open') {
-        if (!f.t.value) throw new Error('Bitte ein Turnier auswählen.');
-        await db.unlockTournament(f.t.value, f.p.value);
-        await refreshMe(); location.hash = `#/turnier/${f.t.value}`; route();
+        const id = await db.unlockByCode(f.t.value, f.p.value);
+        await refreshMe(); location.hash = `#/turnier/${id}`; route();
       } else {
         if (f.p.value !== f.p2.value) throw new Error('Die Passwörter stimmen nicht überein.');
         const id = await db.createTournament({code: f.code.value, name: f.name.value.trim(), date: f.date.value, format: f.format.value, password: f.p.value});

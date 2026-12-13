@@ -34,11 +34,14 @@ export async function renderTournament(main, ctx, tid, tab) {
       <div class="row" style="margin-bottom:6px"><a href="#/turniere" class="mut small">← Alle Turniere</a></div>
       <div class="row" style="margin-bottom:14px">
         <h1 style="margin:0">${esc(t.name)}</h1><span class="badge st-${t.status}">${STATUS_LABEL[t.status]}</span>
+        <button class="code-chip" id="codechip" title="Turnier-ID kopieren">ID <b>${esc(fmtCode(t.code))}</b></button>
         <div class="spacer"></div>
         <span class="mut small">${fmtDate(t.event_date)} · ${FORMAT_LABEL[t.format]} · ${t.start_score} ${OUT_LABEL[t.out_mode]}</span>
       </div>
       <nav class="subtabs">${TABS.map(([k, l]) => `<a class="${k === tab ? 'on' : ''}" href="#/turnier/${tid}/${k}">${l}</a>`).join('')}</nav>
       <div id="sec"></div>`;
+    const chip = main.querySelector('#codechip');
+    if (chip) chip.onclick = async () => { try { await navigator.clipboard.writeText(t.code); toast('Turnier-ID kopiert'); } catch { toast('Turnier-ID: ' + t.code); } };
     const sec = main.querySelector('#sec');
     ({einstellungen: secSettings, startplaetze: secEntries, scheiben: secBoards, baum: secBracket, spielbetrieb: secPlay}[tab] || secEntries)(sec);
   };
@@ -69,8 +72,9 @@ export async function renderTournament(main, ctx, tid, tab) {
       <div class="row"><button class="btn primary">Speichern</button></div>
     </form>
     <form class="card stack" id="pwf" style="margin-top:16px">
-      <h2>Turnier-Passwort</h2>
-      <p class="small mut">Mit diesem Passwort öffnen Helfer das Turnier ohne eigenes Konto (Turnierleitung → „Turnier öffnen“).
+      <h2>Zugang für Helfer</h2>
+      <p>Turnier-ID: <b class="code-big">${esc(fmtCode(t.code))}</b></p>
+      <p class="small mut">Mit Turnier-ID und Passwort öffnen Helfer das Turnier ohne eigenes Konto (Turnierleitung → „Turnier öffnen“).
         Beim Ändern werden alle anderen Geräte sofort ausgesperrt und brauchen das neue Passwort.
         Status: <b id="pwstate">…</b></p>
       <div class="row"><input name="p" type="text" autocomplete="off" minlength="6" placeholder="neues Passwort (mind. 6 Zeichen)" style="flex:1;min-width:200px">
@@ -250,7 +254,7 @@ export async function renderTournament(main, ctx, tid, tab) {
       <div class="card stack" style="margin-top:16px">
         <div class="row"><div class="qr" id="liveqr"></div><div class="stack">
           <b>Besucher-QR-Code (Live-Ansicht)</b>
-          <span class="small mut">Für Zuschauer: laufende Spiele, Turnierbaum, Statistik – nur lesen.</span>
+          <span class="small mut">Für Zuschauer: laufende Spiele, Turnierbaum, Statistik – nur lesen. Alternativ auf der Startseite die Turnier-ID <b>${esc(fmtCode(S.t.code))}</b> eingeben.</span>
           <div class="row"><button class="btn ghost small" id="copyLive">Link kopieren</button>
             <a class="btn ghost small" href="${esc(liveUrl)}" target="_blank" rel="noopener">Live-Ansicht öffnen</a></div>
         </div></div>
@@ -490,6 +494,9 @@ export async function renderTournament(main, ctx, tid, tab) {
   draw();
 }
 
+/** Turnier-ID lesbar: K7P4XM → K7P-4XM */
+export const fmtCode = c => c ? String(c).replace(/^(.{3})(.{3})$/, '$1-$2') : '';
+
 /* ---------- Druckansicht der QR-Codes ---------- */
 async function printQr(S, counterUrl, liveUrl) {
   const w = window.open('', '_blank');
@@ -501,7 +508,7 @@ async function printQr(S, counterUrl, liveUrl) {
       <p class="big">Zum Mitzählen scannen</p><p>${esc(S.t.name)} · Counter für Scheibe ${b.number}<br>Nur an dieser Scheibe verwenden.</p></section>`);
   }
   pages.push(`<section><h1>Live dabei sein</h1><div class="q">${await qrSvg(liveUrl, 10)}</div>
-    <p class="big">Spielstände, Turnierbaum & Statistik</p><p>${esc(S.t.name)}</p></section>`);
+    <p class="big">Spielstände, Turnierbaum & Statistik</p><p>${esc(S.t.name)} · Turnier-ID ${esc(fmtCode(S.t.code))}</p></section>`);
   w.document.open();
   w.document.write(`<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>QR-Codes – ${esc(S.t.name)}</title><style>
     body{font-family:system-ui,sans-serif;margin:0;color:#111}

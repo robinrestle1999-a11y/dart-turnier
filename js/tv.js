@@ -4,7 +4,7 @@
              &slides=live,next,baum,stats  Auswahl/Reihenfolge der Folien
              &sec=15  Sekunden je Folie
    ========================================================================= */
-import {isConfigured, errText} from './db.js';
+import {isConfigured, errText, api} from './db.js';
 import {esc, appUrl, qrSvg} from './ui/common.js';
 import {createLive, boardsView, rankings, totals, standings, entryName, roundOf} from './live-data.js';
 import {liveCard} from './ui/live-card.js';
@@ -12,15 +12,16 @@ import {renderBracket, viewFromDb} from './ui/bracket-view.js';
 
 const app = document.getElementById('app');
 const params = new URLSearchParams(location.search);
-const TID = params.get('t');
+let TID = params.get('t');
 const BOARD = params.get('board') ? +params.get('board') : null;
 const SLIDES = (params.get('slides') || 'live,next,baum,stats').split(',').filter(Boolean);
 const SEC = Math.max(5, +(params.get('sec') || 15));
 let L, slide = 0, qr = '';
 
 async function start() {
-  if (!TID) return msg('tv.html?t=<Turnier-ID> aufrufen (Link in der Turnierleitung).');
   if (!isConfigured()) return msg('Nicht eingerichtet.');
+  if (!TID && params.get('id')) { try { TID = await (await api()).publicTournamentId(params.get('id')); } catch { TID = null; } }
+  if (!TID) return msg('tv.html?id=<Turnier-ID> aufrufen (Link in der Turnierleitung).');
   try { L = await createLive(TID, () => paint(false)); } catch (e) { return msg(errText(e)); }
   try { qr = await qrSvg(appUrl('live.html', {t: TID}), 4); } catch { qr = ''; }
   paint(true);

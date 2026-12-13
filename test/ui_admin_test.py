@@ -45,6 +45,7 @@ with sync_playwright() as p:
     ok('Turnier ohne Passwort abgelehnt', 'mindestens 6' in page.inner_text('.modal [data-err]'))
     page.fill('.modal [name=pw]', 'turnier26'); page.click('.modal button:has-text("Anlegen")')
     page.wait_for_selector('#sf'); ok('Turnier angelegt, Einstellungen offen', True)
+    code = page.inner_text('#codechip b').replace('-', ''); ok('Turnier-ID angezeigt', len(code) == 6)
     page.select_option('#sf [name=seeding]', 'manual'); page.click('#sf button:has-text("Speichern")')
     page.wait_for_timeout(200)
 
@@ -130,10 +131,10 @@ with sync_playwright() as p:
     ok('Löschen nur mit richtigem Namen', page.locator('.modal [data-err]').inner_text() != '')
     page.fill('.modal [name=n]', 'Spaßturnier'); page.click('.modal button:has-text("Endgültig löschen")')
     page.wait_for_selector('.seg'); ok('nach Löschen des einzigen Turniers zurück zum Start', True)
-    # Vereinsturnier mit Passwort öffnen
-    page.select_option('#f [name=t]', label=page.locator('#f [name=t] option').first.inner_text())
-    page.fill('#f [name=p]', 'falsch1'); page.click('#f button.primary'); page.wait_for_selector('.err:has-text("Passwort falsch")')
-    page.fill('#f [name=p]', 'turnier26'); page.click('#f button.primary'); page.wait_for_selector('.subtabs')
+    # Vereinsturnier mit Turnier-ID + Passwort öffnen
+    ok('keine Turnierliste mehr sichtbar', page.locator('#f select').count() == 0)
+    page.fill('#f [name=t]', code.lower()); page.fill('#f [name=p]', 'falsch1'); page.click('#f button.primary'); page.wait_for_selector('.err:has-text("Passwort falsch")')
+    page.fill('#f [name=t]', code[:3].lower() + '-' + code[3:]); page.fill('#f [name=p]', 'turnier26'); page.click('#f button.primary'); page.wait_for_selector('.subtabs')
     ok('Turnier mit Passwort geöffnet', True)
     page.screenshot(path=f'{OUT}/8_turnierleitung_ohne_konto.png', full_page=True)
     page.click('#out'); page.click('.modal button:has-text("Abmelden")'); page.wait_for_selector('.seg')
