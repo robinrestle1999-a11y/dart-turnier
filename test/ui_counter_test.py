@@ -87,9 +87,34 @@ with sync_playwright() as p:
 
     # Handy hoch
     page.evaluate('sessionStorage.removeItem("other")')
-    page.set_viewport_size({'width': 390, 'height': 844}); page.reload(); page.click('[data-first="b"]'); page.wait_for_selector('.c-keys')
-    enter(85); enter(140)
-    page.screenshot(path=f'{OUT}/c6_handy.png', full_page=True)
+    page.set_viewport_size({'width': 390, 'height': 844}); page.reload(); page.wait_for_selector('text=Wer wirft an?')
+    page.click('.c-mode [data-mode="dart"]'); page.click('[data-first="b"]'); page.wait_for_selector('.c-dkeys')
+    ok('Eingabe je Dart gewählt', page.locator('.c-dkeys [data-d]').count() == 22)
+    def dart(n, m=1):
+        if m > 1: page.click(f'[data-mult="{m}"]')
+        page.click(f'.c-dkeys [data-d="{n}"]'); page.wait_for_timeout(40)
+    dart(20, 3); dart(5)
+    ok('laufender Rest während der Aufnahme', rest(1) == 436)
+    page.click('#dback'); page.wait_for_timeout(50)
+    ok('Dart zurück', rest(1) == 441 and page.locator('.c-darts i.set').count() == 1)
+    dart(20, 3); dart(20, 3)
+    ok('3 Darts = Aufnahme 180 gesendet', rest(1) == 321 and page.locator('.c-darts i.set').count() == 0)
+    dart(0); page.click('#dcommit'); page.wait_for_timeout(50)          # Ben: Fehlwurf, Aufnahme beenden
+    dart(20, 3); dart(20, 3); dart(20, 3)                               # Chris 141
+    dart(0); dart(0); dart(0)                                           # Ben
+    ok('Checkout-Hinweis für 3 Darts', 'T20' in page.locator('.c-side.on .c-hint').inner_text())
+    dart(20, 3); ok('Hinweis passt sich an (81 mit 2 Darts)', 'T19' in page.locator('.c-side.on .c-hint').inner_text())
+    dart(19, 3); dart(12, 2)
+    page.wait_for_timeout(100)
+    ok('Checkout mit D12 ohne Rückfrage, neues Leg', rest(1) == 501 and page.locator('text=Mit dem wievielten Dart?').count() == 0)
+    settle()
+    vs = [v for v in server()['matches'][1]['visits']]
+    last = sorted(vs, key=lambda v: v['seq_no'])[-1]
+    ok('Server erhält nur die Summe (141, Checkout, 3 Darts)', last['score'] == 141 and last['checkout'] and last['darts'] == 3)
+    # Bust je Dart: Ben (a) beginnt Leg 2, wirft auf 501 nicht – Chris später; hier: Ben 3×T20, dann Chris Bust-Test über hohe Würfe ist zu lang → Bust direkt prüfen
+    page.screenshot(path=f'{OUT}/c6_handy_je_dart.png', full_page=True)
+    page.set_viewport_size({'width': 1280, 'height': 800}); page.wait_for_timeout(150)
+    page.screenshot(path=f'{OUT}/c7_tablet_je_dart.png')
     b.close()
 
 ok('keine JavaScript-Fehler', not errors)

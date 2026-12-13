@@ -28,6 +28,10 @@ let input = '';
 let sync = {state: 'ok', since: null, error: null};
 let others = [];             // andere Geräte an dieser Scheibe
 let dialog = null;           // offener Dialog (Checkout-Darts, Spielende …)
+// Eingabeart: 'visit' = Summe der Aufnahme, 'dart' = jeden Dart einzeln (nur Rechenhilfe, gesendet wird die Summe)
+let mode = localStorage.getItem('dart-counter:mode') === 'dart' ? 'dart' : 'visit';
+let mult = 1;                // Dart-Modus: 1 Single, 2 Double, 3 Triple für den nächsten Dart
+const setMode = m => { mode = m; localStorage.setItem('dart-counter:mode', m); if (L) { L.mode = m; L.pending = []; save(); } mult = 1; };
 
 /* ---------------- Lokaler Speicher ---------------- */
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(L)); } catch { /* voll/privat – Spiel läuft trotzdem */ } };
@@ -78,7 +82,7 @@ async function refresh(first) {
   const m = server.match;
   if (!L || !m || L.matchId !== m.id) {
     if (L && pendingOps()) { render(); return; }               // lokale Eingaben erst loswerden
-    L = m ? {matchId: m.id, first: m.first_starter, visits: (m.visits || []).map(v => ({...v, synced: true})), ops: [], finished: false} : null;
+    L = m ? {matchId: m.id, first: m.first_starter, visits: (m.visits || []).map(v => ({...v, synced: true})), ops: [], finished: false, pending: []} : null;
     save();
   } else if (!pendingOps()) {
     // gleicher Spielstand → Server übernehmen (z. B. nach Korrektur auf anderem Gerät)
@@ -138,6 +142,53 @@ function current() {
   return {m, t, st};
 }
 
+/* ---------- Erfassung je Dart ---------- */
+const dartLabel = d => d.v === 0 ? '0' : d.v === 50 ? 'Bull' : d.v === 25 ? '25' : (d.m === 3 ? 'T' : d.m === 2 ? 'D' : '') + d.n;
+const pending = () => (L && L.pending) || [];
+const pendingSum = () => pending().reduce((a, d) => a + d.v, 0);
+const finishes = (d, out) => out === 'single' ? d.v > 0 : out === 'master' ? d.m >= 2 : d.m === 2;
+
+function addDart(n) {
+  const c = current(); if (!c || c.st.winner || dialog) return;
+  const out = c.t.out_mode, side = c.st.toThrow, rest = c.st.rest[side];
+  let d;
+  if (n === 0) d = {n: 0, m: 1, v: 0};
+  else if (n === 25) d = mult >= 2 ? {n: 25, m: 2, v: 50} : {n: 25, m: 1, v: 25};   // Double + 25 = Bull
+  else d = {n, m: mult, v: n * mult};
+  if (n === 25 && mult === 3) { flashError('Ein Triple-Bull gibt es nicht.'); mult = 1; render(); return; }
+  mult = 1;
+  L.pending = [...pending(), d]; save();
+  const sum = pendingSum(), left = rest - sum, minRest = out === 'single' ? 0 : 2;
+  if (left === 0 && finishes(d, out)) return commitDarts(c, {checkout: true});
+  if (left < 0 || left < minRest) return commitDarts(c, {bust: true});
+  if (pending().length === 3) return commitDarts(c, {});
+  render();
+}
+
+function commitDarts(c, {checkout = false, bust = false}) {
+  const side = c.st.toThrow, rest = c.st.rest[side], ds = pending();
+  // Darts aufs Doppel: Würfe, bei denen der Rest mit einem Dart auscheckbar war
+  let r = rest, onDouble = 0;
+  for (const d of ds) { if (checkoutOne(r, c.t.out_mode)) onDouble++; r -= d.v; }
+  const v = {id: crypto.randomUUID(), seq_no: L.visits.length ? Math.max(...L.visits.map(x => x.seq_no)) + 1 : 1, side,
+    score: ds.reduce((a, d) => a + d.v, 0), set_no: c.st.setNo, leg_no: c.st.legNo, visit_no: c.st.visitNo[side] + 1,
+    darts: checkout ? ds.length : 3, bust, checkout, darts_on_double: c.t.ask_double_darts ? onDouble : null};
+  L.pending = []; save();
+  if (bust) toastMsg(`Bust! (${ds.map(dartLabel).join(' · ')})`);
+  addVisit(v);
+}
+const checkoutOne = (r, out) => !!checkout(r, 1, out);
+
+function dartBack() {
+  if (pending().length) { L.pending = pending().slice(0, -1); save(); render(); }
+  else undo();
+}
+
+function toastMsg(msg) {
+  const t = document.getElementById('toast'); if (!t) return;
+  t.textContent = msg; t.classList.add('on'); clearTimeout(toastMsg.t); toastMsg.t = setTimeout(() => t.classList.remove('on'), 2200);
+}
+
 function submitScore(score) {
   const c = current(); if (!c || c.st.winner || dialog) return;
   const side = c.st.toThrow, rest = c.st.rest[side];
@@ -170,6 +221,7 @@ function undo() {
   const qi = L.ops.findIndex(o => o.type === 'visit' && o.visit.id === last.id);
   if (qi >= 0 && !(flushing && qi === 0)) L.ops.splice(qi, 1);   // noch nicht gesendet → einfach streichen
   else L.ops.push({type: 'undo', id: last.id});
+  L.pending = [];
   dialog = null; save(); setSync(L.ops.length ? 'pending' : 'ok'); flush(); render();
 }
 
@@ -217,20 +269,25 @@ function render() {
     app.innerHTML = head + `<div class="center c-wait"><div class="card stack" style="max-width:560px;width:100%;text-align:center">
       <span class="mut small">${esc(m.round)} · ${esc(fmt)}</span>
       <h1 class="c-vs">${esc(sideName(m, 'a'))}<span>gegen</span>${esc(sideName(m, 'b'))}</h1>
+      <p class="small mut" style="margin-bottom:-4px">Eingabe</p>
+      <nav class="seg c-mode"><button class="${mode === 'visit' ? 'on' : ''}" data-mode="visit">Punkte je Aufnahme</button><button class="${mode === 'dart' ? 'on' : ''}" data-mode="dart">Jeder Dart einzeln</button></nav>
       <p>Wer wirft an? <span class="mut small">(z. B. nach Ausbullen)</span></p>
       <div class="c-choose"><button class="btn primary big" data-first="a">${esc(sideName(m, 'a'))}</button>
         <button class="btn primary big" data-first="b">${esc(sideName(m, 'b'))}</button></div>
       <p class="small mut">${t.start_score} · ${t.out_mode === 'double' ? 'Double-Out' : t.out_mode === 'master' ? 'Master-Out' : 'Single-Out'}</p>
     </div></div>`;
     app.querySelectorAll('[data-first]').forEach(x => x.onclick = () => startMatch(x.dataset.first));
+    app.querySelectorAll('[data-mode]').forEach(x => x.onclick = () => { setMode(x.dataset.mode); render(); });
     return paintSync();
   }
 
   const c = current(), st = c.st;
   if (st.winner && !dialog) dialog = {type: 'end'};
   const side = s => {
-    const on = !st.winner && st.toThrow === s, rest = st.rest[s];
-    const hint = on && rest <= 170 ? checkout(rest, 3, t.out_mode) : null;
+    const on = !st.winner && st.toThrow === s;
+    const inVisit = on && mode === 'dart' ? pending() : [];
+    const rest = st.rest[s] - inVisit.reduce((a, d) => a + d.v, 0), left = 3 - inVisit.length;
+    const hint = on && rest <= 170 ? checkout(rest, left, t.out_mode) : null;
     const last = [...L.visits].reverse().find(v => v.side === s && v.set_no === st.setNo && v.leg_no === st.legNo);
     return `<div class="c-side ${on ? 'on' : ''}">
       <div class="c-name">${st.starter === s ? '<i class="c-dot" title="Anwurf in diesem Leg"></i>' : ''}${esc(sideName(m, s))}</div>
@@ -241,17 +298,28 @@ function render() {
     </div>`;
   };
   const quick = [26, 41, 45, 60, 81, 85, 100, 140, 180];
-  app.innerHTML = head + `
-    <div class="c-info"><span>${esc(m.round)} · ${esc(fmt)}</span><span>${m.sets_to_win ? `Satz ${st.setNo} · ` : ''}Leg ${st.legNo}</span></div>
-    <div class="c-board">${side('a')}${side('b')}</div>
-    <div class="c-pad">
+  const modeSwitch = `<nav class="seg c-mode small-seg"><button class="${mode === 'visit' ? 'on' : ''}" data-mode="visit">Aufnahme</button><button class="${mode === 'dart' ? 'on' : ''}" data-mode="dart">Je Dart</button></nav>`;
+  const pd = pending();
+  const visitPad = `
       <div class="c-display"><span class="mut small">${st.winner ? 'Spiel beendet' : esc(sideName(m, st.toThrow)) + ' wirft'}</span><b id="disp">${input || '0'}</b></div>
       <div class="c-quick">${quick.map(q => `<button class="btn" data-q="${q}">${q}</button>`).join('')}</div>
       <div class="c-keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button class="btn" data-k="${n}">${n}</button>`).join('')}
         <button class="btn" data-k="del" aria-label="Löschen">⌫</button><button class="btn" data-k="0">0</button>
         <button class="btn primary" data-k="ok">OK</button></div>
       <div class="c-actions"><button class="btn" id="undo" ${L.visits.length ? '' : 'disabled'}>↶ Rückgängig</button>
-        <button class="btn" data-q="0">Kein Score</button></div>
+        <button class="btn" data-q="0">Kein Score</button></div>`;
+  const dartPad = `
+      <div class="c-display"><span class="mut small">${st.winner ? 'Spiel beendet' : esc(sideName(m, st.toThrow)) + ' wirft'}</span>
+        <span class="c-darts">${[0, 1, 2].map(i => `<i class="${pd[i] ? 'set' : ''}">${pd[i] ? dartLabel(pd[i]) : '–'}</i>`).join('')}</span><b id="disp">${pendingSum()}</b></div>
+      <div class="c-mult">${[[1, 'Single'], [2, 'Double'], [3, 'Triple']].map(([v, l]) => `<button class="btn ${mult === v ? 'primary' : ''}" data-mult="${v}">${l}</button>`).join('')}</div>
+      <div class="c-dkeys">${Array.from({length: 20}, (_, i) => `<button class="btn" data-d="${i + 1}">${i + 1}</button>`).join('')}
+        <button class="btn" data-d="25">${mult >= 2 ? 'Bull' : '25'}</button><button class="btn" data-d="0">0 / Fehl</button></div>
+      <div class="c-actions"><button class="btn" id="dback" ${L.visits.length || pd.length ? '' : 'disabled'}>↶ ${pd.length ? 'Dart zurück' : 'Rückgängig'}</button>
+        <button class="btn" id="dcommit" ${pd.length ? '' : 'disabled'}>Aufnahme beenden</button></div>`;
+  app.innerHTML = head + `
+    <div class="c-info"><span>${esc(m.round)} · ${esc(fmt)}</span>${modeSwitch}<span>${m.sets_to_win ? `Satz ${st.setNo} · ` : ''}Leg ${st.legNo}</span></div>
+    <div class="c-board">${side('a')}${side('b')}</div>
+    <div class="c-pad">${mode === 'dart' ? dartPad : visitPad}
     </div>
     ${dialogHtml(c)}`;
   bindPad();
@@ -293,6 +361,11 @@ function bindPad() {
   });
   app.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { input = ''; submitScore(+b.dataset.q); });
   const u = document.getElementById('undo'); if (u) u.onclick = undo;
+  app.querySelectorAll('.c-info [data-mode]').forEach(b => b.onclick = () => { if (b.dataset.mode !== mode) { setMode(b.dataset.mode); input = ''; render(); } });
+  app.querySelectorAll('[data-mult]').forEach(b => b.onclick = () => { mult = mult === +b.dataset.mult ? 1 : +b.dataset.mult; render(); });
+  app.querySelectorAll('[data-d]').forEach(b => b.onclick = () => addDart(+b.dataset.d));
+  const db_ = document.getElementById('dback'); if (db_) db_.onclick = dartBack;
+  const dc = document.getElementById('dcommit'); if (dc) dc.onclick = () => { const c = current(); if (c && pending().length) commitDarts(c, {}); };
   // Dialoge
   let dd = 1;
   app.querySelectorAll('[data-dd]').forEach(b => b.onclick = () => {
@@ -309,7 +382,7 @@ function bindPad() {
 
 /* Tastatur am Tablet/PC */
 document.addEventListener('keydown', e => {
-  if (!current() || dialog) return;
+  if (!current() || dialog || mode === 'dart') return;
   if (/^\d$/.test(e.key) && input.length < 3) input = (input + e.key).replace(/^0+(?=\d)/, '');
   else if (e.key === 'Backspace') input = input.slice(0, -1);
   else if (e.key === 'Enter') return submitScore(+(input || 0));

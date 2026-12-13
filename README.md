@@ -32,6 +32,7 @@ Es werden **keine E-Mails** verschickt. Admins legen neue Admins selbst an und s
 | Auslosung mit Vorschau, Turnierbaum, Formate je Runde, Turnierstart | ✅ |
 | Spielbetrieb: Scheibenbelegung, Warteschlange, Ergebnis von Hand / kampflos | ✅ |
 | Counter: Anwurf, Score-Tastatur, Checkout-Hinweise, Bust, Rückgängig, Spielende bestätigen | ✅ |
+| Counter: Eingabe je Dart als Rechenhilfe (vor jedem Spiel wählbar, gesendet wird die Aufnahme) | ✅ |
 | Counter: Offline-Absicherung (lokal speichern, nachsenden, Neuladen ohne Netz), Bildschirm bleibt an, Hinweis bei zweitem Gerät | ✅ |
 | Live-Ansicht mobil: alle Scheiben / eine Scheibe, Turnierbaum, Statistik, Ergebnisse, Endstand | ✅ |
 | TV-Ansicht: rotierende Folien (Live, Als Nächstes, Baum, Ranglisten), Einzelscheibe, Siegerpodest | ✅ |

@@ -57,7 +57,7 @@ export async function renderTournament(main, ctx, tid, tab) {
         <label>Turniermodus<select name="format" ${locked ? 'disabled' : ''}>${opt('double_ko', 'Doppel-K.O.', t.format)}${opt('ko', 'K.O.', t.format)}</select></label>
         <label>Startpunkte<select name="start_score" ${running ? 'disabled' : ''}>${[301, 501, 701].map(v => opt(v, v, t.start_score)).join('')}</select></label>
         <label>Check-out<select name="out_mode" ${running ? 'disabled' : ''}>${opt('double', 'Double-Out', t.out_mode)}${opt('master', 'Master-Out (Double oder Triple)', t.out_mode)}${opt('single', 'Single-Out', t.out_mode)}</select></label>
-        <label>Erfassung im Counter<select name="input_mode" ${running ? 'disabled' : ''}>${opt('visit', 'pro Aufnahme (Summe)', t.input_mode)}${opt('dart', 'pro Dart (folgt nach dem 28.12.)', t.input_mode)}</select></label>
+
         <label>Auslosung<select name="seeding" ${locked ? 'disabled' : ''}>${opt('random', 'zufällig', t.seeding)}${opt('manual', 'mit Setzliste', t.seeding)}</select></label>
       </div>
       <div class="stack">
@@ -65,6 +65,7 @@ export async function renderTournament(main, ctx, tid, tab) {
           Grand Final mit Reset: Gewinnt der Loser-Bracket-Sieger das erste Finale, gibt es ein Entscheidungsspiel</label>` : ''}
         ${t.format === 'ko' ? `<label class="check"><input type="checkbox" name="third_place" ${t.third_place ? 'checked' : ''} ${locked ? 'disabled' : ''}> Spiel um Platz 3</label>` : ''}
         <label class="check"><input type="checkbox" name="ask_double_darts" ${t.ask_double_darts ? 'checked' : ''}> Beim Checkout „Darts aufs Doppel“ abfragen (für die Checkout-Quote, kostet etwas Zeit)</label>
+        <p class="small mut">Ob je Aufnahme oder je Dart gezählt wird, wählt der Schreiber am Counter vor jedem Spiel.</p>
         <label class="check"><input type="checkbox" name="is_public" ${t.is_public ? 'checked' : ''}> Für Besucher sichtbar (Live-Ansicht per QR-Code)</label>
       </div>
       ${locked ? `<p class="small mut">Modus, Auslosung und Finale sind gesperrt, weil der Turnierbaum schon erzeugt ist. Zum Ändern den Baum unter „Auslosung & Baum“ verwerfen.</p>` : ''}
@@ -95,8 +96,7 @@ export async function renderTournament(main, ctx, tid, tab) {
       if (!locked) Object.assign(patch, {format: f.format.value, seeding: f.seeding.value,
         grand_final_reset: f.grand_final_reset ? f.grand_final_reset.checked : t.grand_final_reset,
         third_place: f.third_place ? f.third_place.checked : t.third_place});
-      if (!running) Object.assign(patch, {start_score: +f.start_score.value, out_mode: f.out_mode.value, input_mode: f.input_mode.value === 'dart' ? 'visit' : f.input_mode.value});
-      if (f.input_mode.value === 'dart') toast('Erfassung pro Dart folgt später – bleibt vorerst „pro Aufnahme“.');
+      if (!running) Object.assign(patch, {start_score: +f.start_score.value, out_mode: f.out_mode.value});
       try { S.t = await db.saveTournament(patch); toast('Gespeichert'); draw(); } catch (err) { toast(errText(err)); }
     };
     db.tournamentHasPassword(t.id).then(has => { const el = sec.querySelector('#pwstate'); if (el) el.textContent = has ? 'vergeben' : 'noch keins – ohne Passwort kann nur ein Admin das Turnier öffnen'; }).catch(() => {});

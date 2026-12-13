@@ -48,3 +48,21 @@ body.counter{user-select:none;-webkit-user-select:none;touch-action:manipulation
   .c-name{font-size:15px}
   .c-hint{font-size:15px}
 }
+/* Eingabe je Dart */
+.c-mode{max-width:420px;margin:0 auto}
+.small-seg{padding:2px;border-radius:8px}
+.small-seg button{padding:4px 10px;font-size:12px}
+.c-info{align-items:center}
+.c-darts{display:flex;gap:6px;flex:1;justify-content:center}
+.c-darts i{font-style:normal;font-family:var(--head);font-weight:700;font-size:20px;min-width:62px;text-align:center;padding:4px 6px;border-radius:8px;border:1px dashed var(--line);color:var(--mut)}
+.c-darts i.set{border-style:solid;border-color:var(--brand);color:var(--ink);background:color-mix(in srgb,var(--brand) 18%,transparent)}
+.c-mult{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.c-mult .btn{padding:12px 0;font-size:17px}
+.c-dkeys{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.c-dkeys .btn{padding:12px 0;font-size:22px;font-family:var(--head)}
+.c-dkeys [data-d="25"],.c-dkeys [data-d="0"]{grid-column:span 2;font-size:17px}
+.c-dkeys [data-d="0"]{grid-column:span 3}
+@media (max-width:520px){.c-dkeys .btn{padding:9px 0;font-size:19px}.c-darts i{min-width:48px;font-size:16px}}
+.small-seg{flex-wrap:nowrap;flex:none}
+.small-seg button{flex:none}
+@media (max-width:520px){.c-info{font-size:12px;gap:6px}.c-info>span:first-child{flex:1;min-width:0}}
