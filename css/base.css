@@ -215,3 +215,28 @@ body:has(.help-btn:not(.top)){padding-bottom:72px}
 .btn.big{font-size:17px;padding:12px 20px}
 .badge.pause{background:#3a2f12;color:#ffcf6b;border-color:#6b5520}
 .tbl tr.paused td{opacity:.75}
+
+/* ---------- Turnierbaum: klare Status-Kennzeichnung ----------
+   LIVE = rot · aufgerufen = gelb · wartet = blau · beendet = grau/ruhig · offen = gestrichelt
+   Sieger: ✓ + weiß fett + grüner Balken links · Verlierer: abgeblendet */
+:root{--live:#FF5A5F;--call:#E8B931;--wait:#6CB2FF}
+.br-match{border-left-width:4px}
+.br-match.st-pending{background:transparent;border-style:dashed;border-left-style:dashed}
+.br-match.st-ready{border-color:#33506b;border-left-color:var(--wait)}
+.br-match.st-queued{border-color:#6b5520;border-left-color:var(--call);box-shadow:none}
+.br-match.st-live{border-color:#7a2f32;border-left-color:var(--live);box-shadow:0 0 0 1px rgba(255,90,95,.35);background:#2a1c1d}
+.br-match.st-done{background:#151b18;border-color:#26302c;border-left-color:#4b5a54}
+.br-meta{align-items:center}
+.br-pill{font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:99px;white-space:nowrap;letter-spacing:.02em}
+.br-pill.p-live{background:var(--live);color:#fff}
+.br-pill.p-live i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#fff;margin-right:5px;vertical-align:1px;animation:brblink 1.2s infinite}
+.br-pill.p-queued{background:var(--call);color:#1b1500}
+.br-pill.p-ready{background:#1d3550;color:#cfe6ff}
+.br-pill.p-done{background:#2a332f;color:#b9c6c0}
+.br-pill.p-bye,.br-pill.p-skipped{background:transparent;color:var(--mut)}
+@keyframes brblink{50%{opacity:.25}}
+.slot.win{color:var(--ink);font-weight:700;box-shadow:inset 3px 0 0 var(--ok)}
+.slot.win .nm:before{content:"✓ ";color:var(--ok)}
+.slot.win b{background:var(--ok);color:#06130c;border-radius:4px;padding:0 5px}
+.slot.lose{color:#8d9a94}
+.slot.lose .nm{text-decoration:none}
