@@ -296,3 +296,16 @@ body.tv-page{overflow:hidden;cursor:none;background:#0a0e0c}
 .rl-l.la{grid-area:la}.rl-l.lb{grid-area:lb}
 .rl-list.sets .rl-lv{text-align:right;font-size:.7em}
 .rl-list.sets.two .rl-row{grid-template-columns:1fr 3.6vh 3.6vh 13.5vh}
+
+/* ---------- Rundenliste durchgängig zweizeilig (Spieler untereinander) ---------- */
+.rl-row,.rl-list.two .rl-row{grid-template-columns:1fr 4.5vh 15vh;grid-template-areas:"a sa st" "b sb lv";row-gap:.1vh;padding:.6vh 1vw;font-size:2.9vh;line-height:1.25}
+.rl-list.sets .rl-row{grid-template-columns:1fr 4.5vh 4.5vh 15vh;grid-template-areas:"a sa la st" "b sb lb lv"}
+.rl-list.two .rl-row{font-size:2.6vh;padding:.45vh .8vw;grid-template-columns:1fr 3.8vh 13.5vh}
+.rl-list.two.sets .rl-row{grid-template-columns:1fr 3.6vh 3.6vh 13.5vh}
+.rl-n.b{text-align:left}
+.rl-s,.rl-l{text-align:center}
+.rl-x{display:none}
+.rl-lv{text-align:right;font-size:.7em}
+.rl-st{align-self:center}
+.rl-list{gap:.8vh}
+.rl-list.two{column-gap:1vw}

@@ -227,10 +227,13 @@ function treeNow(S, br) {
       ${side(v.b, done, 'b')}<b class="rl-s sb">${sb}</b><b class="rl-l lb">${lb}</b>
       <span class="rl-lv">${live ? '<i class="ldot"></i>LIVE' : ''}</span>${stat(v)}</div>`;
   };
+  const inRound = r => view.filter(v => S.matches.find(m => m.key === v.key).round_id === r.id && v.status !== 'bye').sort((a, b) => a.position - b.position);
+  // zweizeilige Paarungen: einspaltig passen etwa 6 aufs Bild, sonst alle Runden der Folie zweispaltig
+  const total = rs.reduce((n, r) => n + inRound(r).length, 0), twoAll = total > 6;
   const sections = rs.map(r => {
-    const vs = view.filter(v => S.matches.find(m => m.key === v.key).round_id === r.id && v.status !== 'bye').sort((a, b) => a.position - b.position);
+    const vs = inRound(r);
     return `<div class="rl-sec"><h3>${esc(r.name)} <small>${esc(formatLabel({sets: r.sets_to_win, legs: r.legs_to_win}))}</small></h3>
-      <div class="rl-list ${vs.length > 8 ? 'two' : ''} ${r.sets_to_win > 0 ? 'sets' : ''}">${vs.map(r.sets_to_win > 0 ? rowSets : row).join('')}</div></div>`;
+      <div class="rl-list ${twoAll || vs.length > 4 ? 'two' : ''} ${r.sets_to_win > 0 ? 'sets' : ''}">${vs.map(r.sets_to_win > 0 ? rowSets : row).join('')}</div></div>`;
   }).join('');
   return `<h2 class="h-title">${isDouble ? BR[br] : 'Turnierbaum'} – aktuelle Runden</h2><div class="rl">${sections}</div>`;
 }
