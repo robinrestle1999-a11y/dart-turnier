@@ -215,3 +215,7 @@ body:has(.help-btn:not(.top)){padding-bottom:72px}
 .btn.big{font-size:17px;padding:12px 20px}
 .badge.pause{background:#3a2f12;color:#ffcf6b;border-color:#6b5520}
 .tbl tr.paused td{opacity:.75}
+/* rotes LIVE mit Punkt */
+.ldot{display:inline-block;width:.55em;height:.55em;border-radius:50%;background:#FF4D4F;margin-right:.35em;vertical-align:.08em;animation:ldot 1.2s infinite}
+@keyframes ldot{50%{opacity:.3}}
+.br-live{color:#FF4D4F;font-weight:800}

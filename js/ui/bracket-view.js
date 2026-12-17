@@ -77,7 +77,7 @@ export function renderBracket(rounds, views, {hideByes = true, clickable = false
         return `<div class="br-col"><div class="br-head"><b>${esc(r.name)}</b><span>${f ? esc(formatLabel(f)) : ''}</span></div>
           <div class="br-matches">${shown.map(m => `
             <div class="br-match st-${m.status} ${m.conditional ? 'cond' : ''}" ${clickable ? `data-match="${esc(m.key)}" tabindex="0"` : ''}>
-              <div class="br-meta"><span>${esc(matchLabel(m.key))}</span><span>${m.board ? 'Scheibe ' + m.board + ' · ' : ''}${STATUS[m.status] || ''}</span></div>
+              <div class="br-meta"><span>${esc(matchLabel(m.key))}</span><span>${m.board ? 'Scheibe ' + m.board + ' · ' : ''}${m.status === 'live' ? '<b class="br-live"><i class="ldot"></i>LIVE</b>' : STATUS[m.status] || ''}</span></div>
               ${slotHtml(m.a, showSeeds)}${slotHtml(m.b, showSeeds)}
             </div>`).join('')}</div></div>`;
       }).join('')}</div>

@@ -174,7 +174,7 @@ function auto(S) {
   } else if (cur.k === 'ranks') left = ranks;
   else left = treeNow(S, cur.b);
   return `<div class="h-split"><section class="h-left">${left}</section>
-    <section class="h-right"><h2 class="h-title">An die Scheibe</h2>${callList(S, 6)}</section></div>`;
+    <section class="h-right"><h2 class="h-title">An die Scheibe</h2>${callList(S, 5)}</section></div>`;
 }
 
 /** Aktuelle Runden eines Bereichs als gut lesbare Paarungsliste (statt kleinem Baum) */
@@ -197,7 +197,7 @@ function treeNow(S, br) {
     const txt = sl.name ? esc(sl.name) : sl.bye ? 'Freilos' : esc(sl.hint || 'offen');
     return `<span class="rl-n ${k} ${sl.name ? '' : 'ph'} ${done ? (sl.win ? 'win' : 'lose') : ''}">${txt}</span>`;
   };
-  const stat = v => v.status === 'live' ? `<span class="rl-st live" title="läuft">● <em>Scheibe</em> ${v.board || '–'}</span>`
+  const stat = v => v.status === 'live' ? `<span class="rl-st live" title="läuft"><i class="ldot"></i>LIVE <em>· Scheibe</em> ${v.board || '–'}</span>`
     : v.status === 'queued' ? `<span class="rl-st call" title="aufgerufen">→ <em>Scheibe</em> ${v.board || '–'}</span>`
     : v.status === 'ready' ? '<span class="rl-st">wartet</span>' : v.status === 'done' ? '<span class="rl-st done">✓</span>' : '<span class="rl-st"></span>';
   const row = v => {

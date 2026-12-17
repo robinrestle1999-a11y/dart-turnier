@@ -36,6 +36,7 @@ with sync_playwright() as p:
     pg.click('[data-stat="n180"]'); ok('Statistik: 180er', pg.locator('.rank li').count() >= 1)
     pg.screenshot(path=f'{OUT}/l2_stats.png', full_page=True)
     pg.click('[data-tab="baum"]'); pg.wait_for_selector('.bracket'); ok('Baum', True)
+    pg.screenshot(path=f'{OUT}/l4_baum.png', full_page=True)
     pg.click('[data-tab="ergebnisse"]'); pg.wait_for_selector('.li.res'); ok('Ergebnisse', pg.locator('.li.res').count() == 7)
     pg.screenshot(path=f'{OUT}/l3_ergebnisse.png', full_page=True)
 
