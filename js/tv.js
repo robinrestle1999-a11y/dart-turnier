@@ -143,7 +143,8 @@ function matchCard(S, m, big = false) {
       <div class="h-rest">${st.winner ? '' : rest}</div></div>`;
   };
   return `<div class="h-card ${big ? 'big' : ''} ${sets ? 'sets' : ''}">
-    <div class="h-cardhead"><b>Scheibe ${bno(S, m.board_id) || '–'}</b><span>${esc(roundOf(S, m).name || '')}</span></div>
+    <div class="h-cardhead"><b>Scheibe ${bno(S, m.board_id) || '–'}</b><span>${esc(roundOf(S, m).name || '')}</span>
+      ${st.winner ? '' : `<em class="h-setleg">${sets ? `Satz ${st.setNo} · ` : ''}Leg ${sets ? st.legInSet : st.legNo}</em>`}</div>
     <div class="h-cols"><span></span>${sets ? '<span>Sätze</span>' : ''}<span>Legs</span><span>Rest</span></div>
     ${row('a')}${row('b')}</div>`;
 }

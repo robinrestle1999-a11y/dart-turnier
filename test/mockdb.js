@@ -187,6 +187,7 @@ window.__DART_DB__ = {
   // nur für Tests: Spiel live schalten, Aufnahmen und Walk-on-Songs hinterlegen
   _setLive(mid, first) { for (const T of Object.values(D.T)) for (const x of Object.values(T.extra)) if (x.id === mid) { x.live = true; x.first = first; } },
   _addVisits(vs) { D.visits.push(...vs); },
+  _replaceVisits(mid, vs) { D.visits = D.visits.filter(v => v.match_id !== mid).concat(vs); this._onMatch && this._onMatch({new: {id: mid}}); },
   _addMember(m) { D.members.push(m); },
   async rpc() { throw new Error('nicht in der Attrappe'); },
 };
