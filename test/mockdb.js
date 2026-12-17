@@ -185,6 +185,7 @@ window.__DART_DB__ = {
   async _screen(sc) { await this.saveTournament({id: 'T1', screen: sc}); this._onMatch && this._onMatch({}); },
   _pushVisit(v) { D.visits.push(v); this._onVisit && this._onVisit({eventType: 'INSERT', new: v}); },
   // nur für Tests: Spiel live schalten, Aufnahmen und Walk-on-Songs hinterlegen
+  _setScore(mid, o) { for (const T of Object.values(D.T)) for (const x of Object.values(T.extra)) if (x.id === mid) Object.assign(x, o); },
   _setLive(mid, first) { for (const T of Object.values(D.T)) for (const x of Object.values(T.extra)) if (x.id === mid) { x.live = true; x.first = first; } },
   _addVisits(vs) { D.visits.push(...vs); },
   _replaceVisits(mid, vs) { D.visits = D.visits.filter(v => v.match_id !== mid).concat(vs); this._onMatch && this._onMatch({new: {id: mid}}); },

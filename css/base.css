@@ -219,3 +219,7 @@ body:has(.help-btn:not(.top)){padding-bottom:72px}
 .ldot{display:inline-block;width:.55em;height:.55em;border-radius:50%;background:#FF4D4F;margin-right:.35em;vertical-align:.08em;animation:ldot 1.2s infinite}
 @keyframes ldot{50%{opacity:.3}}
 .br-live{color:#FF4D4F;font-weight:800}
+/* Turnierbaum: Set-Spiele mit zwei Spalten Sets | Legs */
+.slot .sc{display:flex;gap:2px;flex:none}
+.slot .sc b{min-width:1.4em;text-align:center}
+.slot .sc .lg{color:var(--mut);font-weight:600}

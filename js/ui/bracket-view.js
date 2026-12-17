@@ -28,12 +28,19 @@ export function viewFromDb(rounds, matches, names, boards = {}) {
     if (m.loser_to_key) hint[m.loser_to_key + ':' + m.loser_to_slot] = 'Verlierer ' + matchLabel(m.key);
     if (m.reset_key) { hint[m.reset_key + ':a'] = 'falls nötig'; hint[m.reset_key + ':b'] = 'falls nötig'; }
   }
-  const sets = m => (m.sets_to_win || 0) > 0;
+  const roundById = Object.fromEntries(rounds.map(r => [r.id, r]));
+  const sets = m => (m.sets_to_win ?? roundById[m.round_id]?.sets_to_win ?? 0) > 0;
   return matches.map(m => {
+    const setMode = sets(m);
     const slot = s => {
       const id = m['entry_' + s];
-      const score = ['live', 'done'].includes(m.status) || m.result_source === 'admin' ? (sets(m) ? m['sets_' + s] : m['legs_total_' + s]) : null;
-      return {name: id ? names[id] || '?' : null, bye: m['bye_' + s], hint: hint[m.key + ':' + s], score,
+      const shown = ['live', 'done'].includes(m.status) || m.result_source === 'admin';
+      let score = shown ? (setMode ? m['sets_' + s] : m['legs_total_' + s]) : null, legs = null;
+      if (setMode && shown) {
+        if (m.status === 'live') legs = m['legs_' + s];                       // Legs im laufenden Set
+        else if (!(m.sets_a || m.sets_b)) { legs = m['legs_total_' + s]; score = ''; }   // ohne Sets gespielt
+      }
+      return {name: id ? names[id] || '?' : null, bye: m['bye_' + s], hint: hint[m.key + ':' + s], score, legs, setMode,
         win: m.winner && m.winner === id};
     };
     return {key: m.key, round_key: rk[m.round_id], position: m.position, status: m.status, board: boards[m.board_id] || null,
@@ -53,7 +60,10 @@ const STATUS = {pending: '', ready: 'bereit', queued: 'aufgerufen', live: 'läuf
 
 function slotHtml(s, showSeeds) {
   const cls = s.win ? 'win' : '';
-  if (s.name) return `<div class="slot ${cls}"><span class="nm">${showSeeds && s.seed ? `<i class="seed">${s.seed}</i>` : ''}${esc(s.name)}</span>${s.score != null ? `<b>${s.score}</b>` : ''}</div>`;
+  const nums = s.setMode
+    ? `<span class="sc"><b>${s.score ?? ''}</b><b class="lg">${s.legs ?? ''}</b></span>`   // Sets | Legs
+    : s.score != null ? `<b>${s.score}</b>` : '';
+  if (s.name) return `<div class="slot ${cls}"><span class="nm">${showSeeds && s.seed ? `<i class="seed">${s.seed}</i>` : ''}${esc(s.name)}</span>${nums}</div>`;
   if (s.bye) return `<div class="slot bye"><span class="nm">Freilos</span></div>`;
   return `<div class="slot open"><span class="nm">${esc(s.hint || '—')}</span></div>`;
 }
