@@ -9,7 +9,7 @@ export const TOPICS = [
 <h4>Die vier Teile</h4>
 <ul>
   <li><b>Turnierleitung</b> (diese Seite, <code>…/admin</code>): Turnier anlegen, Teilnehmer, Scheiben, Auslosung, Spielbetrieb, Hallen-Bildschirm steuern.</li>
-  <li><b>Counter</b> (Tablet/Handy an jeder Scheibe, per QR-Code): Punkte eintragen. Rechnet Rest, Checkout-Wege, Legs und Sätze selbst.</li>
+  <li><b>Counter</b> (Tablet/Handy an jeder Scheibe, per QR-Code): Punkte eintragen. Rechnet Rest, Checkout-Wege, Legs und Sets selbst.</li>
   <li><b>Hallen-Bildschirm</b> (großer TV): laufende Spiele, „An die Scheibe“-Aufrufe, Turnierbaum, Ranglisten, Finale.</li>
   <li><b>Live-Ansicht</b> (Handy der Zuschauer, per QR-Code): Spielstände, Turnierbaum, Statistiken.</li>
 </ul>
@@ -65,7 +65,7 @@ export const TOPICS = [
   <li><b>„Darts aufs Doppel“ abfragen</b>: nur nötig, wenn ihr eine genaue Checkout-Quote wollt – kostet am Counter etwas Zeit.</li>
   <li><b>Für Besucher sichtbar</b>: erlaubt die Live-Ansicht am Handy für Zuschauer.</li>
 </ul>
-<p><b>Legs/Sätze je Runde</b> stellst du nicht hier ein, sondern nach der Auslosung unter „Auslosung & Baum › Spielformat je Runde“ – das geht sogar noch während des Turniers.</p>
+<p><b>Legs/Sets je Runde</b> stellst du nicht hier ein, sondern nach der Auslosung unter „Auslosung & Baum › Spielformat je Runde“ – das geht sogar noch während des Turniers.</p>
 <h4>Zugang für Helfer</h4>
 <p>Hier siehst du die Turnier-ID und setzt/änderst das Turnier-Passwort.</p>
 <h4>Turnier löschen</h4>
@@ -108,7 +108,7 @@ export const TOPICS = [
 <ol>
   <li><b>Auslosen (Vorschau)</b>: zeigt den kompletten Turnierbaum. Gefällt er nicht → <b>Neu auslosen</b>.</li>
   <li><b>Festschreiben</b>: erst jetzt wird der Baum gespeichert.</li>
-  <li><b>Spielformat je Runde</b> prüfen: Legs (bzw. Sätze) für jede Runde, z. B. Vorrunden „Best of 3“, Finale „Best of 5“. → <b>Übernehmen</b>.</li>
+  <li><b>Spielformat je Runde</b> prüfen: Legs (bzw. Sets) für jede Runde, z. B. Vorrunden „Best of 3“, Finale „Best of 5“. → <b>Übernehmen</b>.</li>
   <li><b>Turnier starten</b>: die ersten Spiele werden automatisch auf die freien Scheiben verteilt und erscheinen auf den Countern und dem Hallen-Bildschirm.</li>
 </ol>
 <h4>Freilose</h4>
@@ -131,7 +131,7 @@ export const TOPICS = [
 <ul>
   <li><b>Freie Scheiben belegen</b>: falls Scheiben frei sind und trotzdem Spiele warten (z. B. nach dem Aktivieren einer Scheibe).</li>
   <li><b>Von Scheibe nehmen</b>: Spieler sind nicht da → Spiel zurück in die Warteschlange, die Scheibe bekommt das nächste.</li>
-  <li><b>Ergebnis eintragen</b>: wenn an einer Scheibe nicht per Counter gezählt wurde (z. B. Tablet leer) – einfach das Endergebnis in Legs/Sätzen eintragen.</li>
+  <li><b>Ergebnis eintragen</b>: wenn an einer Scheibe nicht per Counter gezählt wurde (z. B. Tablet leer) – einfach das Endergebnis in Legs/Sets eintragen.</li>
   <li><b>Warteschlange</b>: Spiele, die bereitstehen, aber noch keine Scheibe haben. Über „Ergebnis“ auch hier direkt eintragbar.</li>
 </ul>
 <h4>Pause (z. B. Arzttermin)</h4>
@@ -158,7 +158,7 @@ export const TOPICS = [
   <li>Nach jeder Aufnahme die Punkte eingeben und bestätigen. Überworfen erkennt der Counter selbst.</li>
   <li>Bei einem Checkout fragt der Counter, mit dem wievielten Dart gefinisht wurde.</li>
   <li><b>Vertippt?</b> „Rückgängig“ nimmt die letzte Aufnahme zurück.</li>
-  <li>Legs, Sätze und wer das nächste Leg anwirft, verwaltet der Counter selbst.</li>
+  <li>Legs, Sets und wer das nächste Leg anwirft, verwaltet der Counter selbst.</li>
 </ul>
 <h4>Spielende</h4>
 <p>Beide Spieler kurz aufs Ergebnis schauen lassen → <b>Ergebnis bestätigen</b>. Danach erscheint automatisch das nächste Spiel dieser Scheibe.</p>

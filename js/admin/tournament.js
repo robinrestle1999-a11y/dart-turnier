@@ -355,16 +355,16 @@ export async function renderTournament(main, ctx, tid, tab) {
 
   function formatTable(rounds, formats, editable, roundIds = null) {
     const legOpts = cur => Array.from({length: 9}, (_, i) => i + 1).map(n => `<option value="${n}" ${n === cur ? 'selected' : ''}>${n} (Best of ${2 * n - 1})</option>`).join('');
-    const setOpts = cur => [0, 1, 2, 3, 4, 5].map(n => `<option value="${n}" ${n === cur ? 'selected' : ''}>${n ? `${n} (Best of ${2 * n - 1})` : 'ohne Sätze'}</option>`).join('');
+    const setOpts = cur => [0, 1, 2, 3, 4, 5].map(n => `<option value="${n}" ${n === cur ? 'selected' : ''}>${n ? `${n} (Best of ${2 * n - 1})` : 'ohne Sets'}</option>`).join('');
     return `<div class="card stack" style="margin-top:16px"><h2>Spielformat je Runde</h2>
-      <table class="tbl"><thead><tr><th>Runde</th><th>Sätze zum Sieg</th><th>Legs zum Sieg ${'(je Satz)'}</th><th class="hide-sm">Ergibt</th>${roundIds ? '<th></th>' : ''}</tr></thead><tbody>
+      <table class="tbl"><thead><tr><th>Runde</th><th>Sets zum Sieg</th><th>Legs zum Sieg ${'(je Set)'}</th><th class="hide-sm">Ergibt</th>${roundIds ? '<th></th>' : ''}</tr></thead><tbody>
       ${rounds.map(r => { const f = formats[r.key]; return `<tr><td><b>${esc(r.name)}</b></td>
         <td><select data-fs="${r.key}" ${editable ? '' : 'disabled'}>${setOpts(f.sets)}</select></td>
         <td><select data-fl="${r.key}" ${editable ? '' : 'disabled'}>${legOpts(f.legs)}</select></td>
         <td class="hide-sm small mut">${esc(formatLabel(f))}</td>
         ${roundIds ? `<td><button class="btn small" data-fsave="${r.key}" hidden>Übernehmen</button></td>` : ''}</tr>`; }).join('')}
       </tbody></table>
-      <p class="small mut">„Legs zum Sieg“ = so viele Legs braucht man (first to). Mit Sätzen gilt die Zahl je Satz.</p></div>`;
+      <p class="small mut">„Legs zum Sieg“ = so viele Legs braucht man (first to). Mit Sets gilt die Zahl je Set.</p></div>`;
   }
 
   function bracketExisting(sec) {
@@ -408,7 +408,7 @@ export async function renderTournament(main, ctx, tid, tab) {
   function secPlay(sec) {
     const nm = names();
     const rmap = Object.fromEntries(S.rounds.map(r => [r.id, r]));
-    const score = m => (m.sets_to_win || 0) > 0 ? `${m.sets_a}:${m.sets_b} Sätze (${m.legs_a}:${m.legs_b})` : `${m.legs_total_a}:${m.legs_total_b}`;
+    const score = m => (m.sets_to_win || 0) > 0 ? `${m.sets_a}:${m.sets_b} Sets (${m.legs_a}:${m.legs_b})` : `${m.legs_total_a}:${m.legs_total_b}`;
     const vs = m => `<b>${esc(nm[m.entry_a] || '?')}</b> <span class="mut">gegen</span> <b>${esc(nm[m.entry_b] || '?')}</b>`;
     if (!hasBracket()) { sec.innerHTML = `<div class="card mut">Noch kein Turnierbaum – zuerst unter „Auslosung & Baum“ auslosen.</div>`; return; }
     const onBoard = Object.fromEntries(S.matches.filter(m => ['queued', 'live'].includes(m.status) && m.board_id).map(m => [m.board_id, m]));
@@ -597,7 +597,7 @@ export async function renderTournament(main, ctx, tid, tab) {
       title: fix ? 'Ergebnis korrigieren' : 'Ergebnis eintragen',
       body: `<p class="small mut">${esc(r.name)} · ${sets ? formatLabel({sets, legs}) : formatLabel({sets: 0, legs})}</p>
         <div class="result-grid">
-          <span></span><span class="small mut">${sets ? 'Sätze' : 'Legs'}</span>
+          <span></span><span class="small mut">${sets ? 'Sets' : 'Legs'}</span>
           <label class="check"><input type="radio" name="w" value="a"> <b>${esc(nm[m.entry_a])}</b></label><input name="sa" type="number" min="0" max="15" value="${sets ? m.sets_a : m.legs_total_a}">
           <label class="check"><input type="radio" name="w" value="b"> <b>${esc(nm[m.entry_b])}</b></label><input name="sb" type="number" min="0" max="15" value="${sets ? m.sets_b : m.legs_total_b}">
         </div>
@@ -616,7 +616,7 @@ export async function renderTournament(main, ctx, tid, tab) {
         if (!f.w.value) return 'Bitte den Sieger auswählen.';
         if (f.wo.checked) return '';
         const a = +f.sa.value, b = +f.sb.value, need = sets || legs, win = f.w.value === 'a' ? a : b, lose = f.w.value === 'a' ? b : a;
-        if (win !== need || lose >= need) return `Der Sieger braucht genau ${need} ${sets ? 'Sätze' : 'Legs'}, der Verlierer weniger.`;
+        if (win !== need || lose >= need) return `Der Sieger braucht genau ${need} ${sets ? 'Sets' : 'Legs'}, der Verlierer weniger.`;
         return '';
       },
     });

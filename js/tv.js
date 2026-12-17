@@ -112,7 +112,7 @@ function legHistory(S, m) {
   const chips = side => leg.filter(v => v.side === side).slice(-8).map(v =>
     `<span class="h-chip ${v.bust ? 'bust' : v.checkout ? 'out' : v.score === 180 ? 'max' : v.score >= 100 ? 'ton' : ''} ${v.id === cur.id ? 'new' : ''}">${v.bust ? '✕' : v.score}</span>`).join('') || '<span class="h-chip empty">–</span>';
   const name = side => esc(entryName(S, m['entry_' + side]));
-  return `<div class="h-hist"><div class="h-histhead">Verlauf${cur.set_no > 1 ? ` · Satz ${cur.set_no}` : ''} · Leg ${cur.leg_no}</div>
+  return `<div class="h-hist"><div class="h-histhead">Verlauf${cur.set_no > 1 ? ` · Set ${cur.set_no}` : ''} · Leg ${cur.leg_no}</div>
     <div class="h-histrow"><b>${name('a')}</b><div>${chips('a')}</div></div>
     <div class="h-histrow"><b>${name('b')}</b><div>${chips('b')}</div></div></div>`;
 }
@@ -130,10 +130,10 @@ const isPaused = (S, m) => pausedT(S, m.entry_a) || pausedT(S, m.entry_b);
 const waiting = S => { const r = rmap(S); return S.matches.filter(m => m.status === 'ready' && !isPaused(S, m)).sort((a, b) => (r[a.round_id]?.sched ?? 0) - (r[b.round_id]?.sched ?? 0) || a.position - b.position); };
 const called = S => S.matches.filter(m => m.status === 'queued').sort((a, b) => (bno(S, a.board_id) || 0) - (bno(S, b.board_id) || 0));
 
-/** Format kurz erklärt: „Best of 3 Sätze · 1 Satz = Best of 5 Legs“ bzw. „Best of 3 Legs“ */
+/** Format kurz erklärt: „Best of 3 Sets · 1 Set = Best of 5 Legs“ bzw. „Best of 3 Legs“ */
 function fmtShort(S, m) {
   const r = roundOf(S, m), sets = m.sets_to_win ?? r.sets_to_win ?? 0, legs = m.legs_to_win ?? r.legs_to_win ?? 2, bo = x => 2 * x - 1;
-  return sets > 0 ? `Best of ${bo(sets)} Sätze <i>·</i> 1 Satz = Best of ${bo(legs)} Legs` : `Best of ${bo(legs)} Legs`;
+  return sets > 0 ? `Best of ${bo(sets)} Sets <i>·</i> 1 Set = Best of ${bo(legs)} Legs` : `Best of ${bo(legs)} Legs`;
 }
 
 /** Große Spielkarte mit Reststand */
@@ -151,8 +151,8 @@ function matchCard(S, m, big = false) {
   return `<div class="h-card ${big ? 'big' : ''} ${sets ? 'sets' : ''}">
     <div class="h-cardhead"><b>Scheibe ${bno(S, m.board_id) || '–'}</b><span>${esc(roundOf(S, m).name || '')}</span>
       <span class="h-fmt">${fmtShort(S, m)}</span>
-      ${st.winner ? '' : `<em class="h-setleg">${sets ? `Satz ${st.setNo} · ` : ''}Leg ${sets ? st.legInSet : st.legNo}</em>`}</div>
-    <div class="h-cols"><span></span>${sets ? '<span>Sätze</span>' : ''}<span>Legs</span><span>Rest</span></div>
+      ${st.winner ? '' : `<em class="h-setleg">${sets ? `Set ${st.setNo} · ` : ''}Leg ${sets ? st.legInSet : st.legNo}</em>`}</div>
+    <div class="h-cols"><span></span>${sets ? '<span>Sets</span>' : ''}<span>Legs</span><span>Rest</span></div>
     ${row('a')}${row('b')}</div>`;
 }
 
@@ -213,10 +213,24 @@ function treeNow(S, br) {
     return `<div class="rl-row st-${v.status}">${side(v.a, done, 'a')}<b class="rl-s sa">${sc ? v.a.score : ''}</b>
       <i class="rl-x">${sc ? ':' : '–'}</i><b class="rl-s sb">${sc ? v.b.score : ''}</b><span class="rl-lv">${v.status === 'live' ? '<i class="ldot"></i>LIVE' : ''}</span>${side(v.b, done, 'b')}${stat(v)}</div>`;
   };
+  /** Set-Spiele: Spieler untereinander, Spalten Sets | Legs (im laufenden Set) – wie auf der Spielkarte */
+  const rowSets = v => {
+    const m = S.matches.find(x => x.key === v.key), done = v.status === 'done', live = v.status === 'live';
+    let sa = '', sb = '', la = '', lb = '';
+    if (live) { const {st} = liveState(S, m); [sa, sb, la, lb] = [st.sets.a, st.sets.b, st.legs.a, st.legs.b]; }
+    else if (done) {
+      [sa, sb] = [m.sets_a, m.sets_b];
+      // vor einer Formatänderung ohne Sets gespielt → Legs zeigen
+      if (!(m.sets_a || m.sets_b)) { [sa, sb, la, lb] = ['', '', m.legs_total_a, m.legs_total_b]; }
+    }
+    return `<div class="rl-row st-${v.status}">${side(v.a, done, 'a')}<b class="rl-s sa">${sa}</b><b class="rl-l la">${la}</b>
+      ${side(v.b, done, 'b')}<b class="rl-s sb">${sb}</b><b class="rl-l lb">${lb}</b>
+      <span class="rl-lv">${live ? '<i class="ldot"></i>LIVE' : ''}</span>${stat(v)}</div>`;
+  };
   const sections = rs.map(r => {
     const vs = view.filter(v => S.matches.find(m => m.key === v.key).round_id === r.id && v.status !== 'bye').sort((a, b) => a.position - b.position);
     return `<div class="rl-sec"><h3>${esc(r.name)} <small>${esc(formatLabel({sets: r.sets_to_win, legs: r.legs_to_win}))}</small></h3>
-      <div class="rl-list ${vs.length > 8 ? 'two' : ''}">${vs.map(row).join('')}</div></div>`;
+      <div class="rl-list ${vs.length > 8 ? 'two' : ''} ${r.sets_to_win > 0 ? 'sets' : ''}">${vs.map(r.sets_to_win > 0 ? rowSets : row).join('')}</div></div>`;
   }).join('');
   return `<h2 class="h-title">${isDouble ? BR[br] : 'Turnierbaum'} – aktuelle Runden</h2><div class="rl">${sections}</div>`;
 }

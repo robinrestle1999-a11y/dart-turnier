@@ -288,3 +288,11 @@ body.tv-page{overflow:hidden;cursor:none;background:#0a0e0c}
 .h-fmt{color:#a6b6ae;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .h-fmt i{font-style:normal;color:#5d6d66;margin:0 .3vw}
 .h-cardhead span:not(.h-fmt){white-space:nowrap}
+/* Satzspiele in der Rundenliste: zwei Zeilen, Spalten Sätze | Legs */
+.rl-list.sets .rl-row{grid-template-columns:1fr 4.5vh 4.5vh 15vh;grid-template-areas:"a sa la st" "b sb lb lv";row-gap:.1vh}
+.rl-list.sets .rl-n.b{text-align:left}
+.rl-list.sets .rl-s,.rl-list.sets .rl-l{text-align:center}
+.rl-l{font-family:var(--head);color:#a6b6ae;font-size:1.05em}
+.rl-l.la{grid-area:la}.rl-l.lb{grid-area:lb}
+.rl-list.sets .rl-lv{text-align:right;font-size:.7em}
+.rl-list.sets.two .rl-row{grid-template-columns:1fr 3.6vh 3.6vh 13.5vh}

@@ -297,7 +297,7 @@ function render() {
       <div class="c-name">${st.starter === s ? '<i class="c-dot" title="Anwurf in diesem Leg"></i>' : ''}${esc(sideName(m, s))}</div>
       <div class="c-rest">${rest}</div>
       <div class="c-hint">${hint ? hint.join(' · ') : '&nbsp;'}</div>
-      <div class="c-stats"><span>${m.sets_to_win ? `Sätze <b>${st.sets[s]}</b> · ` : ''}Legs <b>${st.legs[s]}</b></span>
+      <div class="c-stats"><span>${m.sets_to_win ? `Sets <b>${st.sets[s]}</b> · ` : ''}Legs <b>${st.legs[s]}</b></span>
         <span>Ø <b>${avg(L.visits, s)}</b></span><span>Letzte <b>${last ? (last.bust ? 'Bust' : last.score) : '–'}</b></span></div>
     </div>`;
   };
@@ -321,7 +321,7 @@ function render() {
       <div class="c-actions"><button class="btn" id="dback" ${L.visits.length || pd.length ? '' : 'disabled'}>↶ ${pd.length ? 'Dart zurück' : 'Rückgängig'}</button>
         <button class="btn" id="dcommit" ${pd.length ? '' : 'disabled'}>Aufnahme beenden</button></div>`;
   app.innerHTML = head + `
-    <div class="c-info"><span>${esc(m.round)} · ${esc(fmt)}</span>${modeSwitch}<span>${m.sets_to_win ? `Satz ${st.setNo} · ` : ''}Leg ${st.legNo}</span></div>
+    <div class="c-info"><span>${esc(m.round)} · ${esc(fmt)}</span>${modeSwitch}<span>${m.sets_to_win ? `Set ${st.setNo} · ` : ''}Leg ${st.legNo}</span></div>
     <div class="c-board">${side('a')}${side('b')}</div>
     <div class="c-pad">${mode === 'dart' ? dartPad : visitPad}
     </div>
@@ -344,7 +344,7 @@ function dialogHtml(c) {
   }
   if (dialog.type === 'end') {
     const {m, st} = c, w = st.winner;
-    const res = m.sets_to_win ? `${st.sets.a}:${st.sets.b} Sätze` : `${st.legs.a}:${st.legs.b} Legs`;
+    const res = m.sets_to_win ? `${st.sets.a}:${st.sets.b} Sets` : `${st.legs.a}:${st.legs.b} Legs`;
     return `<div class="modal-back"><div class="modal card stack" style="text-align:center">
       <h2>Spiel beendet</h2><p class="c-winner">${esc(sideName(m, w))} gewinnt</p><p class="big-num">${res}</p>
       <p class="small mut">Bitte beide Spieler bestätigen lassen. Danach wird das Ergebnis gemeldet und das nächste Spiel geladen.</p>

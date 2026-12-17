@@ -27,6 +27,6 @@ export function liveCard(S, board, m) {
     </div>`;
   };
   return `<div class="lc live ${sets ? 'with-sets' : ''}"><div class="lc-head"><b>Scheibe ${board.number}</b><span>${esc(r.name || '')} · ${esc(fmt)}</span><em>${st.winner ? 'beendet' : 'läuft'}</em></div>
-    <div class="lc-cols"><span></span>${sets ? '<span>Sätze</span>' : ''}<span>Legs</span><span>Rest</span></div>
+    <div class="lc-cols"><span></span>${sets ? '<span>Sets</span>' : ''}<span>Legs</span><span>Rest</span></div>
     ${row('a')}${row('b')}</div>`;
 }

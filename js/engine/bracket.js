@@ -252,7 +252,7 @@ export function placements(bracket, state) {
 
 /* -------------------------------------------------------------------------
    Formatvorlage: Legs/Sets je Runde. „first to“ = so viele Gewinne braucht man.
-   sets = 0 heißt: ohne Sätze, legs gilt fürs ganze Spiel.
+   sets = 0 heißt: ohne Sets, legs gilt fürs ganze Spiel.
    Kann vor und während des Turniers je Runde geändert werden.
    ------------------------------------------------------------------------- */
 export function defaultFormats(bracket) {
@@ -272,8 +272,8 @@ export function defaultFormats(bracket) {
   return out;
 }
 
-/** Lesbare Beschreibung, z. B. „Best of 5 Legs“ oder „Best of 3 Sätze (je Best of 5 Legs)“ */
+/** Lesbare Beschreibung, z. B. „Best of 5 Legs“ oder „Best of 3 Sets (je Best of 5 Legs)“ */
 export function formatLabel({sets, legs}) {
   const bo = x => 2 * x - 1;
-  return sets > 0 ? `Best of ${bo(sets)} Sätze (je Best of ${bo(legs)} Legs)` : `Best of ${bo(legs)} Legs`;
+  return sets > 0 ? `Best of ${bo(sets)} Sets (je Best of ${bo(legs)} Legs)` : `Best of ${bo(legs)} Legs`;
 }
