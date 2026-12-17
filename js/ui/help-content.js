@@ -167,6 +167,7 @@ export const TOPICS = [
 <p>Für den großen TV in der Halle. Im Reiter <b>Hallen-Bildschirm</b> findest du den Link (öffnen oder kopieren) und steuerst, was der TV zeigt – der TV selbst muss dafür nicht bedient werden.</p>
 <h4>Ansichten</h4>
 <ul>
+  <li><b>Auslosungs-Show</b>: die erste Runde wird Paarung für Paarung „aus dem Lostopf gezogen“ – Namen rattern wie am Spielautomaten durch, bleiben stehen und wandern in die Übersicht. Per Knopf „Nächste Paarung ziehen“ (gut zum Moderieren) oder „Automatisch ablaufen lassen“ (eine Paarung alle 10 s). Gezeigt wird die festgeschriebene Auslosung – also vorher auslosen und festschreiben, danach das Turnier starten.</li>
   <li><b>Automatisch</b> (Standard): links laufende Spiele und abwechselnd die aktuellen Runden des Turnierbaums, rechts „An die Scheibe“ mit den aufgerufenen Spielen. Nach Turnierende das Siegertreppchen.</li>
   <li><b>Warteschlange</b>: groß, wer als Nächstes dran ist.</li>
   <li><b>Bühne</b>: ein Spiel ganz groß mit Statistik-Vergleich – ideal fürs Finale. Vor dem Spiel mit Walk-on-Songs.</li>
@@ -225,7 +226,9 @@ export const TOPICS = [
 <h4>Start</h4>
 <ul class="help-check">
   <li>Check-in aller Anwesenden</li>
-  <li>Auslosen → Festschreiben → Format je Runde prüfen → Turnier starten</li>
+  <li>Auslosen → Festschreiben → Format je Runde prüfen</li>
+  <li>Hallen-Bildschirm auf <b>Auslosungs-Show</b> – Paarungen ziehen</li>
+  <li>Bildschirm auf „Turnierbetrieb“ → Turnier starten</li>
   <li>Ansage: „Bitte auf den TV achten, wer an welche Scheibe muss“</li>
 </ul>
 <h4>Finale</h4>

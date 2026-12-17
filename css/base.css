@@ -209,3 +209,7 @@ body.help-open .help-backdrop{opacity:1;pointer-events:auto}
 body:has(.help-btn:not(.top)){padding-bottom:72px}
 .tbl td.act{text-align:right;white-space:nowrap}
 .badge.test{background:#5a3d10;color:#ffcf6b;border-color:#8a6420}
+.draw-ctl{display:flex;flex-direction:column;gap:12px;margin-top:6px}
+.draw-prog .bar{height:8px;border-radius:4px;background:var(--panel2);overflow:hidden;margin-top:6px}
+.draw-prog .bar i{display:block;height:100%;background:var(--brand);transition:width .4s}
+.btn.big{font-size:17px;padding:12px 20px}

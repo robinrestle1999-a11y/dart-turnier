@@ -6,6 +6,7 @@ import {esc, toast, modal, confirmDialog, fmtDate, appUrl, qrSvg} from '../ui/co
 import {errText} from '../db.js';
 import {STATUS_LABEL, FORMAT_LABEL, OUT_LABEL} from './labels.js';
 import {editPlayer, playerLabel} from './players.js';
+import {drawTarget} from '../tv-draw.js';
 import {generateBracket, drawOrder, initState, defaultFormats, formatLabel} from '../engine/bracket.js';
 import {renderBracket, viewFromDb, viewFromEngine, matchLabel} from '../ui/bracket-view.js';
 
@@ -462,6 +463,7 @@ export async function renderTournament(main, ctx, tid, tab) {
     const choices = S.matches.filter(m => ST[m.status] && m.entry_a && m.entry_b)
       .sort((a, b) => ['live', 'queued', 'ready', 'done'].indexOf(a.status) - ['live', 'queued', 'ready', 'done'].indexOf(b.status) || (rm[b.round_id]?.sort ?? 0) - (rm[a.round_id]?.sort ?? 0));
     const MODES = [
+      ['draw', 'Auslosungs-Show', 'Paarungen der 1. Runde einzeln aus dem Lostopf ziehen – mit Spannung'],
       ['auto', 'Turnierbetrieb', 'Links laufende Spiele und aktuelle Runden im Wechsel, rechts die Aufrufe'],
       ['queue', 'Warteschlange', 'Nur: wer an welche Scheibe muss und wer gleich dran ist'],
       ['stage', 'Bühne / Finale', 'Ein Spiel groß mit Live-Score und direktem Vergleich'],
@@ -487,6 +489,38 @@ export async function renderTournament(main, ctx, tid, tab) {
         ${choices.map(m => `<option value="${m.id}" ${sc.match === m.id ? 'selected' : ''}>${esc(rm[m.round_id]?.name || '')}: ${esc(nm[m.entry_a])} – ${esc(nm[m.entry_b])} (${ST[m.status]})</option>`).join('')}</select></label>`;
       opts.querySelector('#stm').onchange = e => save({mode: 'stage', match: e.target.value || null});
     }
+    if (sc.mode === 'draw') {
+      const n = S.matches.filter(m => m.bracket === 'W' && m.round_no === 1).length, step = drawTarget(sc, n);
+      opts.innerHTML = !n ? `<p class="mut">Zuerst unter „Auslosung & Baum“ auslosen und festschreiben – der Bildschirm zeigt bis dahin „Auslosung – gleich geht's los“.</p>`
+        : `<div class="draw-ctl">
+          <div class="draw-prog"><b id="dProg">${step} von ${n} Paarungen gezogen${sc.auto && step < n ? ' · läuft automatisch' : ''}</b>
+            <div class="bar"><i style="width:${Math.round(step / n * 100)}%"></i></div></div>
+          <div class="row">
+            <button class="btn primary big" id="dNext" ${sc.auto || step >= n ? 'disabled' : ''}>🎯 Nächste Paarung ziehen</button>
+            <button class="btn" id="dAuto">${sc.auto ? '⏸ Automatik stoppen' : '▶ Automatisch ablaufen lassen'}</button>
+          </div>
+          <div class="row"><button class="btn ghost small" id="dAll">Alle sofort aufdecken</button><button class="btn ghost small" id="dReset">Von vorne</button></div>
+          <p class="small mut">Gezeigt wird die festgeschriebene Auslosung. Jede Paarung dauert etwa 6 Sekunden: Namen rattern durch, bleiben stehen und wandern in die Übersicht. Automatisch zieht der Bildschirm alle Paarungen nacheinander. Danach auf „Turnierbetrieb“ umschalten und das Turnier starten.</p>
+        </div>`;
+      if (n) {
+        opts.querySelector('#dNext').onclick = () => save({mode: 'draw', step: step + 1, auto: false});
+        opts.querySelector('#dAuto').onclick = () => {
+          const now = drawTarget(sc, n);
+          save(sc.auto ? {mode: 'draw', step: now, auto: false} : {mode: 'draw', step: now, auto: true, since: Date.now()});
+        };
+        // Fortschritt der Automatik mitzählen
+        if (sc.auto && step < n) {
+          clearInterval(secScreen.timer);
+          secScreen.timer = setInterval(() => {
+            if (!document.body.contains(opts) || (S.t.screen || {}).mode !== 'draw') return clearInterval(secScreen.timer);
+            const k = drawTarget(S.t.screen, n);
+            if (k !== step) secScreen(sec);
+          }, 1000);
+        }
+        opts.querySelector('#dAll').onclick = () => save({mode: 'draw', step: n, auto: false});
+        opts.querySelector('#dReset').onclick = () => save({mode: 'draw', step: 0, auto: false});
+      }
+    }
     if (sc.mode === 'message') {
       const presets = ['Pause – gleich geht es weiter!', 'Finale!', 'Siegerehrung', 'Bitte alle zur Auslosung'];
       opts.innerHTML = `<label>Text<input id="mtx" value="${esc(sc.text || '')}" maxlength="80"></label>
@@ -497,7 +531,7 @@ export async function renderTournament(main, ctx, tid, tab) {
     sec.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => {
       const m = b.dataset.mode;
       if (m === 'message') { S.t = {...S.t, screen: {mode: 'message', text: sc.text || 'Pause – gleich geht es weiter!'}}; return save(S.t.screen); }
-      save(m === 'stage' ? {mode: 'stage', match: sc.match || null} : {mode: m});
+      save(m === 'stage' ? {mode: 'stage', match: sc.match || null} : m === 'draw' ? {mode: 'draw', step: sc.mode === 'draw' ? sc.step || 0 : 0, auto: false} : {mode: m});
     });
     sec.querySelector('#copyTv').onclick = async () => { try { await navigator.clipboard.writeText(url); toast('Link kopiert'); } catch { toast(url); } };
   }

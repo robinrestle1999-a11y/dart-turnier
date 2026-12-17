@@ -16,6 +16,7 @@ import {checkout} from './engine/x01.js';
 import {formatLabel} from './engine/bracket.js';
 import {renderBracket, viewFromDb} from './ui/bracket-view.js';
 import {setupFullscreen} from './ui/fullscreen.js';
+import {createDrawShow} from './tv-draw.js';
 setupFullscreen({hideIdle: 4000});
 
 const app = document.getElementById('app');
@@ -24,6 +25,7 @@ let TID = params.get('t');
 const FORCE = params.get('mode');
 const SEC = Math.max(6, +(params.get('sec') || 15));
 let L, qr = '', tick = 0, lastMode = null;
+const drawShow = createDrawShow();
 
 async function start() {
   if (!isConfigured()) return msg('Nicht eingerichtet.');
@@ -44,7 +46,13 @@ const screen = () => FORCE ? {mode: FORCE} : (L.S.t.screen || {mode: 'auto'});
 
 function paint(rotate) {
   const S = L.S, sc = screen();
-  if (sc.mode !== lastMode) { tick = 0; lastMode = sc.mode; }
+  if (sc.mode !== lastMode) { tick = 0; if (lastMode === 'draw') drawShow.stop(); lastMode = sc.mode; }
+  if (sc.mode === 'draw') {
+    const head = `<header class="h-head"><div class="logo"></div><h1>${esc(S.t.name)}</h1><div class="spacer"></div><b id="clock">${clock()}</b></header>`;
+    if (!S.matches.length) { app.innerHTML = `<div class="h">${head}<main class="h-main"><div class="h-big">Auslosung<small>gleich geht's los …</small></div></main></div>`; return; }
+    drawShow.update(app, S, sc, head, qr ? `<aside class="h-qr">${qr}<span>Live am Handy</span></aside>` : '');
+    return;
+  }
   let body;
   if (S.t.status === 'finished' && sc.mode === 'auto') body = podium(S);
   else body = ({queue, stage, stats, message}[sc.mode] || auto)(S, sc);

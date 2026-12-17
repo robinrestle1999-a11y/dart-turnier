@@ -141,6 +141,9 @@ Danach schaltet die Turnierleitung von dort aus um: Turnierbetrieb, Warteschlang
 
 Optionen in der Adresse (ohne Fernsteuerung): `&mode=queue|stage|stats|auto`, `&sec=20` (Wechselzeit im Turnierbetrieb).
 
+### Auslosungs-Show
+Turnierleitung › Hallen-Bildschirm › **Auslosungs-Show**: zeigt die festgeschriebene erste Runde als Ziehung (Lostopf → Spielautomat → Übersicht, Freilose markiert, Konfetti am Ende). Steuerung: „Nächste Paarung ziehen“ oder Automatik (alle 10 s, zeitbasiert – Bildschirm und Turnierleitung rechnen denselben Stand). Neuladen zeigt bereits gezogene Paarungen sofort.
+
 ### Letzter Wurf
 - **Bühne:** Jede neue Aufnahme des gezeigten Spiels wird ca. 3 s groß eingeblendet (180 und Checkout 5 s, farbig; Überworfen rot). Danach steht sie im Verlauf des laufenden Legs unter der Spielkarte (neueste gelb umrandet).
 - **Turnierbetrieb/Warteschlange:** Jede Spielkarte zeigt „zuletzt …“; eine **180** wird auf jeder Ansicht mit Scheibennummer eingeblendet (nicht bei Ansagen).
