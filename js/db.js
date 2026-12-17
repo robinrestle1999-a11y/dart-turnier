@@ -97,11 +97,12 @@ export async function api() {
     async listPlayers() { return check(await T('players').select('*').order('name')); },
     async savePlayer(p) {
       const row = {name: p.name, nickname: p.nickname || null, walkon_song: p.walkon_song || null,
-        archived: !!p.archived, tournament_id: p.tournament_id || null};
+        archived: !!p.archived, tournament_id: p.tournament_id || null, is_test: !!p.is_test};
       if (p.id) return check(await T('players').update(row).eq('id', p.id).select().single());
       return check(await T('players').insert(row).select().single());
     },
-    async deletePlayer(id) { check(await T('players').delete().eq('id', id)); },
+    /** löscht nur Spieler, die in keinem Turnier stehen → {deleted, blocked:[{name, tournaments}]} */
+    async deletePlayers(ids) { return rpc('admin_delete_players', {p_ids: ids}); },
     /** Geburtsjahr/Notizen – nur Gesamt-Admins */
     async listPlayerDetails() { return check(await T('player_details').select('*')); },
     async savePlayerDetails(id, d) {

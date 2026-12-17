@@ -82,7 +82,17 @@ window.__DART_DB__ = {
     if (p.id) { Object.assign(D.players.find(x => x.id === p.id), p); return D.players.find(x => x.id === p.id); }
     const n = {archived: false, ...p, id: uid()}; D.players.push(n); return n;
   },
-  async deletePlayer(id) { D.players = D.players.filter(p => p.id !== id); },
+  async deletePlayers(ids) {
+    const blocked = [];
+    const used = id => D.entries.filter(e => (e.player_ids || []).includes(id));
+    for (const id of ids) {
+      const p = D.players.find(x => x.id === id); if (!p) continue;
+      const u = used(id);
+      if (u.length) blocked.push({name: p.name, tournaments: [...new Set(u.map(e => (D.tournaments.find(t => t.id === e.tournament_id) || {}).name))].join(', ')});
+      else D.players = D.players.filter(x => x.id !== id);
+    }
+    return {deleted: ids.length - blocked.length, blocked};
+  },
 
   async listTournaments() { return D.tournaments; },
   async getTournament(id) { return {...D.tournaments.find(t => t.id === id)}; },

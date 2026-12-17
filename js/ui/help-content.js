@@ -195,7 +195,10 @@ export const TOPICS = [
   <li><b>Gemeinsame</b>: in allen Turnieren auswählbar.</li>
   <li><b>Nur in einem Turnier</b>: Spieler, die ein Turnierleiter nur für sein Turnier angelegt hat. Mit <b>Übernehmen</b> in die gemeinsame Datenbank holen.</li>
   <li><b>Archiviert</b>: nicht mehr aktive Spieler (bleiben in alten Turnieren erhalten).</li>
+  <li><b>Testspieler</b>: zum Ausprobieren, überall mit <span class="badge test">Test</span> markiert und in der Spielerauswahl am Ende. „Alle Testspieler löschen“ räumt nach dem Testen auf.</li>
 </ul>
+<h4>Spieler löschen</h4>
+<p><b>Löschen</b> geht nur, wenn der Spieler in <b>keinem Turnier</b> eingetragen ist – sonst würden Startplätze und Statistiken kaputtgehen. Das Tool sagt dir, in welchem Turnier er noch steht. Dann entweder dort entfernen (vor der Auslosung), das (Test-)Turnier löschen oder den Spieler stattdessen <b>archivieren</b>.</p>
 <p>Geburtsjahr und Notizen sehen nur Admins.</p>`},
 
   {id: 'admins', group: 'Für Admins', title: 'Admins & Vereins-Code', html: `

@@ -350,4 +350,22 @@ set role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000e', false);
 select test.expect_fail($$select public.admin_reopen_match((select id from public.matches where tournament_id = '70000000-0000-0000-0000-000000000005' and status = 'done' limit 1))$$, 'Keine Berechtigung');
 reset role;
+\echo '--- Spieler löschen & Testspieler'
+\i supabase/seed_testspieler.sql
+\i supabase/seed_testspieler.sql
+select test.ok((select count(*) = 32 from public.players where is_test), '32 Testspieler, Seed mehrfach ausführbar');
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false);
+select test.ok((public.admin_delete_players(array(select id from public.players where name in ('Test Anton','Test Berta'))) ->> 'deleted')::int = 2, 'unbenutzte Spieler gelöscht');
+do $$ declare r jsonb; pid uuid; begin
+  select ep.player_id into pid from public.entry_players ep limit 1;
+  r := public.admin_delete_players(array[pid]);
+  perform test.ok((r->>'deleted')::int = 0 and jsonb_array_length(r->'blocked') = 1 and r->'blocked'->0->>'tournaments' <> '', 'eingetragener Spieler wird nicht gelöscht, Turnier wird genannt');
+  perform test.ok(exists(select 1 from public.entry_players where player_id = pid), 'Startplatz bleibt vollständig');
+end $$;
+delete from public.players where is_test;
+select test.ok((select count(*) = 30 from public.players where is_test), 'direktes Löschen ohne Funktion wirkt nicht');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000e', false);
+select test.expect_fail($$select public.admin_delete_players(array(select id from public.players where is_test))$$, 'Nur Admins');
+reset role;
 \echo '--- fertig'

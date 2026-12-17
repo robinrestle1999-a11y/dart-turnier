@@ -32,7 +32,8 @@ with sync_playwright() as p:
 
     # Spieler vorab (schneller als 14 Dialoge)
     page.evaluate("""async () => { for (const n of ['Anna','Ben','Chris','Dani','Emil','Fritz','Gabi','Hans','Ines','Jonas','Kai','Lena','Max','Nina'])
-        await window.__DART_DB__.savePlayer({name: n, nickname: n === 'Max' ? 'The Hammer' : ''}); }""")
+        await window.__DART_DB__.savePlayer({name: n, nickname: n === 'Max' ? 'The Hammer' : ''});
+      for (const n of ['Test Anton','Test Berta','Test Carlo']) await window.__DART_DB__.savePlayer({name: n, is_test: true}); }""")
     # Spieler-Ansicht
     page.click('a.tab:has-text("Spieler")'); page.wait_for_selector('td:has-text("Nina")')
     page.click('#add'); page.fill('.modal [name=name]', 'Otto'); page.fill('.modal [name=walkon_song]', 'Eye of the Tiger'); page.click('.modal button:has-text("Speichern")')
@@ -127,6 +128,23 @@ with sync_playwright() as p:
     ok('Turnier beendet', page.locator('text=Turnier beendet.').count() == 1)
     page.click('.subtabs a:has-text("Auslosung")'); page.wait_for_selector('.bracket')
     page.screenshot(path=f'{OUT}/6_baum_ende.png', full_page=True)
+
+    # Spieler löschen & Testspieler
+    page.click('a.tab:has-text("Spieler")'); page.wait_for_selector('td:has-text("Nina")')
+    ok('Testspieler nicht in der gemeinsamen Liste', page.query_selector('td:has-text("Test Anton")') is None)
+    page.click('[data-f=test]'); page.wait_for_selector('td:has-text("Test Anton")')
+    ok('Filter Testspieler mit Kennzeichnung', page.locator('.badge.test').count() == 3)
+    page.screenshot(path=f'{OUT}/1b_testspieler.png', full_page=True)
+    page.click('[data-f=shared]'); page.wait_for_selector('td:has-text("Nina")')
+    page.click('tr:has-text("Nina") [data-del]'); page.click('.modal button:has-text("Löschen")')
+    page.wait_for_selector('text=Nina gelöscht'); ok('unbenutzten Spieler gelöscht', page.query_selector('td:has-text("Nina")') is None)
+    page.click('tr:has-text("Otto") [data-del]'); page.click('.modal button:has-text("Löschen")')
+    page.wait_for_selector('.modal:has-text("noch in einem Turnier")')
+    ok('eingetragener Spieler wird nicht gelöscht (mit Turniername)', 'Vereins-Dartturnier' in page.inner_text('.modal'))
+    page.screenshot(path=f'{OUT}/1c_nicht_geloescht.png')
+    page.click('.modal button:has-text("OK")')
+    page.click('[data-f=test]'); page.click('#delTests'); page.click('.modal button:has-text("Alle löschen")')
+    page.wait_for_selector('text=Keine Testspieler'); ok('alle Testspieler gelöscht', True)
 
     # Vereins-Code setzen, dann als Organisator ohne Konto ein eigenes Turnier anlegen
     page.set_viewport_size({'width': 1280, 'height': 900})

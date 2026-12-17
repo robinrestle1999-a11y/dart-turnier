@@ -162,8 +162,9 @@ export async function renderTournament(main, ctx, tid, tab) {
           const list = f.querySelector('[data-list]');
           const paint = () => {
             const q = f.q.value.trim().toLowerCase();
-            const shown = all.filter(p => !q || (p.name + ' ' + (p.nickname || '')).toLowerCase().includes(q));
-            list.innerHTML = shown.length ? shown.map(p => `<label class="check"><input type="checkbox" value="${p.id}" ${sel.has(p.id) ? 'checked' : ''}> ${esc(playerLabel(p))}${p.tournament_id ? ' <span class="badge">nur dieses Turnier</span>' : ''}</label>`).join('')
+            const shown = all.filter(p => !q || (p.name + ' ' + (p.nickname || '')).toLowerCase().includes(q))
+              .sort((a, b) => (a.is_test === b.is_test ? 0 : a.is_test ? 1 : -1));   // Testspieler ans Ende
+            list.innerHTML = shown.length ? shown.map(p => `<label class="check"><input type="checkbox" value="${p.id}" ${sel.has(p.id) ? 'checked' : ''}> ${esc(playerLabel(p))}${p.tournament_id ? ' <span class="badge">nur dieses Turnier</span>' : ''}${p.is_test ? ' <span class="badge test">Test</span>' : ''}</label>`).join('')
               : `<p class="mut small">${all.length ? 'Kein Treffer.' : 'Alle Spieler sind schon eingetragen – lege einen neuen an.'}</p>`;
             list.querySelectorAll('input').forEach(i => i.onchange = () => { i.checked ? sel.add(i.value) : sel.delete(i.value); });
           };

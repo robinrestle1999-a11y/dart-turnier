@@ -208,3 +208,4 @@ body.help-open .help-backdrop{opacity:1;pointer-events:auto}
 @media print{.help-btn,.help-panel,.help-tip,.help-backdrop,.fs-btn{display:none!important}}
 body:has(.help-btn:not(.top)){padding-bottom:72px}
 .tbl td.act{text-align:right;white-space:nowrap}
+.badge.test{background:#5a3d10;color:#ffcf6b;border-color:#8a6420}
