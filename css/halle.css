@@ -275,3 +275,12 @@ body.tv-page{overflow:hidden;cursor:none;background:#0a0e0c}
 .rl-st{overflow:visible}
 .rl-row{grid-template-columns:1fr 4vh 2vh 4vh 1fr 22vh}
 .rl-list.two .rl-row{grid-template-columns:1fr 3.4vh 11vh}
+/* LIVE klein direkt nach dem Ergebnis, rechts nur die Scheibe */
+.rl-row{grid-template-columns:1fr 4vh 2vh 4vh 8vh 1fr 15vh;grid-template-areas:"a sa x sb lv b st"}
+.rl-lv{grid-area:lv;color:#FF4D4F;font-weight:800;font-size:.62em;white-space:nowrap;letter-spacing:.03em}
+.rl-st.on{color:#f4f7f5;font-weight:700}
+.rl-list.two .rl-row{grid-template-columns:1fr 3.4vh 10vh;grid-template-areas:"a sa st" "b sb lv"}
+.rl-list.two .rl-lv{text-align:right;font-size:.75em}
+.rl-list.two .rl-st em{display:inline}
+.rl-list.two .rl-row{grid-template-columns:1fr 3.4vh 13.5vh}
+.rl-list.two .rl-st{font-size:.85em}

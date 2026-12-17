@@ -197,13 +197,13 @@ function treeNow(S, br) {
     const txt = sl.name ? esc(sl.name) : sl.bye ? 'Freilos' : esc(sl.hint || 'offen');
     return `<span class="rl-n ${k} ${sl.name ? '' : 'ph'} ${done ? (sl.win ? 'win' : 'lose') : ''}">${txt}</span>`;
   };
-  const stat = v => v.status === 'live' ? `<span class="rl-st live" title="läuft"><i class="ldot"></i>LIVE <em>· Scheibe</em> ${v.board || '–'}</span>`
+  const stat = v => v.status === 'live' ? `<span class="rl-st on"><em>Scheibe</em> ${v.board || '–'}</span>`
     : v.status === 'queued' ? `<span class="rl-st call" title="aufgerufen">→ <em>Scheibe</em> ${v.board || '–'}</span>`
     : v.status === 'ready' ? '<span class="rl-st">wartet</span>' : v.status === 'done' ? '<span class="rl-st done">✓</span>' : '<span class="rl-st"></span>';
   const row = v => {
     const done = v.status === 'done', sc = v.a.score != null && (done || v.status === 'live');
     return `<div class="rl-row st-${v.status}">${side(v.a, done, 'a')}<b class="rl-s sa">${sc ? v.a.score : ''}</b>
-      <i class="rl-x">${sc ? ':' : '–'}</i><b class="rl-s sb">${sc ? v.b.score : ''}</b>${side(v.b, done, 'b')}${stat(v)}</div>`;
+      <i class="rl-x">${sc ? ':' : '–'}</i><b class="rl-s sb">${sc ? v.b.score : ''}</b><span class="rl-lv">${v.status === 'live' ? '<i class="ldot"></i>LIVE' : ''}</span>${side(v.b, done, 'b')}${stat(v)}</div>`;
   };
   const sections = rs.map(r => {
     const vs = view.filter(v => S.matches.find(m => m.key === v.key).round_id === r.id && v.status !== 'bye').sort((a, b) => a.position - b.position);
