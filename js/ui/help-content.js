@@ -100,7 +100,7 @@ export const TOPICS = [
 </ul>
 <h4>Neuer Code</h4>
 <p>Ist ein QR-Code „in falsche Hände“ geraten: <b>Neuer Code</b> – der alte Link funktioniert dann nicht mehr, du musst das neue Blatt drucken.</p>
-<p><b>Deaktivieren</b>: Scheibe bekommt keine Spiele mehr zugeteilt (z. B. kaputt).</p>
+<p><b>Deaktivieren</b>: Scheibe bekommt keine Spiele mehr zugeteilt (z. B. kaputt). Ein dort schon aufgerufenes, aber noch nicht begonnenes Spiel geht automatisch zurück in die Warteschlange; ein laufendes Spiel wird noch zu Ende gespielt. <b>Aktivieren</b>: Die Scheibe bekommt sofort das nächste wartende Spiel.</p>
 <h4>Links für Bildschirm und Zuschauer</h4>
 <p>Unten findest du den Link für die Live-Ansicht. Den Link für den Hallen-Bildschirm gibt es im Reiter „Hallen-Bildschirm“.</p>`},
 

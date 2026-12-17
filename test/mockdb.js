@@ -117,7 +117,13 @@ window.__DART_DB__ = {
 
   async listBoards(tid) { return D.boards.filter(b => b.tournament_id === tid).sort((a, b) => a.number - b.number).map(b => ({...b})); },
   async addBoard(tid, number) { const b = {id: uid(), tournament_id: tid, number, name: null, active: true, token: uid().replace(/-/g, '')}; D.boards.push(b); return b; },
-  async updateBoard(id, patch) { Object.assign(D.boards.find(b => b.id === id), patch); },
+  async updateBoard(id, patch) {
+    const b = D.boards.find(x => x.id === id), was = b.active; Object.assign(b, patch);
+    if ('active' in patch && patch.active !== was) {
+      if (!patch.active) for (const r of rowsFor(b.tournament_id)) if (r.status === 'queued' && r.board_id === id) D.T[b.tournament_id].extra[r.key].board_id = null;
+      if ((D.tournaments.find(t => t.id === b.tournament_id) || {}).status === 'running') assign(b.tournament_id);
+    }
+  },
   async deleteBoard(id) { D.boards = D.boards.filter(b => b.id !== id); },
   async rotateToken(id) { const b = D.boards.find(x => x.id === id); b.token = uid().replace(/-/g, ''); return b.token; },
 

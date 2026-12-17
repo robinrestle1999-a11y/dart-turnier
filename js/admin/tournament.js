@@ -282,7 +282,12 @@ export async function renderTournament(main, ctx, tid, tab) {
     });
     sec.querySelectorAll('[data-act]').forEach(b => b.onclick = async () => {
       const bo = S.boards.find(x => x.id === b.dataset.act);
-      try { await db.updateBoard(bo.id, {active: !bo.active}); reload(); } catch (e) { toast(errText(e)); }
+      const m = bo.active && S.matches.find(x => x.board_id === bo.id && ['queued', 'live'].includes(x.status));
+      if (m && m.status === 'live' && !await confirmDialog('Scheibe deaktivieren', `Auf Scheibe ${bo.number} läuft gerade ein Spiel. Es wird dort noch zu Ende gespielt, danach bekommt die Scheibe keine Spiele mehr.`, 'Deaktivieren')) return;
+      try {
+        await db.updateBoard(bo.id, {active: !bo.active}); reload();
+        toast(!bo.active ? `Scheibe ${bo.number} aktiv` : m && m.status === 'queued' ? `Scheibe ${bo.number} deaktiviert – das aufgerufene Spiel ist zurück in der Warteschlange` : `Scheibe ${bo.number} deaktiviert`);
+      } catch (e) { toast(errText(e)); }
     });
     sec.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
       try { await db.deleteBoard(b.dataset.del); reload(); } catch (e) { toast(errText(e)); }
@@ -479,8 +484,9 @@ export async function renderTournament(main, ctx, tid, tab) {
       if (!r) return;
       const f = r.form; let until = FOREVER;
       if (f.how.value === 'time') {
+        if (!f.t.value) return toast('Bitte eine Uhrzeit angeben.');
         const [h, mi] = f.t.value.split(':').map(Number); const t = new Date(); t.setHours(h, mi, 0, 0);
-        if (t.getTime() <= Date.now()) return toast('Die Uhrzeit liegt in der Vergangenheit.');
+        if (t.getTime() <= Date.now()) t.setDate(t.getDate() + 1);   // z. B. 0:30 kurz vor Mitternacht → morgen
         until = t.toISOString();
       }
       try { await db.pauseEntry(f.e.value, until); await refresh(); toast('Pausiert'); } catch (e) { toast(errText(e)); }

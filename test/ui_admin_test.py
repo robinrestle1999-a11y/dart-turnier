@@ -96,6 +96,16 @@ with sync_playwright() as p:
     page.screenshot(path=f'{OUT}/5d_pause.png', full_page=True)
     page.click('[data-back]'); page.wait_for_selector('text=Zurückgemeldet')
     ok('Pause: zurückgemeldet', page.locator('.badge.pause').count() == 0)
+    # Scheibe deaktivieren → aufgerufenes Spiel zurück in die Warteschlange
+    page.click('.subtabs >> text=Scheiben'); page.wait_for_selector('[data-act]')
+    page.click('[data-act] >> nth=0'); page.wait_for_selector('text=zurück in der Warteschlange')
+    page.click('.subtabs >> text=Spielbetrieb'); page.wait_for_selector('#assign')
+    ok('Scheibe deaktiviert: Spiel zurück in der Warteschlange', page.locator('.board-card').count() == 3 and page.locator('#pauseAdd').count() == 1
+       and 'Warteschlange (1)' in page.inner_text('body'))
+    page.click('.subtabs >> text=Scheiben'); page.wait_for_selector('[data-act]')
+    page.click('[data-act] >> nth=0'); page.wait_for_selector('text=Scheibe 1 aktiv')
+    page.click('.subtabs >> text=Spielbetrieb'); page.wait_for_selector('#assign')
+    ok('Scheibe wieder aktiv: bekommt sofort das Spiel', page.locator('.board-card.st-queued').count() == 4)
     page.screenshot(path=f'{OUT}/5_spielbetrieb.png', full_page=True)
 
     # Hallen-Bildschirm steuern

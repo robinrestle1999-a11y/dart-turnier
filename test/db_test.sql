@@ -77,6 +77,16 @@ select test.ok((select count(*) >= 5 from public.matches where status = 'bye'), 
 select test.ok((select bool_and(m.bracket = 'W' and m.round_no = 1) from public.matches m where status = 'ready'), 'nur WB-Runde 1 ist spielbereit');
 select test.ok((select legs_to_win = 2 from public.rounds where key = 'W1' and tournament_id = '70000000-0000-0000-0000-000000000001'), 'Formatvorlage übernommen');
 select public.admin_start_tournament('70000000-0000-0000-0000-000000000001');
+\echo '--- Scheibe deaktivieren'
+do $$ declare t uuid := '70000000-0000-0000-0000-000000000001'; m public.matches; b uuid; nb uuid; begin
+  select * into m from public.matches where tournament_id = t and status = 'queued' order by queued_at limit 1;
+  b := m.board_id;
+  update public.boards set active = false where id = b;
+  perform test.ok((select status = 'ready' or (status = 'queued' and board_id <> b) from public.matches where id = m.id), 'Scheibe deaktiviert: aufgerufenes Spiel zurück in die Warteschlange');
+  perform test.ok(not exists (select 1 from public.matches where board_id = b and status in ('queued', 'live')), 'deaktivierte Scheibe ist leer');
+  update public.boards set active = true where id = b;
+  perform test.ok(exists (select 1 from public.matches where board_id = b and status = 'queued'), 'Scheibe aktiviert: bekommt sofort ein Spiel');
+end $$;
 \echo '--- Pause (Arzttermin)'
 do $$ declare t uuid; m public.matches; nq int; other uuid; begin
   -- laufendes Turnier mit aufgerufenen Spielen suchen
@@ -90,11 +100,15 @@ do $$ declare t uuid; m public.matches; nq int; other uuid; begin
   perform public.admin_assign_boards(t);
   perform test.ok((select status = 'ready' from public.matches where id = m.id), 'Pause: Spiel wird nicht wieder aufgerufen');
   -- Scheibe frei machen und zurückmelden → Spiel kommt dran
-  select id into other from public.matches where tournament_id = t and status = 'queued' and board_id = m.board_id;
-  if other is not null then perform public.admin_set_board(other, null); end if;
   update public.boards set active = false where tournament_id = t and id <> m.board_id;
+  -- nur noch Spiele dieses Startplatzes sollen bereitstehen, damit eindeutig ist, was aufgerufen wird
+  update public.matches set status = 'pending' where tournament_id = t and status = 'ready' and id <> m.id;
+  select id into other from public.matches where tournament_id = t and status = 'queued' and board_id = m.board_id;
+  if other is not null then perform public.admin_set_board(other, null); update public.matches set status = 'pending' where id = other; end if;
   perform public.admin_pause_entry(m.entry_a, null);
   perform test.ok((select status = 'queued' from public.matches where id = m.id), 'Zurückgemeldet: Spiel wird wieder aufgerufen (vorne in der Reihe)');
+  update public.matches set status = 'ready' where tournament_id = t and status = 'pending' and entry_a is not null and entry_b is not null
+     and not exists (select 1 from public.matches x where x.winner_to_key = matches.key and x.tournament_id = t and x.status <> 'done' and x.status <> 'bye');
   update public.boards set active = true where tournament_id = t;
 end $$;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000e', false);
