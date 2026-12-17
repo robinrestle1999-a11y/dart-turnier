@@ -131,16 +131,16 @@ export async function renderTournament(main, ctx, tid, tab) {
         <span><b>${active.length}</b> angemeldet · <b>${checked}</b> eingecheckt</span><div class="spacer"></div>
         ${locked ? '' : `<button class="btn" id="addS">+ Einzelspieler</button><button class="btn" id="addT">+ Team</button>`}
       </div>
-      ${S.entries.length ? `<table class="tbl"><thead><tr><th>Startplatz</th><th class="hide-sm">Mitglieder</th>${manual ? '<th>Setzplatz</th>' : ''}<th>Check-in</th><th></th></tr></thead><tbody>
+      ${S.entries.length ? `<table class="tbl"><thead><tr><th>Startplatz</th><th class="hide-sm">Mitglieder</th>${manual ? '<th>Setzplatz</th>' : ''}<th>Check-in</th>${locked ? '' : '<th></th>'}</tr></thead><tbody>
         ${S.entries.map(e => `<tr class="${e.withdrawn ? 'archived' : ''}">
           <td><b>${esc(e.name)}</b> ${e.kind === 'team' ? '<span class="badge">Team</span>' : ''} ${e.withdrawn ? '<span class="badge bad">zurückgezogen</span>' : ''}</td>
           <td class="hide-sm small mut">${e.player_ids.map(id => esc(pmap[id] ? playerLabel(pmap[id]) : '?')).join(', ')}</td>
           ${manual ? `<td><input class="seed-in" type="number" min="1" value="${e.seed || ''}" data-seed="${e.id}" ${locked ? 'disabled' : ''} placeholder="–"></td>` : ''}
           <td><label class="switch"><input type="checkbox" data-ci="${e.id}" ${e.checked_in ? 'checked' : ''} ${locked || e.withdrawn ? 'disabled' : ''}><span></span></label></td>
-          <td class="row" style="justify-content:flex-end">
+          ${locked ? '' : `<td class="act"><div class="row" style="justify-content:flex-end">
             ${e.kind === 'team' && !locked ? `<button class="btn ghost small" data-team="${e.id}">Bearbeiten</button>` : ''}
-            ${locked ? '' : `<button class="btn ghost small danger" data-del="${e.id}">Entfernen</button>`}
-          </td></tr>`).join('')}
+            <button class="btn ghost small danger" data-del="${e.id}">Entfernen</button>
+          </div></td>`}</tr>`).join('')}
       </tbody></table>` : `<p class="mut">Noch keine Startplätze. Füge Einzelspieler oder Teams hinzu.</p>`}
       ${S.entries.length && !locked ? `<div class="row"><button class="btn small" id="ciAll">Alle einchecken</button><button class="btn small ghost" id="ciNone">Check-in zurücksetzen</button></div>` : ''}
       <p class="small mut">${locked ? 'Der Turnierbaum ist erzeugt – Startplätze sind gesperrt.' :
@@ -431,9 +431,9 @@ export async function renderTournament(main, ctx, tid, tab) {
         </div></div>`; }).join('')}</div>
       <div class="card stack" style="margin-top:16px"><h2>Warteschlange (${waiting.length})</h2>
         ${waiting.length ? `<table class="tbl"><tbody>${waiting.map(m => `<tr><td>${vs(m)}<div class="small mut">${esc(rmap[m.round_id]?.name || '')} · ${matchLabel(m.key)}</div></td>
-          <td class="row" style="justify-content:flex-end">
+          <td class="act"><div class="row" style="justify-content:flex-end">
             ${freeBoards.length ? `<select data-to="${m.id}"><option value="">Scheibe …</option>${freeBoards.map(b => `<option value="${b.id}">Scheibe ${b.number}</option>`).join('')}</select>` : ''}
-            <button class="btn ghost small" data-res="${m.id}">Ergebnis</button></td></tr>`).join('')}</tbody></table>`
+            <button class="btn ghost small" data-res="${m.id}">Ergebnis</button></div></td></tr>`).join('')}</tbody></table>`
         : '<p class="mut small">Keine wartenden Spiele.</p>'}</div>
       <div class="card stack" style="margin-top:16px"><div class="row"><h2 style="margin:0">${S.showAllDone ? 'Alle Ergebnisse' : 'Zuletzt beendet'}</h2><div class="spacer"></div>
           ${allDone.length > 12 ? `<button class="btn ghost small" id="allDone">${S.showAllDone ? 'Nur die letzten 12' : `Alle ${allDone.length} anzeigen`}</button>` : ''}</div>

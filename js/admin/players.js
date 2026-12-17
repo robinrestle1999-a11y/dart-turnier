@@ -68,9 +68,9 @@ export async function renderPlayers(main, {db}) {
         ${list.length ? `<table class="tbl"><thead><tr><th>Name</th><th>Spielername</th><th class="hide-sm">${filter === 'private' ? 'Turnier' : 'Jahrgang'}</th><th class="hide-sm">Walk-on-Song</th><th></th></tr></thead><tbody>
           ${list.map(p => `<tr><td><b>${esc(p.name)}</b></td><td>${esc(p.nickname || '')}</td>
             <td class="hide-sm">${filter === 'private' ? esc(tname(p.tournament_id)) : (det(p.id)?.birth_year || '')}</td><td class="hide-sm">${esc(p.walkon_song || '')}</td>
-            <td class="row" style="justify-content:flex-end"><button class="btn ghost small" data-edit="${p.id}">Bearbeiten</button>
+            <td class="act"><div class="row" style="justify-content:flex-end"><button class="btn ghost small" data-edit="${p.id}">Bearbeiten</button>
             ${p.tournament_id ? `<button class="btn small" data-share="${p.id}">Übernehmen</button>`
-              : `<button class="btn ghost small" data-arch="${p.id}">${p.archived ? 'Zurückholen' : 'Archivieren'}</button>`}</td></tr>`).join('')}
+              : `<button class="btn ghost small" data-arch="${p.id}">${p.archived ? 'Zurückholen' : 'Archivieren'}</button>`}</div></td></tr>`).join('')}
           </tbody></table>` : `<p class="mut">${q ? 'Kein Treffer.' : filter === 'private' ? 'Keine Spieler, die nur in einem Turnier angelegt wurden.' : 'Keine Spieler.'}</p>`}
         <p class="small mut">${filter === 'private'
           ? 'Diese Spieler hat eine Turnierleitung für ihr Turnier angelegt. „Übernehmen“ macht sie für alle Turniere auswählbar. Prüfe vorher, ob es den Spieler schon gibt.'

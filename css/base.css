@@ -207,3 +207,4 @@ body.help-open .help-backdrop{opacity:1;pointer-events:auto}
 @keyframes hfadein{from{opacity:0;transform:translateY(6px)}}
 @media print{.help-btn,.help-panel,.help-tip,.help-backdrop,.fs-btn{display:none!important}}
 body:has(.help-btn:not(.top)){padding-bottom:72px}
+.tbl td.act{text-align:right;white-space:nowrap}

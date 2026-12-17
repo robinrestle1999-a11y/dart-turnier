@@ -189,10 +189,10 @@ async function renderAdmins(main) {
       ${list.map(a => `<tr>
         <td><b>${esc(a.username)}</b></td><td>${esc(a.display_name || '')}</td>
         <td>${a.active ? '<span class="badge ok">aktiv</span>' : '<span class="badge bad">gesperrt</span>'}</td>
-        <td class="row" style="justify-content:flex-end">
+        <td class="act"><div class="row" style="justify-content:flex-end">
           <button class="btn ghost small" data-pw="${a.user_id}" data-name="${esc(a.username)}">Passwort setzen</button>
           ${a.user_id === me.admin.user_id ? '' : `<button class="btn ghost small ${a.active ? 'danger' : ''}" data-act="${a.user_id}" data-on="${a.active ? 0 : 1}">${a.active ? 'Sperren' : 'Entsperren'}</button>`}
-        </td></tr>`).join('')}
+        </div></td></tr>`).join('')}
       </tbody></table>
     </div>
     <form class="card stack" id="nf" style="margin-top:16px">
