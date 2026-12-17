@@ -258,3 +258,12 @@ body.tv-page{overflow:hidden;cursor:none;background:#0a0e0c}
 .h-calls.many .h-call .h-bno{font-size:3.4vh;min-width:5vh}
 .h-calls.many .h-call{font-size:2.3vh;line-height:1.15;padding:.45vh .8vw;margin-bottom:.7vh;border-width:1px}
 .h-calls.many .h-call .h-bno{font-size:3vh;min-width:4.6vh;padding:.1vh .5vw}
+/* Ranglisten als Wechselfolie im Turnierbetrieb */
+.h-ranks.compact{gap:1.6vh 1.4vw;grid-auto-rows:min-content;align-content:start;min-height:0}
+.h-ranks.compact section{padding:1.2vh 1.2vw}
+.h-ranks.compact h3{font-size:2.5vh;margin:0 0 .6vh}
+.h-ranks.compact li{font-size:2.9vh;padding:.35vh 0}
+.h-ranks.compact li:before{width:3.4vh}
+.h-ranks.compact{gap:1.2vh 1.2vw}
+.h-ranks.compact section{padding:1vh 1.1vw}
+.h-ranks.compact li{font-size:2.65vh;padding:.2vh 0}

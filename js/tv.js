@@ -163,13 +163,16 @@ function auto(S) {
   const active = new Set(S.matches.filter(m => ['ready', 'queued', 'live'].includes(m.status)).map(m => m.round_id));
   const brs = ['W', 'L', 'GF', 'P3'].filter(b => S.rounds.some(r => r.bracket === b && active.has(r.id)));
   const slides = [...Array.from({length: pages}, (_, i) => ({k: 'live', i})), ...(brs.length ? brs : ['W']).map(b => ({k: 'tree', b}))];
+  const ranks = ranksCompact(S);
+  if (ranks) slides.push({k: 'ranks'});
   const cur = slides[tick % slides.length];
   let left;
   if (cur.k === 'live') {
     const part = live.slice(cur.i * 4, cur.i * 4 + 4);
     left = `<h2 class="h-title">Laufende Spiele${pages > 1 ? ` <small>${cur.i + 1}/${pages}</small>` : ''}</h2>
       <div class="h-grid n${part.length} ${part.length > 2 ? 'compact' : ''}">${part.map(m => matchCard(S, m)).join('')}</div>`;
-  } else left = treeNow(S, cur.b);
+  } else if (cur.k === 'ranks') left = ranks;
+  else left = treeNow(S, cur.b);
   return `<div class="h-split"><section class="h-left">${left}</section>
     <section class="h-right"><h2 class="h-title">An die Scheibe</h2>${callList(S, 6)}</section></div>`;
 }
@@ -261,6 +264,16 @@ function stats(S) {
   const cards = [['average', R.average], ['highestFinish', R.highestFinish], ['n180', R.n180], ['highest', R.highest]].filter(([, c]) => c.items.length);
   if (!cards.length) return `<div class="h-big">Ranglisten<small>erscheinen, sobald gespielt wird</small></div>`;
   return `<div class="h-ranks">${cards.map(([k, c]) => `<section><h3>${esc(c.title)}</h3><ol>${c.items.slice(0, 5).map((x, i) =>
+    `<li class="${i === 0 ? 'first' : ''}"><span>${esc(x.name)}</span><b>${c.fmt(x[k])}</b></li>`).join('')}</ol></section>`).join('')}</div>`;
+}
+
+/** Ranglisten kompakt für die Wechselfolie im Turnierbetrieb (6 Listen, je Top 4) */
+function ranksCompact(S) {
+  const R = rankings(S);
+  const cards = [['average', R.average], ['highestFinish', R.highestFinish], ['n180', R.n180],
+    ['highest', R.highest], ['bestMatchAverage', R.bestMatchAverage], ['bestLeg', R.bestLeg]].filter(([, c]) => c.items.length);
+  if (!cards.length) return '';
+  return `<h2 class="h-title">Ranglisten</h2><div class="h-ranks compact n${cards.length}">${cards.map(([k, c]) => `<section><h3>${esc(c.title)}</h3><ol>${c.items.slice(0, 4).map((x, i) =>
     `<li class="${i === 0 ? 'first' : ''}"><span>${esc(x.name)}</span><b>${c.fmt(x[k])}</b></li>`).join('')}</ol></section>`).join('')}</div>`;
 }
 
