@@ -120,7 +120,14 @@ function legHistory(S, m) {
 /* ---------- Bausteine ---------- */
 const rmap = S => Object.fromEntries(S.rounds.map(r => [r.id, r]));
 const bno = (S, id) => (S.boards.find(b => b.id === id) || {}).number;
-const waiting = S => { const r = rmap(S); return S.matches.filter(m => m.status === 'ready').sort((a, b) => (r[a.round_id]?.sched ?? 0) - (r[b.round_id]?.sched ?? 0) || a.position - b.position); };
+const pausedT = (S, id) => { const e = S.entries.find(x => x.id === id); const t = e && e.paused_until ? Date.parse(e.paused_until) : 0; return t > Date.now() ? t : 0; };
+const pauseLine = S => {
+  const ps = S.entries.filter(e => pausedT(S, e.id)).filter(e => S.matches.some(m => m.status === 'ready' && (m.entry_a === e.id || m.entry_b === e.id)));
+  const t = x => x > Date.parse('9000-01-01') ? '' : ` bis ${new Date(x).toLocaleTimeString('de-DE', {hour: '2-digit', minute: '2-digit'})}`;
+  return ps.length ? `<div class="h-pause">Pause: ${ps.map(e => `${esc(e.name)}${t(pausedT(S, e.id))}`).join(', ')}</div>` : '';
+};
+const isPaused = (S, m) => pausedT(S, m.entry_a) || pausedT(S, m.entry_b);
+const waiting = S => { const r = rmap(S); return S.matches.filter(m => m.status === 'ready' && !isPaused(S, m)).sort((a, b) => (r[a.round_id]?.sched ?? 0) - (r[b.round_id]?.sched ?? 0) || a.position - b.position); };
 const called = S => S.matches.filter(m => m.status === 'queued').sort((a, b) => (bno(S, a.board_id) || 0) - (bno(S, b.board_id) || 0));
 
 /** Große Spielkarte mit Reststand */
@@ -143,9 +150,9 @@ function matchCard(S, m, big = false) {
 
 function callList(S, max) {
   const c = called(S), w = waiting(S).slice(0, Math.max(0, max - c.length));
-  return `${c.map(m => `<div class="h-call"><b class="h-bno">${bno(S, m.board_id)}</b><span>${esc(entryName(S, m.entry_a))}</span><em>–</em><span>${esc(entryName(S, m.entry_b))}</span></div>`).join('')}
+  return `<div class="h-calls ${c.length > 4 ? 'many' : ''}">${c.map(m => `<div class="h-call"><b class="h-bno">${bno(S, m.board_id)}</b><span>${esc(entryName(S, m.entry_a))}</span><em>–</em><span>${esc(entryName(S, m.entry_b))}</span></div>`).join('')}
     ${w.length ? `<div class="h-sub">Gleich dran</div>${w.map(m => `<div class="h-next"><span>${esc(entryName(S, m.entry_a))}</span><em>–</em><span>${esc(entryName(S, m.entry_b))}</span></div>`).join('')}` : ''}
-    ${!c.length && !w.length ? '<div class="h-empty">Keine wartenden Spiele</div>' : ''}`;
+    ${!c.length && !w.length ? '<div class="h-empty">Keine wartenden Spiele</div>' : ''}${pauseLine(S)}</div>`;
 }
 
 /* ---------- Turnierbetrieb (geteilt) ---------- */
@@ -161,25 +168,46 @@ function auto(S) {
   if (cur.k === 'live') {
     const part = live.slice(cur.i * 4, cur.i * 4 + 4);
     left = `<h2 class="h-title">Laufende Spiele${pages > 1 ? ` <small>${cur.i + 1}/${pages}</small>` : ''}</h2>
-      <div class="h-grid n${part.length}">${part.map(m => matchCard(S, m)).join('')}</div>`;
+      <div class="h-grid n${part.length} ${part.length > 2 ? 'compact' : ''}">${part.map(m => matchCard(S, m)).join('')}</div>`;
   } else left = treeNow(S, cur.b);
   return `<div class="h-split"><section class="h-left">${left}</section>
-    <section class="h-right"><h2 class="h-title">An die Scheibe</h2>${callList(S, 7)}</section></div>`;
+    <section class="h-right"><h2 class="h-title">An die Scheibe</h2>${callList(S, 6)}</section></div>`;
 }
 
-/** Turnierbaum eines Bereichs (Winner-/Loser-Bracket, Finale): nur aktive Runden + die jeweils nächste */
+/** Aktuelle Runden eines Bereichs als gut lesbare Paarungsliste (statt kleinem Baum) */
 const BR = {W: 'Winner-Bracket', L: 'Loser-Bracket', GF: 'Finale', P3: 'Spiel um Platz 3'};
+const ACTIVE = ['ready', 'queued', 'live'];
 function treeNow(S, br) {
-  const inBr = S.rounds.filter(r => r.bracket === br);
-  const active = new Set(S.matches.filter(m => ['ready', 'queued', 'live'].includes(m.status)).map(m => m.round_id));
-  let first = inBr.findIndex(r => active.has(r.id));
-  if (first < 0) first = Math.max(0, inBr.length - 2);
-  const rs = inBr.slice(first, first + 3);
+  const inBr = S.rounds.filter(r => r.bracket === br).sort((a, b) => a.sort - b.sort);
+  const isActive = r => S.matches.some(m => m.round_id === r.id && ACTIVE.includes(m.status));
+  let first = inBr.findIndex(isActive);
+  if (first < 0) first = Math.max(0, inBr.length - 1);
+  const cnt = r => S.matches.filter(m => m.round_id === r.id && m.status !== 'bye').length;
+  // erste aktive Runde, dazu die nächste, solange insgesamt höchstens 16 Paarungen
+  const rs = [inBr[first]]; if (inBr[first + 1] && cnt(inBr[first]) + cnt(inBr[first + 1]) <= 16) rs.push(inBr[first + 1]);
   const ids = new Set(rs.map(r => r.id));
   const names = Object.fromEntries(S.entries.map(e => [e.id, e.name]));
   const boards = Object.fromEntries(S.boards.map(b => [b.id, b.number]));
+  const view = viewFromDb(S.rounds, S.matches, names, boards).filter(v => S.matches.some(m => m.key === v.key && ids.has(m.round_id)));
   const isDouble = S.rounds.some(r => r.bracket === 'L');
-  return `<h2 class="h-title">${isDouble ? BR[br] : 'Turnierbaum'} – aktuelle Runden</h2><div class="h-tree" id="htree">${renderBracket(rs, viewFromDb(S.rounds, S.matches.filter(m => ids.has(m.round_id)), names, boards))}</div>`;
+  const side = (sl, done, k) => {
+    const txt = sl.name ? esc(sl.name) : sl.bye ? 'Freilos' : esc(sl.hint || 'offen');
+    return `<span class="rl-n ${k} ${sl.name ? '' : 'ph'} ${done ? (sl.win ? 'win' : 'lose') : ''}">${txt}</span>`;
+  };
+  const stat = v => v.status === 'live' ? `<span class="rl-st live" title="läuft">● <em>Scheibe</em> ${v.board || '–'}</span>`
+    : v.status === 'queued' ? `<span class="rl-st call" title="aufgerufen">→ <em>Scheibe</em> ${v.board || '–'}</span>`
+    : v.status === 'ready' ? '<span class="rl-st">wartet</span>' : v.status === 'done' ? '<span class="rl-st done">✓</span>' : '<span class="rl-st"></span>';
+  const row = v => {
+    const done = v.status === 'done', sc = v.a.score != null && (done || v.status === 'live');
+    return `<div class="rl-row st-${v.status}">${side(v.a, done, 'a')}<b class="rl-s sa">${sc ? v.a.score : ''}</b>
+      <i class="rl-x">${sc ? ':' : '–'}</i><b class="rl-s sb">${sc ? v.b.score : ''}</b>${side(v.b, done, 'b')}${stat(v)}</div>`;
+  };
+  const sections = rs.map(r => {
+    const vs = view.filter(v => S.matches.find(m => m.key === v.key).round_id === r.id && v.status !== 'bye').sort((a, b) => a.position - b.position);
+    return `<div class="rl-sec"><h3>${esc(r.name)} <small>${esc(formatLabel({sets: r.sets_to_win, legs: r.legs_to_win}))}</small></h3>
+      <div class="rl-list ${vs.length > 8 ? 'two' : ''}">${vs.map(row).join('')}</div></div>`;
+  }).join('');
+  return `<h2 class="h-title">${isDouble ? BR[br] : 'Turnierbaum'} – aktuelle Runden</h2><div class="rl">${sections}</div>`;
 }
 function fit(box) {
   const inner = box.firstElementChild; if (!inner) return;
@@ -194,7 +222,7 @@ function queue(S) {
   return `<div class="h-split q"><section><h2 class="h-title">Jetzt an die Scheibe</h2>
       ${c.map(m => `<div class="h-call xl"><b class="h-bno">${bno(S, m.board_id)}</b><span>${esc(entryName(S, m.entry_a))}</span><em>–</em><span>${esc(entryName(S, m.entry_b))}</span></div>`).join('') || '<div class="h-empty">Gerade niemand aufgerufen</div>'}</section>
     <section><h2 class="h-title">Gleich dran</h2>
-      ${w.map(m => `<div class="h-next xl"><span>${esc(entryName(S, m.entry_a))}</span><em>–</em><span>${esc(entryName(S, m.entry_b))}</span></div>`).join('') || '<div class="h-empty">–</div>'}</section></div>`;
+      ${w.map(m => `<div class="h-next xl"><span>${esc(entryName(S, m.entry_a))}</span><em>–</em><span>${esc(entryName(S, m.entry_b))}</span></div>`).join('') || '<div class="h-empty">–</div>'}${pauseLine(S)}</section></div>`;
 }
 
 /* ---------- Bühne / Finale ---------- */

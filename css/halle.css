@@ -199,3 +199,62 @@ body.tv-page{overflow:hidden;cursor:none;background:#0a0e0c}
 .dr-final b{font-size:7.5vh;white-space:nowrap}
 .dr-empty{font-size:3vh;color:#3dd68c;margin:1vh 0}
 .dr-final b{white-space:normal;line-height:1.05;font-size:8.5vh}
+
+/* Laufende Spiele: ab 3 Spielen untereinander, kompakt – Namen voll lesbar */
+.h-grid.n3,.h-grid.n4{grid-template-columns:1fr;gap:1.4vh}
+.h-grid.compact .h-cols{display:none}
+.h-grid.compact .h-cardhead{padding:.5vh 1.2vw;font-size:2.2vh}
+.h-grid.compact .h-cardhead b{font-size:2.6vh}
+.h-grid.compact .h-row{padding-top:.5vh;padding-bottom:.5vh;grid-template-columns:1fr 8vh 16vh}
+.h-grid.compact .sets .h-row{grid-template-columns:1fr 7vh 7vh 16vh}
+.h-grid.compact .h-name{flex-direction:row;align-items:baseline;gap:1.2vw}
+.h-grid.compact .h-name span{font-size:4vh}
+.h-grid.compact .h-name small,.h-grid.compact .h-lastv{font-size:2.3vh;white-space:nowrap}
+.h-grid.compact .h-num{font-size:4.4vh}
+.h-grid.compact .h-rest{font-size:6vh}
+
+/* Aktuelle Runden als Liste */
+.rl{flex:1;min-height:0;display:flex;flex-direction:column;gap:2vh;overflow:hidden}
+.rl-sec h3{margin:0 0 1vh;font-size:3vh;color:#f4f7f5}
+.rl-sec h3 small{font-size:2.2vh;color:#a6b6ae;font-weight:400;margin-left:.8vw}
+.rl-list{display:grid;gap:.9vh}
+.rl-list.two{grid-template-columns:1fr 1fr;column-gap:1.4vw}
+.rl-row{display:grid;grid-template-columns:1fr 4vh 2vh 4vh 1fr 16vh;grid-template-areas:"a sa x sb b st";align-items:center;gap:.6vw;padding:.9vh 1vw;border-radius:1.2vh;background:#18211d;border:1px solid #2a3a33;font-size:3vh}
+.rl-n.a{grid-area:a}.rl-n.b{grid-area:b;text-align:right}.rl-s.sa{grid-area:sa;text-align:right}.rl-s.sb{grid-area:sb}.rl-x{grid-area:x;text-align:center}.rl-st{grid-area:st}
+.rl-list.two .rl-row{grid-template-columns:1fr 4vh 13vh;grid-template-areas:"a sa st" "b sb st";row-gap:.2vh;font-size:2.7vh;padding:.6vh .9vw}
+.rl-list.two .rl-x{display:none}
+.rl-list.two .rl-n.b{text-align:left}
+.rl-list.two .rl-s{text-align:center}
+.rl-n{font-weight:700;color:#f4f7f5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rl-n.ph{font-weight:400;font-style:italic;color:#b5c2bc}
+.rl-n.win{color:#3dd68c}
+.rl-n.lose{color:#c9d3ce;font-weight:500}
+.rl-s{font-family:var(--head);font-size:1.15em;color:#f4f7f5}
+.rl-x{font-style:normal;color:#7d8c85}
+.rl-st{font-size:.75em;text-align:right;color:#a6b6ae;white-space:nowrap}
+.rl-st.live{color:#3dd68c;font-weight:700}
+.rl-st.call{color:#e8b931;font-weight:700}
+.rl-st.done{color:#3dd68c}
+.rl-row.st-live{border-color:#2a6f47;background:#16261e}
+.rl-row.st-queued{border-color:#6b5520}
+.h-pause{margin-top:1.6vh;font-size:2.4vh;color:#ffcf6b}
+.rl-st em{font-style:normal}
+.rl-list.two{gap:.7vh;column-gap:1vw}
+.rl-list.two .rl-row{grid-template-columns:1fr 3.4vh 7vh;font-size:2.5vh;padding:.45vh .8vw;row-gap:0;line-height:1.25}
+.rl-list.two .rl-st em{display:none}
+.rl-list.two .rl-st{font-size:2.4vh}
+/* Aufrufe rechts: Namen untereinander, damit auch lange Namen lesbar bleiben */
+.h-right .h-call{grid-template-columns:auto 1fr;grid-template-areas:"no a" "no b";row-gap:.2vh;font-size:3vh}
+.h-right .h-call .h-bno{grid-area:no;align-self:center}
+.h-right .h-call span:first-of-type{grid-area:a}
+.h-right .h-call span:last-of-type{grid-area:b;text-align:left}
+.h-right .h-call em,.h-right .h-next em{display:none}
+.h-right .h-next{grid-template-columns:1fr;font-size:2.7vh;padding:.7vh 0;row-gap:0}
+.h-right .h-next span:last-of-type{text-align:left;color:#cfdad4}
+.h-right .h-next span:first-of-type{color:#f4f7f5}
+.h-right{padding-bottom:16vh}
+.h-calls{min-height:0;overflow:hidden}
+.h-calls.many .h-call{font-size:2.4vh;padding:.6vh .8vw;margin-bottom:.8vh}
+.h-calls.many .h-call .h-bno{font-size:3.4vh;min-width:5vh}
+.h-calls.many .h-call{font-size:2.3vh;line-height:1.15;padding:.45vh .8vw;margin-bottom:.7vh;border-width:1px}
+.h-calls.many .h-call .h-bno{font-size:3vh;min-width:4.6vh;padding:.1vh .5vw}

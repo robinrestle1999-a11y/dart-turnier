@@ -87,6 +87,15 @@ with sync_playwright() as p:
     page.click('#start'); page.click('.modal button:has-text("Starten")')
     page.wait_for_selector('text=Warteschlange'); ok('Turnier gestartet → Spielbetrieb', True)
     ok('4 Scheiben belegt', page.locator('.board-card.st-queued').count() == 4)
+    # Pause (Arzttermin)
+    first = page.inner_text('.board-card.st-queued >> nth=0 >> b >> nth=1').strip(); print('   (pausiere', first, ')')
+    page.click('#pauseAdd'); page.select_option('.modal [name=e]', label=first)
+    page.click('.modal button:has-text("Pausieren")'); page.wait_for_selector('.badge.pause')
+    ok('Pause: Spiel von der Scheibe genommen', first not in ' '.join(page.locator('.board-card').all_inner_texts()) and 'nur Spiele mit pausierten Spielern' in page.inner_text('.boards'))
+    ok('Pause: Spiel in der Warteschlange markiert', page.locator('tr.paused').count() == 1)
+    page.screenshot(path=f'{OUT}/5d_pause.png', full_page=True)
+    page.click('[data-back]'); page.wait_for_selector('text=Zurückgemeldet')
+    ok('Pause: zurückgemeldet', page.locator('.badge.pause').count() == 0)
     page.screenshot(path=f'{OUT}/5_spielbetrieb.png', full_page=True)
 
     # Hallen-Bildschirm steuern

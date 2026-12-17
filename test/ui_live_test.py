@@ -44,7 +44,7 @@ with sync_playwright() as p:
     tv.goto(base + '&sec=6'); tv.wait_for_selector('.h-split'); tv.wait_for_timeout(500)
     ok('Halle Turnierbetrieb: laufendes Spiel links, Aufrufe rechts', tv.locator('.h-left .h-card').count() >= 1 and tv.locator('.h-right .h-call').count() >= 1)
     tv.screenshot(path=f'{OUT}/h1_betrieb.png')
-    tv.wait_for_selector('#htree', timeout=9000); tv.wait_for_timeout(700); tv.screenshot(path=f'{OUT}/h2_runden.png'); ok('Halle: aktuelle Runden im Wechsel', True)
+    tv.wait_for_selector('.rl', timeout=9000); tv.wait_for_timeout(700); tv.screenshot(path=f'{OUT}/h2_runden.png'); ok('Halle: aktuelle Runden im Wechsel', True)
     for mode, sel, name in [('queue', '.h-split.q', 'h3_warteschlange'), ('stage', '.h-stage', 'h4_buehne'), ('stats', '.h-ranks', 'h5_ranglisten')]:
         pg = newpage(1920, 1080); pg.goto(base + '&mode=' + mode); pg.wait_for_selector(sel); pg.wait_for_timeout(500)
         pg.screenshot(path=f'{OUT}/{name}.png'); ok('Halle: ' + mode, True)

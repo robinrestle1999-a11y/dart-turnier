@@ -25,7 +25,7 @@ export async function createLive(tid, onUpdate) {
 
   let tm = null;
   const changed = () => { clearTimeout(tm); tm = setTimeout(async () => {
-    try { [S.t, S.matches, S.rounds] = await Promise.all([db.getTournament(tid), db.listMatches(tid), db.listRounds(tid)]); onUpdate(); } catch { /* nächster Versuch */ }
+    try { [S.t, S.matches, S.rounds, S.entries] = await Promise.all([db.getTournament(tid), db.listMatches(tid), db.listRounds(tid), db.listEntriesPublic(tid)]); onUpdate(); } catch { /* nächster Versuch */ }
   }, 300); };
   const reloadMatch = {};
   const onMatch = payload => {

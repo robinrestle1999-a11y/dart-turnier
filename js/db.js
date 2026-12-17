@@ -159,6 +159,8 @@ export async function api() {
     async setRoundFormat(roundId, sets, legs) { return rpc('admin_set_round_format', {p_round: roundId, p_sets: sets, p_legs: legs}); },
     async startTournament(tid) { return rpc('admin_start_tournament', {p_tournament: tid}); },
     async assignBoards(tid) { return rpc('admin_assign_boards', {p_tournament: tid}); },
+    /** Startplatz pausieren bis Zeitpunkt (ISO) oder 'infinity'; null = zurück */
+    async pauseEntry(eid, until) { return rpc('admin_pause_entry', {p_entry: eid, p_until: until}); },
     async setMatchBoard(mid, boardId) { return rpc('admin_set_board', {p_match: mid, p_board: boardId}); },
     async reopenMatch(mid) { return rpc('admin_reopen_match', {p_match: mid}); },
     async setResult(mid, side, setsA, setsB, legsA, legsB, walkover) {
@@ -178,7 +180,7 @@ export async function api() {
       return out;
     },
     // ohne Zugangscodes und Spielerzuordnung – das dürfen Besucher nicht sehen
-    async listEntriesPublic(tid) { return check(await T('entries').select('id, tournament_id, kind, name, seed, withdrawn').eq('tournament_id', tid).order('created_at')); },
+    async listEntriesPublic(tid) { return check(await T('entries').select('id, tournament_id, kind, name, seed, withdrawn, paused_until').eq('tournament_id', tid).order('created_at')); },
     async listBoardsPublic(tid) { return check(await T('boards').select('id, tournament_id, number, name, active').eq('tournament_id', tid).order('number')); },
     async listMatchVisits(mid) {
       return check(await T('visits').select('id, match_id, entry_id, side, seq_no, set_no, leg_no, visit_no, score, darts, bust, checkout, darts_on_double')

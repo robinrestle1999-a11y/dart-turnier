@@ -29,7 +29,8 @@ function assign(tid) {
   const rows = rowsFor(tid);
   const busy = new Set(rows.filter(r => ['queued', 'live'].includes(r.status)).map(r => r.board_id));
   const sched = Object.fromEntries(T.rounds.map(r => [r.id, r.sched]));
-  const ready = rows.filter(r => r.status === 'ready').sort((a, b) => sched[a.round_id] - sched[b.round_id] || a.position - b.position);
+  const paused = id => { const e = D.entries.find(x => x.id === id); return !!(e && e.paused_until && new Date(e.paused_until) > new Date()); };
+  const ready = rows.filter(r => r.status === 'ready' && !paused(r.entry_a) && !paused(r.entry_b)).sort((a, b) => sched[a.round_id] - sched[b.round_id] || a.position - b.position);
   for (const b of D.boards.filter(b => b.tournament_id === tid && b.active).sort((a, b) => a.number - b.number)) {
     if (busy.has(b.id)) continue;
     const m = ready.shift(); if (!m) break;
@@ -134,6 +135,11 @@ window.__DART_DB__ = {
   },
   async startTournament(tid) { D.tournaments.find(t => t.id === tid).status = 'running'; assign(tid); },
   async assignBoards(tid) { assign(tid); },
+  async pauseEntry(eid, until) {
+    const e = D.entries.find(x => x.id === eid); e.paused_until = until && new Date(until) > new Date() ? until : null;
+    if (e.paused_until) for (const r of rowsFor(e.tournament_id)) if (r.status === 'queued' && (r.entry_a === eid || r.entry_b === eid)) D.T[e.tournament_id].extra[r.key].board_id = null;
+    if (D.tournaments.find(t => t.id === e.tournament_id).status === 'running') assign(e.tournament_id);
+  },
   async setMatchBoard(mid, boardId) {
     for (const T of Object.values(D.T)) for (const [k, x] of Object.entries(T.extra)) if (x.id === mid) x.board_id = boardId;
   },

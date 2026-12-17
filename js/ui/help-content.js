@@ -134,6 +134,9 @@ export const TOPICS = [
   <li><b>Ergebnis eintragen</b>: wenn an einer Scheibe nicht per Counter gezählt wurde (z. B. Tablet leer) – einfach das Endergebnis in Legs/Sätzen eintragen.</li>
   <li><b>Warteschlange</b>: Spiele, die bereitstehen, aber noch keine Scheibe haben. Über „Ergebnis“ auch hier direkt eintragbar.</li>
 </ul>
+<h4>Pause (z. B. Arzttermin)</h4>
+<p>Muss jemand zwischendurch weg: unter <b>Pausen › Startplatz pausieren</b> wählen, bis wann (oder „bis ich ihn zurückmelde“). Seine Spiele werden so lange <b>nicht aufgerufen</b>, die Scheiben bekommen die nächsten Spiele – nichts blockiert. Ein schon aufgerufenes, noch nicht begonnenes Spiel wird automatisch von der Scheibe genommen. Ist er zurück (Zeit abgelaufen oder „Ist zurück“), kommt sein Spiel als Nächstes dran.</p>
+<p class="mut">Hinweis: Im Doppel-K.O. hängen spätere Runden an seinen Ergebnissen – eine lange Pause kann daher irgendwann doch zum Warten führen.</p>
 <h4>Falsches Ergebnis korrigieren</h4>
 <p>Unter <b>Zuletzt beendet</b> (bzw. „Alle anzeigen“) beim Spiel auf <b>Korrigieren</b>:</p>
 <ul>
@@ -168,7 +171,7 @@ export const TOPICS = [
 <h4>Ansichten</h4>
 <ul>
   <li><b>Auslosungs-Show</b>: die erste Runde wird Paarung für Paarung „aus dem Lostopf gezogen“ – Namen rattern wie am Spielautomaten durch, bleiben stehen und wandern in die Übersicht. Per Knopf „Nächste Paarung ziehen“ (gut zum Moderieren) oder „Automatisch ablaufen lassen“ (eine Paarung alle 10 s). Gezeigt wird die festgeschriebene Auslosung – also vorher auslosen und festschreiben, danach das Turnier starten.</li>
-  <li><b>Automatisch</b> (Standard): links laufende Spiele und abwechselnd die aktuellen Runden des Turnierbaums, rechts „An die Scheibe“ mit den aufgerufenen Spielen. Nach Turnierende das Siegertreppchen.</li>
+  <li><b>Automatisch</b> (Standard): links laufende Spiele (untereinander, Namen immer ganz lesbar) und abwechselnd die aktuellen Runden als gut lesbare Paarungsliste, rechts „An die Scheibe“ mit den aufgerufenen Spielen. Nach Turnierende das Siegertreppchen.</li>
   <li><b>Warteschlange</b>: groß, wer als Nächstes dran ist.</li>
   <li><b>Bühne</b>: ein Spiel ganz groß mit Statistik-Vergleich – ideal fürs Finale. Vor dem Spiel mit Walk-on-Songs.</li>
   <li><b>Ranglisten</b>: Höchste Aufnahme, Höchstes Finish, Average, 180er …</li>
@@ -245,8 +248,8 @@ export const TOPICS = [
   <dd>Anderes Gerät nehmen und den QR-Code scannen – der Spielstand kommt vom Server. Was offline gezählt und noch nicht gesendet war, liegt nur auf dem alten Gerät: dieses später wieder einschalten, dann wird es nachgesendet. Notfalls Ergebnis im Spielbetrieb eintragen.</dd>
   <dt>Falsche Punkte eingegeben</dt>
   <dd>Am Counter „Rückgängig“ für die letzte Aufnahme. Ist das Spiel schon beendet: Spielbetrieb → Zuletzt beendet → Korrigieren.</dd>
-  <dt>Spieler sind nicht da</dt>
-  <dd>Spielbetrieb → „Von Scheibe nehmen“. Tritt jemand gar nicht an: Ergebnis zugunsten des Gegners eintragen.</dd>
+  <dt>Spieler sind nicht da / müssen kurz weg</dt>
+  <dd>Spielbetrieb → Pausen → „Startplatz pausieren“ (mit Uhrzeit). Tritt jemand gar nicht an: Ergebnis zugunsten des Gegners eintragen („Kampflos“).</dd>
   <dt>Turnier-Passwort vergessen</dt>
   <dd>Ein Admin kann es unter Einstellungen › Zugang für Helfer neu setzen.</dd>
   <dt>Seite sieht komisch aus / alter Stand</dt>

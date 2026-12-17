@@ -213,3 +213,5 @@ body:has(.help-btn:not(.top)){padding-bottom:72px}
 .draw-prog .bar{height:8px;border-radius:4px;background:var(--panel2);overflow:hidden;margin-top:6px}
 .draw-prog .bar i{display:block;height:100%;background:var(--brand);transition:width .4s}
 .btn.big{font-size:17px;padding:12px 20px}
+.badge.pause{background:#3a2f12;color:#ffcf6b;border-color:#6b5520}
+.tbl tr.paused td{opacity:.75}

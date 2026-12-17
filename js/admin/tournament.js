@@ -411,6 +411,14 @@ export async function renderTournament(main, ctx, tid, tab) {
       .sort((a, b) => (rmap[a.round_id]?.sched ?? 0) - (rmap[b.round_id]?.sched ?? 0) || a.position - b.position);
     const allDone = S.matches.filter(m => m.status === 'done').sort((a, b) => (b.finished_at || '').localeCompare(a.finished_at || ''));
     const done = S.showAllDone ? allDone : allDone.slice(0, 12);
+    // Pausen (z. B. Arzttermin): pausierte Startplätze werden nicht aufgerufen
+    const now = Date.now(), FOREVER = '9999-12-31T00:00:00Z';
+    const pausedUntil = id => { const e = S.entries.find(x => x.id === id); const t = e && e.paused_until ? Date.parse(e.paused_until) : 0; return t > now ? t : 0; };
+    const untilText = t => t > Date.parse('9000-01-01') ? 'bis auf Weiteres' : `bis ${new Date(t).toLocaleTimeString('de-DE', {hour: '2-digit', minute: '2-digit'})} Uhr`;
+    const paused = S.entries.filter(e => pausedUntil(e.id)).sort((a, b) => pausedUntil(a.id) - pausedUntil(b.id));
+    const mPause = m => [m.entry_a, m.entry_b].filter(id => pausedUntil(id));
+    // noch im Turnier = hat ein offenes Spiel (wartend, aufgerufen, später)
+    const stillIn = new Set(S.matches.filter(m => !['done', 'bye', 'skipped'].includes(m.status)).flatMap(m => [m.entry_a, m.entry_b]).filter(Boolean));
     const freeBoards = S.boards.filter(b => b.active && !onBoard[b.id]);
     // Anzahl echter Spiele: K.O. n-1 (+ Platz 3), Doppel-K.O. 2n-2 (+ Entscheidungsspiel, falls nötig)
     const n = new Set(S.matches.filter(m => m.bracket === 'W' && m.round_no === 1).flatMap(m => [m.entry_a, m.entry_b]).filter(Boolean)).size;
@@ -429,10 +437,16 @@ export async function renderTournament(main, ctx, tid, tab) {
           ${m ? `<div>${vs(m)}</div><div class="small mut">${esc(rmap[m.round_id]?.name || '')} · ${matchLabel(m.key)}${m.status === 'live' ? ' · ' + score(m) : ''}</div>
             <div class="row"><button class="btn small" data-res="${m.id}">Ergebnis eintragen</button>
             ${m.status === 'queued' ? `<button class="btn ghost small" data-unq="${m.id}">Von Scheibe nehmen</button>` : ''}</div>`
-          : `<div class="mut small">${waiting.length ? 'wartet auf Zuweisung' : 'kein spielbereites Spiel'}</div>`}
+          : `<div class="mut small">${waiting.some(m => !mPause(m).length) ? 'wartet auf Zuweisung' : waiting.length ? 'nur Spiele mit pausierten Spielern warten' : 'kein spielbereites Spiel'}</div>`}
         </div></div>`; }).join('')}</div>
+      <div class="card stack" style="margin-top:16px"><div class="row"><h2 style="margin:0">Pausen</h2><div class="spacer"></div>
+          <button class="btn small" id="pauseAdd" ${S.t.status === 'finished' ? 'disabled' : ''}>Startplatz pausieren …</button></div>
+        ${paused.length ? `<table class="tbl"><tbody>${paused.map(e => `<tr><td><b>${esc(e.name)}</b> <span class="badge pause">Pause ${untilText(pausedUntil(e.id))}</span></td>
+          <td class="act"><div class="row" style="justify-content:flex-end"><button class="btn small" data-back="${e.id}">Ist zurück</button></div></td></tr>`).join('')}</tbody></table>`
+          : '<p class="small mut">Muss jemand zwischendurch weg (z. B. Arzttermin), hier pausieren: Seine Spiele werden so lange nicht aufgerufen, die Scheiben bekommen die nächsten Spiele. Danach kommt sein Spiel als Nächstes dran.</p>'}</div>
       <div class="card stack" style="margin-top:16px"><h2>Warteschlange (${waiting.length})</h2>
-        ${waiting.length ? `<table class="tbl"><tbody>${waiting.map(m => `<tr><td>${vs(m)}<div class="small mut">${esc(rmap[m.round_id]?.name || '')} · ${matchLabel(m.key)}</div></td>
+        ${waiting.length ? `<table class="tbl"><tbody>${waiting.map(m => `<tr class="${mPause(m).length ? 'paused' : ''}"><td>${vs(m)}<div class="small mut">${esc(rmap[m.round_id]?.name || '')} · ${matchLabel(m.key)}</div>
+            ${mPause(m).map(id => `<span class="badge pause">${esc(nm[id])}: Pause ${untilText(pausedUntil(id))}</span>`).join(' ')}</td>
           <td class="act"><div class="row" style="justify-content:flex-end">
             ${freeBoards.length ? `<select data-to="${m.id}"><option value="">Scheibe …</option>${freeBoards.map(b => `<option value="${b.id}">Scheibe ${b.number}</option>`).join('')}</select>` : ''}
             <button class="btn ghost small" data-res="${m.id}">Ergebnis</button></div></td></tr>`).join('')}</tbody></table>`
@@ -445,6 +459,39 @@ export async function renderTournament(main, ctx, tid, tab) {
         : '<p class="mut small">Noch keine Ergebnisse.</p>'}</div>`;
     const ad = sec.querySelector('#allDone'); if (ad) ad.onclick = () => { S.showAllDone = !S.showAllDone; secPlay(sec); };
 
+    sec.querySelectorAll('[data-back]').forEach(b => b.onclick = async () => {
+      try { await db.pauseEntry(b.dataset.back, null); await refresh(); toast('Zurückgemeldet – sein Spiel kommt als Nächstes dran'); } catch (e) { toast(errText(e)); }
+    });
+    sec.querySelector('#pauseAdd').onclick = async () => {
+      const cands = S.entries.filter(e => stillIn.has(e.id) && !pausedUntil(e.id)).sort((a, b) => a.name.localeCompare(b.name));
+      if (!cands.length) return toast('Kein Startplatz mit offenen Spielen.');
+      const d = new Date(Date.now() + 60 * 60000); d.setMinutes(Math.ceil(d.getMinutes() / 15) * 15, 0, 0);
+      const hhmm = d.toTimeString().slice(0, 5);
+      const r = await modal({
+        title: 'Startplatz pausieren',
+        body: `<label>Wer?<select name="e">${cands.map(e => `<option value="${e.id}">${esc(e.name)}</option>`).join('')}</select></label>
+          <label class="check" style="margin-top:10px"><input type="radio" name="how" value="time" checked> bis <input name="t" type="time" value="${hhmm}" style="width:auto;margin-left:6px"> Uhr</label>
+          <label class="check"><input type="radio" name="how" value="open"> bis ich ihn zurückmelde</label>
+          <p class="small mut">Ein schon aufgerufenes, aber noch nicht begonnenes Spiel wird von der Scheibe genommen. Ein laufendes Spiel bleibt unberührt. Nach Ablauf der Zeit (oder mit „Ist zurück“) kommt sein Spiel als Nächstes dran.</p>`,
+        buttons: [{label: 'Abbrechen', value: null}, {label: 'Pausieren', value: 'ok', primary: true}],
+        onMount: f => { f.t.onfocus = () => { f.how.value = 'time'; }; },
+      });
+      if (!r) return;
+      const f = r.form; let until = FOREVER;
+      if (f.how.value === 'time') {
+        const [h, mi] = f.t.value.split(':').map(Number); const t = new Date(); t.setHours(h, mi, 0, 0);
+        if (t.getTime() <= Date.now()) return toast('Die Uhrzeit liegt in der Vergangenheit.');
+        until = t.toISOString();
+      }
+      try { await db.pauseEntry(f.e.value, until); await refresh(); toast('Pausiert'); } catch (e) { toast(errText(e)); }
+    };
+    // Abgelaufene Pausen: Scheiben automatisch neu belegen, solange diese Seite offen ist
+    clearTimeout(secPlay.timer);
+    const nextEnd = paused.length ? Math.min(...paused.map(e => pausedUntil(e.id))) : 0;
+    if (nextEnd && nextEnd - Date.now() < 864e5) secPlay.timer = setTimeout(async () => {
+      if (!document.body.contains(sec)) return;
+      try { if (S.t.status === 'running') await db.assignBoards(tid); await refresh(); } catch { /* nächster Versuch beim nächsten Aufruf */ }
+    }, Math.max(1000, nextEnd - Date.now() + 1500));
     sec.querySelector('#assign').onclick = async () => { try { await db.assignBoards(tid); await refresh(); } catch (e) { toast(errText(e)); } };
     sec.querySelectorAll('[data-to]').forEach(s => s.onchange = async () => {
       if (!s.value) return;
@@ -497,7 +544,7 @@ export async function renderTournament(main, ctx, tid, tab) {
             <div class="bar"><i style="width:${Math.round(step / n * 100)}%"></i></div></div>
           <div class="row">
             <button class="btn primary big" id="dNext" ${sc.auto || step >= n ? 'disabled' : ''}>🎯 Nächste Paarung ziehen</button>
-            <button class="btn" id="dAuto">${sc.auto ? '⏸ Automatik stoppen' : '▶ Automatisch ablaufen lassen'}</button>
+            <button class="btn" id="dAuto">${sc.auto ? 'Automatik stoppen' : 'Automatisch ablaufen lassen'}</button>
           </div>
           <div class="row"><button class="btn ghost small" id="dAll">Alle sofort aufdecken</button><button class="btn ghost small" id="dReset">Von vorne</button></div>
           <p class="small mut">Gezeigt wird die festgeschriebene Auslosung. Jede Paarung dauert etwa 6 Sekunden: Namen rattern durch, bleiben stehen und wandern in die Übersicht. Automatisch zieht der Bildschirm alle Paarungen nacheinander. Danach auf „Turnierbetrieb“ umschalten und das Turnier starten.</p>

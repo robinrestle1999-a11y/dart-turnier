@@ -77,6 +77,29 @@ select test.ok((select count(*) >= 5 from public.matches where status = 'bye'), 
 select test.ok((select bool_and(m.bracket = 'W' and m.round_no = 1) from public.matches m where status = 'ready'), 'nur WB-Runde 1 ist spielbereit');
 select test.ok((select legs_to_win = 2 from public.rounds where key = 'W1' and tournament_id = '70000000-0000-0000-0000-000000000001'), 'Formatvorlage übernommen');
 select public.admin_start_tournament('70000000-0000-0000-0000-000000000001');
+\echo '--- Pause (Arzttermin)'
+do $$ declare t uuid; m public.matches; nq int; other uuid; begin
+  -- laufendes Turnier mit aufgerufenen Spielen suchen
+  select tournament_id into t from public.matches where status = 'queued' limit 1;
+  if t is null then perform test.ok(true, 'Pause: kein laufendes Turnier im Test – übersprungen'); return; end if;
+  select * into m from public.matches where tournament_id = t and status = 'queued' order by queued_at limit 1;
+  select count(*) into nq from public.matches where tournament_id = t and status = 'queued';
+  perform public.admin_pause_entry(m.entry_a, now() + interval '1 hour');
+  perform test.ok((select status = 'ready' and board_id is null from public.matches where id = m.id), 'Pause: aufgerufenes Spiel geht von der Scheibe');
+  perform test.ok(exists(select 1 from public.matches where status = 'queued' and board_id = m.board_id and id <> m.id), 'Pause: Scheibe bekommt sofort das nächste Spiel');
+  perform public.admin_assign_boards(t);
+  perform test.ok((select status = 'ready' from public.matches where id = m.id), 'Pause: Spiel wird nicht wieder aufgerufen');
+  -- Scheibe frei machen und zurückmelden → Spiel kommt dran
+  select id into other from public.matches where tournament_id = t and status = 'queued' and board_id = m.board_id;
+  if other is not null then perform public.admin_set_board(other, null); end if;
+  update public.boards set active = false where tournament_id = t and id <> m.board_id;
+  perform public.admin_pause_entry(m.entry_a, null);
+  perform test.ok((select status = 'queued' from public.matches where id = m.id), 'Zurückgemeldet: Spiel wird wieder aufgerufen (vorne in der Reihe)');
+  update public.boards set active = true where tournament_id = t;
+end $$;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000e', false);
+select test.expect_fail($$select public.admin_pause_entry((select id from public.entries limit 1), now() + interval '1 hour')$$, 'Keine Berechtigung');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false);
 select test.ok((select count(*) = 8 from public.matches where status = 'queued'), '8 Scheiben belegt');
 reset role;
 
