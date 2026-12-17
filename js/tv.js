@@ -174,7 +174,7 @@ function auto(S) {
   } else if (cur.k === 'ranks') left = ranks;
   else left = treeNow(S, cur.b);
   return `<div class="h-split"><section class="h-left">${left}</section>
-    <section class="h-right"><h2 class="h-title">An die Scheibe</h2>${callList(S, 5)}</section></div>`;
+    <section class="h-right"><h2 class="h-title">An die Scheibe</h2>${callList(S, 6)}</section></div>`;
 }
 
 /** Aktuelle Runden eines Bereichs als gut lesbare Paarungsliste (statt kleinem Baum) */
@@ -195,25 +195,22 @@ function treeNow(S, br) {
   const isDouble = S.rounds.some(r => r.bracket === 'L');
   const side = (sl, done, k) => {
     const txt = sl.name ? esc(sl.name) : sl.bye ? 'Freilos' : esc(sl.hint || 'offen');
-    return `<span class="rl-n ${k} ${sl.name ? '' : 'ph'} ${done ? (sl.win ? 'win' : 'lose') : ''}">${done && sl.win ? '<i class="rl-ck">✓</i>' : ''}${txt}</span>`;
+    return `<span class="rl-n ${k} ${sl.name ? '' : 'ph'} ${done ? (sl.win ? 'win' : 'lose') : ''}">${txt}</span>`;
   };
-  const stat = v => v.status === 'live' ? `<span class="rl-st"><span class="rl-pill live"><i></i>LIVE <em>· Sch.</em> ${v.board || '–'}</span></span>`
-    : v.status === 'queued' ? `<span class="rl-st"><span class="rl-pill call">→ <em>Sch.</em> ${v.board || '–'}</span></span>`
-    : v.status === 'ready' ? '<span class="rl-st"><span class="rl-pill wait">wartet</span></span>'
-    : v.status === 'done' ? '<span class="rl-st"><span class="rl-pill done">✓</span></span>' : '<span class="rl-st"></span>';
+  const stat = v => v.status === 'live' ? `<span class="rl-st live" title="läuft">● <em>Scheibe</em> ${v.board || '–'}</span>`
+    : v.status === 'queued' ? `<span class="rl-st call" title="aufgerufen">→ <em>Scheibe</em> ${v.board || '–'}</span>`
+    : v.status === 'ready' ? '<span class="rl-st">wartet</span>' : v.status === 'done' ? '<span class="rl-st done">✓</span>' : '<span class="rl-st"></span>';
   const row = v => {
     const done = v.status === 'done', sc = v.a.score != null && (done || v.status === 'live');
-    const scb = sl => `${sc ? `<b class="rl-s ${done && sl.win ? 'w' : ''}">${sl.score}</b>` : '<b class="rl-s"></b>'}`;
-    return `<div class="rl-row st-${v.status}">${side(v.a, done, 'a')}${scb(v.a).replace('class="rl-s', 'class="rl-s sa')}
-      <i class="rl-x">${sc ? ':' : '–'}</i>${scb(v.b).replace('class="rl-s', 'class="rl-s sb')}${side(v.b, done, 'b')}${stat(v)}</div>`;
+    return `<div class="rl-row st-${v.status}">${side(v.a, done, 'a')}<b class="rl-s sa">${sc ? v.a.score : ''}</b>
+      <i class="rl-x">${sc ? ':' : '–'}</i><b class="rl-s sb">${sc ? v.b.score : ''}</b>${side(v.b, done, 'b')}${stat(v)}</div>`;
   };
   const sections = rs.map(r => {
     const vs = view.filter(v => S.matches.find(m => m.key === v.key).round_id === r.id && v.status !== 'bye').sort((a, b) => a.position - b.position);
     return `<div class="rl-sec"><h3>${esc(r.name)} <small>${esc(formatLabel({sets: r.sets_to_win, legs: r.legs_to_win}))}</small></h3>
       <div class="rl-list ${vs.length > 8 ? 'two' : ''}">${vs.map(row).join('')}</div></div>`;
   }).join('');
-  const legend = `<div class="rl-legend"><span class="rl-pill live"><i></i>LIVE</span><span class="rl-pill call">→ aufgerufen</span><span class="rl-pill wait">wartet</span><span class="rl-pill done">✓ beendet</span></div>`;
-  return `<h2 class="h-title rl-head">${isDouble ? BR[br] : 'Turnierbaum'} – aktuelle Runden ${legend}</h2><div class="rl">${sections}</div>`;
+  return `<h2 class="h-title">${isDouble ? BR[br] : 'Turnierbaum'} – aktuelle Runden</h2><div class="rl">${sections}</div>`;
 }
 function fit(box) {
   const inner = box.firstElementChild; if (!inner) return;

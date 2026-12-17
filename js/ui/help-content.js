@@ -177,8 +177,6 @@ export const TOPICS = [
   <li><b>Ranglisten</b>: Höchste Aufnahme, Höchstes Finish, Average, 180er …</li>
   <li><b>Ansage</b>: eigener Text, z. B. „Pause bis 20:30“ oder „Siegerehrung in 5 Minuten“.</li>
 </ul>
-<h4>Farben im Turnierbaum</h4>
-<p>Überall gleich (TV, Handy, Turnierleitung): <b style="color:#FF5A5F">rot = LIVE</b> (mit Scheibe), <b style="color:#E8B931">gelb = aufgerufen</b>, <b style="color:#6CB2FF">blau = wartet</b>, <b>grau = beendet</b> – dort hat der Sieger ein grünes ✓ und sein Ergebnis grün hinterlegt, der Verlierer ist abgeblendet. Gestrichelt = Paarung steht noch nicht fest.</p>
 <h4>Einblendungen</h4>
 <p>Auf der Bühne wird jede Aufnahme groß eingeblendet und erscheint danach im Leg-Verlauf. In den anderen Ansichten wird jede <b>180</b> mit Scheibennummer eingeblendet.</p>
 <h4>Vollbild am TV</h4>

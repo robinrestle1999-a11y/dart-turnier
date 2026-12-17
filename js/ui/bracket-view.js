@@ -49,16 +49,10 @@ export function viewFromEngine(state, names) {
     b: {name: m.b.entry ? names[m.b.entry] : null, bye: m.b.bye, hint: hint(m.b), seed: m.b.seed}}));
 }
 
-const STATUS = {pending: '', ready: 'wartet', queued: 'aufgerufen', live: 'LIVE', done: '✓ beendet', bye: 'Freilos', skipped: 'entfällt'};
-/** Status-Etikett oben rechts: Live rot, aufgerufen gelb, wartet blau, beendet grau */
-function statusPill(m) {
-  const t = STATUS[m.status]; if (!t) return '';
-  const b = m.board && ['live', 'queued'].includes(m.status) ? ` · Scheibe ${m.board}` : '';
-  return `<span class="br-pill p-${m.status}">${m.status === 'live' ? '<i></i>' : m.status === 'queued' ? '→ ' : ''}${t}${b}</span>`;
-}
+const STATUS = {pending: '', ready: 'bereit', queued: 'aufgerufen', live: 'läuft', done: '', bye: 'Freilos', skipped: 'entfällt'};
 
-function slotHtml(s, showSeeds, done) {
-  const cls = s.win ? 'win' : done ? 'lose' : '';
+function slotHtml(s, showSeeds) {
+  const cls = s.win ? 'win' : '';
   if (s.name) return `<div class="slot ${cls}"><span class="nm">${showSeeds && s.seed ? `<i class="seed">${s.seed}</i>` : ''}${esc(s.name)}</span>${s.score != null ? `<b>${s.score}</b>` : ''}</div>`;
   if (s.bye) return `<div class="slot bye"><span class="nm">Freilos</span></div>`;
   return `<div class="slot open"><span class="nm">${esc(s.hint || '—')}</span></div>`;
@@ -83,8 +77,8 @@ export function renderBracket(rounds, views, {hideByes = true, clickable = false
         return `<div class="br-col"><div class="br-head"><b>${esc(r.name)}</b><span>${f ? esc(formatLabel(f)) : ''}</span></div>
           <div class="br-matches">${shown.map(m => `
             <div class="br-match st-${m.status} ${m.conditional ? 'cond' : ''}" ${clickable ? `data-match="${esc(m.key)}" tabindex="0"` : ''}>
-              <div class="br-meta"><span>${esc(matchLabel(m.key))}</span>${statusPill(m)}</div>
-              ${slotHtml(m.a, showSeeds, m.status === 'done')}${slotHtml(m.b, showSeeds, m.status === 'done')}
+              <div class="br-meta"><span>${esc(matchLabel(m.key))}</span><span>${m.board ? 'Scheibe ' + m.board + ' · ' : ''}${STATUS[m.status] || ''}</span></div>
+              ${slotHtml(m.a, showSeeds)}${slotHtml(m.b, showSeeds)}
             </div>`).join('')}</div></div>`;
       }).join('')}</div>
     </section>`).join('')}</div>`;
