@@ -272,8 +272,8 @@ export function defaultFormats(bracket) {
   return out;
 }
 
-/** Lesbare Beschreibung, z. B. „Best of 5 Legs“ oder „Best of 3 Sets (je Best of 5 Legs)“ */
+/** Lesbare Beschreibung, z. B. „Best of 5 Legs“ oder „Best of 3 Sätze (je Best of 5 Legs)“ */
 export function formatLabel({sets, legs}) {
   const bo = x => 2 * x - 1;
-  return sets > 0 ? `Best of ${bo(sets)} Sets (je Best of ${bo(legs)} Legs)` : `Best of ${bo(legs)} Legs`;
+  return sets > 0 ? `Best of ${bo(sets)} Sätze (je Best of ${bo(legs)} Legs)` : `Best of ${bo(legs)} Legs`;
 }

@@ -104,7 +104,7 @@ test('Formatvorlage 32er Doppel-K.O.', () => {
   assert.equal(f.W1.legs, 2); assert.equal(f.W3.legs, 3); assert.equal(f.W5.legs, 3);
   assert.equal(f.L1.legs, 2); assert.equal(f.L8.legs, 3); assert.equal(f.GF1.legs, 4);
   assert.equal(formatLabel({sets: 0, legs: 3}), 'Best of 5 Legs');
-  assert.equal(formatLabel({sets: 2, legs: 3}), 'Best of 3 Sets (je Best of 5 Legs)');
+  assert.equal(formatLabel({sets: 2, legs: 3}), 'Best of 3 Sätze (je Best of 5 Legs)');
 });
 
 test('Wenige Revanchen im Loser-Bracket (32er Feld)', () => {

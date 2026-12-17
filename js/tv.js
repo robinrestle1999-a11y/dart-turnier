@@ -130,6 +130,12 @@ const isPaused = (S, m) => pausedT(S, m.entry_a) || pausedT(S, m.entry_b);
 const waiting = S => { const r = rmap(S); return S.matches.filter(m => m.status === 'ready' && !isPaused(S, m)).sort((a, b) => (r[a.round_id]?.sched ?? 0) - (r[b.round_id]?.sched ?? 0) || a.position - b.position); };
 const called = S => S.matches.filter(m => m.status === 'queued').sort((a, b) => (bno(S, a.board_id) || 0) - (bno(S, b.board_id) || 0));
 
+/** Format kurz erklärt: „Best of 3 Sätze · 1 Satz = Best of 5 Legs“ bzw. „Best of 3 Legs“ */
+function fmtShort(S, m) {
+  const r = roundOf(S, m), sets = m.sets_to_win ?? r.sets_to_win ?? 0, legs = m.legs_to_win ?? r.legs_to_win ?? 2, bo = x => 2 * x - 1;
+  return sets > 0 ? `Best of ${bo(sets)} Sätze <i>·</i> 1 Satz = Best of ${bo(legs)} Legs` : `Best of ${bo(legs)} Legs`;
+}
+
 /** Große Spielkarte mit Reststand */
 function matchCard(S, m, big = false) {
   const {st, sets, last} = liveState(S, m);
@@ -144,6 +150,7 @@ function matchCard(S, m, big = false) {
   };
   return `<div class="h-card ${big ? 'big' : ''} ${sets ? 'sets' : ''}">
     <div class="h-cardhead"><b>Scheibe ${bno(S, m.board_id) || '–'}</b><span>${esc(roundOf(S, m).name || '')}</span>
+      <span class="h-fmt">${fmtShort(S, m)}</span>
       ${st.winner ? '' : `<em class="h-setleg">${sets ? `Satz ${st.setNo} · ` : ''}Leg ${sets ? st.legInSet : st.legNo}</em>`}</div>
     <div class="h-cols"><span></span>${sets ? '<span>Sätze</span>' : ''}<span>Legs</span><span>Rest</span></div>
     ${row('a')}${row('b')}</div>`;
