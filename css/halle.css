@@ -269,3 +269,9 @@ body.tv-page{overflow:hidden;cursor:none;background:#0a0e0c}
 .h-ranks.compact li{font-size:2.65vh;padding:.2vh 0}
 .rl-st.live{color:#FF4D4F;font-weight:800}
 .rl-list.two .rl-row{grid-template-columns:1fr 3.4vh 10.5vh}
+/* Statusspalte wächst mit („● LIVE · Scheibe 4“ passt immer) */
+.rl-row{grid-template-columns:1fr 4vh 2vh 4vh 1fr minmax(15vh,max-content)}
+.rl-list.two .rl-row{grid-template-columns:1fr 3.4vh minmax(10.5vh,max-content)}
+.rl-st{overflow:visible}
+.rl-row{grid-template-columns:1fr 4vh 2vh 4vh 1fr 22vh}
+.rl-list.two .rl-row{grid-template-columns:1fr 3.4vh 11vh}
