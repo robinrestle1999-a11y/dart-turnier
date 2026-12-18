@@ -5,6 +5,8 @@
    ========================================================================= */
 import {SUPABASE_URL, SUPABASE_ANON_KEY, ADMIN_EMAIL_DOMAIN} from './config.js';
 
+const VISIT_COLS = 'id, match_id, entry_id, side, seq_no, set_no, leg_no, visit_no, score, darts, bust, checkout, darts_on_double, created_at';
+
 const SB_ESM = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 let client = null, apiInstance = null;
 
@@ -168,11 +170,15 @@ export async function api() {
     },
 
     /* ---------- Öffentliche Live-Daten (auch ohne Login) ---------- */
+    // Abruf "seit Zeitpunkt" für die Besucher-Ansicht (statt Echtzeit-Abo)
+    async listMatchesSince(tid, since) { return check(await T('matches').select('*').eq('tournament_id', tid).gte('updated_at', since).order('updated_at')); },
+    async listVisitsSince(tid, since) { return check(await T('visits').select(VISIT_COLS).eq('tournament_id', tid).gte('created_at', since).order('created_at')); },
+    async listVisitsForMatches(ids) { return ids.length ? check(await T('visits').select(VISIT_COLS).in('match_id', ids).order('seq_no')) : []; },
     async listVisits(tid) {
       // seitenweise, weil die Schnittstelle höchstens 1000 Zeilen je Abfrage liefert
       const out = [];
       for (let from = 0; ; from += 1000) {
-        const rows = check(await T('visits').select('id, match_id, entry_id, side, seq_no, set_no, leg_no, visit_no, score, darts, bust, checkout, darts_on_double')
+        const rows = check(await T('visits').select(VISIT_COLS)
           .eq('tournament_id', tid).order('match_id').order('seq_no').range(from, from + 999));
         out.push(...rows);
         if (rows.length < 1000) break;
@@ -183,7 +189,7 @@ export async function api() {
     async listEntriesPublic(tid) { return check(await T('entries').select('id, tournament_id, kind, name, seed, withdrawn, paused_until').eq('tournament_id', tid).order('created_at')); },
     async listBoardsPublic(tid) { return check(await T('boards').select('id, tournament_id, number, name, active').eq('tournament_id', tid).order('number')); },
     async listMatchVisits(mid) {
-      return check(await T('visits').select('id, match_id, entry_id, side, seq_no, set_no, leg_no, visit_no, score, darts, bust, checkout, darts_on_double')
+      return check(await T('visits').select(VISIT_COLS)
         .eq('match_id', mid).order('seq_no'));
     },
     async entryMembers(tid) { return check(await c.rpc('public_entry_members', {p_tournament: tid})); },

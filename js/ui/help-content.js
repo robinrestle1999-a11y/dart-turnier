@@ -191,7 +191,8 @@ export const TOPICS = [
   <li><b>Statistik</b>: Ranglisten</li>
   <li><b>Ergebnisse</b>: alle beendeten Spiele</li>
 </ul>
-<p>Voraussetzung: In den Turnier-Einstellungen ist <b>„Für Besucher sichtbar“</b> eingeschaltet. Zuschauer können nichts ändern.</p>`},
+<p>Voraussetzung: In den Turnier-Einstellungen ist <b>„Für Besucher sichtbar“</b> eingeschaltet. Zuschauer können nichts ändern.</p>
+<p>Die Zuschauer-Handys holen sich alle paar Sekunden nur die Änderungen ab (keine dauerhafte Echtzeit-Verbindung). So bleiben auch bei sehr vielen Zuschauern TV, Counter und Turnierleitung schnell. Liegt das Handy in der Tasche, pausiert der Abruf.</p>`},
 
   {id: 'spieler', group: 'Für Admins', title: 'Spielerdatenbank', html: `
 <p>Nur für Admins. Hier pflegst du die gemeinsamen Spieler des Vereins, die in allen Turnieren auswählbar sind.</p>

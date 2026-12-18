@@ -6,7 +6,11 @@ import {api} from './db.js';
 import {matchState, computeStats} from './engine/x01.js';
 import {placements} from './engine/bracket.js';
 
-export async function createLive(tid, onUpdate) {
+/* Besucher-Handys nutzen keine Echtzeit-Verbindung (Supabase Free: max. 200 Verbindungen,
+   100 Nachrichten/s), sondern fragen nur Änderungen seit dem letzten Abruf ab. */
+export const POLL_MS = 5000, SLOW_MS = 30000, FULL_MS = 300000, OVERLAP_MS = 15000;
+
+export async function createLive(tid, onUpdate, {realtime = true, doc = globalThis.document} = {}) {
   const db = await api();
   const S = {t: null, entries: [], members: [], rounds: [], matches: [], boards: [], visits: [], byMatch: {}};
   const index = () => {
@@ -44,11 +48,73 @@ export async function createLive(tid, onUpdate) {
   const onVisit = payload => {
     if (payload.eventType === 'INSERT' && payload.new && !S.visits.some(v => v.id === payload.new.id)) { S.visits.push(payload.new); index(); onUpdate(); }
   };
+  if (!realtime && db.listMatchesSince) return pollMode(db, tid, S, index, loadAll, onUpdate, doc);
+
   const unsub = db.subscribeLive ? db.subscribeLive(tid, onMatch, onVisit) : () => {};
   // Sicherheitsnetz, falls Echtzeit abreißt
   const iv = setInterval(async () => { try { await loadAll(); onUpdate(); } catch { /* offline */ } }, 60000);
 
   return {S, reload: async () => { await loadAll(); onUpdate(); }, stop: () => { unsub(); clearInterval(iv); }};
+}
+
+const latest = (rows, k) => rows.reduce((a, r) => (r[k] && (!a || r[k] > a) ? r[k] : a), null);
+const back = t => (t ? new Date(Date.parse(t) - OVERLAP_MS) : new Date(0)).toISOString();
+
+/** Abruf-Modus: alle 5 s nur Geänderte Spiele + neue Aufnahmen, alle 30 s Teilnehmer/Runden,
+ *  alle 5 min alle Spiele. Pausiert, solange die Seite im Hintergrund ist. */
+export function pollMode(db, tid, S, index, loadAll, onUpdate, doc) {
+  let mSince = latest(S.matches, 'updated_at'), vSince = latest(S.visits, 'created_at');
+  let busy = false, lastSlow = Date.now(), lastFull = Date.now(), timer = null, stopped = false;
+  const mergeMatches = ms => {
+    const changed = [];
+    for (const m of ms) {
+      const i = S.matches.findIndex(x => x.id === m.id);
+      if (i < 0) { S.matches.push(m); changed.push(m.id); }
+      else if (JSON.stringify(S.matches[i]) !== JSON.stringify(m)) { S.matches[i] = m; changed.push(m.id); }
+    }
+    return changed;
+  };
+  const tick = async () => {
+    if (busy || stopped) return;
+    busy = true;
+    try {
+      const now = Date.now();
+      const [ms, vs] = await Promise.all([db.listMatchesSince(tid, back(mSince)), db.listVisitsSince(tid, back(vSince))]);
+      mSince = latest(ms, 'updated_at') || mSince; vSince = latest(vs, 'created_at') || vSince;
+      let dirty = false;
+      for (const v of vs) if (!S.visits.some(x => x.id === v.id)) { S.visits.push(v); dirty = true; }
+      const changed = mergeMatches(ms);
+      if (changed.length) {
+        dirty = true;
+        // Spiel geändert (Leg-Ende, Rückgängig, Korrektur): dessen Aufnahmen vollständig neu holen
+        const fresh = await db.listVisitsForMatches(changed);
+        S.visits = S.visits.filter(v => !changed.includes(v.match_id)).concat(fresh);
+      }
+      if (now - lastFull >= FULL_MS) {
+        lastFull = lastSlow = now;
+        const [t, matches, rounds, entries, boards] = await Promise.all([db.getTournament(tid), db.listMatches(tid), db.listRounds(tid), db.listEntriesPublic(tid), db.listBoardsPublic(tid)]);
+        const ids = new Set(matches.map(m => m.id));
+        Object.assign(S, {t, matches, rounds, entries, boards});
+        S.visits = S.visits.filter(v => ids.has(v.match_id));
+        dirty = true;
+      } else if (now - lastSlow >= SLOW_MS) {
+        lastSlow = now;
+        [S.t, S.rounds, S.entries, S.boards] = await Promise.all([db.getTournament(tid), db.listRounds(tid), db.listEntriesPublic(tid), db.listBoardsPublic(tid)]);
+        dirty = true;
+      }
+      if (dirty) { index(); onUpdate(); }
+    } catch { /* offline – nächster Versuch */ } finally { busy = false; }
+  };
+  const hidden = () => !!(doc && doc.hidden);
+  const schedule = () => { clearInterval(timer); timer = hidden() ? null : setInterval(tick, POLL_MS); };
+  const onVis = () => { schedule(); if (!hidden()) tick(); };
+  if (doc && doc.addEventListener) doc.addEventListener('visibilitychange', onVis);
+  schedule();
+  return {
+    S, tick, mode: 'poll',
+    reload: async () => { await loadAll(); mSince = latest(S.matches, 'updated_at'); vSince = latest(S.visits, 'created_at'); onUpdate(); },
+    stop: () => { stopped = true; clearInterval(timer); if (doc && doc.removeEventListener) doc.removeEventListener('visibilitychange', onVis); },
+  };
 }
 
 /* ---------- Ableitungen ---------- */

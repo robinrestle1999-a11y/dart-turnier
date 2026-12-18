@@ -153,6 +153,17 @@ Turnierleitung › Hallen-Bildschirm › **Auslosungs-Show**: zeigt die festgesc
 
 Knopf **„? Hilfe“** unten rechts (am Counter oben rechts) auf Startseite, Turnierleitung, Counter und Live-Ansicht. Öffnet direkt das Thema zur aktuellen Seite; 16 Themen von „Was kann das Tool?“ bis „Wenn etwas nicht klappt“, mit Suche und „Weiter“ zum Durchlesen. Texte stehen in `js/ui/help-content.js`.
 
+## Last bei vielen Zuschauern (Supabase Free)
+
+Supabase Free erlaubt für Echtzeit höchstens 200 gleichzeitige Verbindungen und 100 Nachrichten/s; das Datenvolumen ist auf 5 GB/Monat begrenzt. Deshalb:
+
+| Ansicht | Aktualisierung |
+|---|---|
+| Hallen-Bildschirm, Turnierleitung, Counter | Echtzeit (Supabase Realtime) + Sicherheitsabruf |
+| Live-Ansicht (Besucher-Handys) | **Abruf statt Echtzeit** (`pollMode` in `js/live-data.js`): alle 5 s nur Spiele mit neuem `updated_at` und neue Aufnahmen (15 s Überlappung), Aufnahmen geänderter Spiele komplett; alle 30 s Turnier/Runden/Startplätze/Scheiben; alle 5 min alle Spiele. Pausiert bei verdecktem Tab. |
+
+Migration `010_besucher_abruf.sql`: Trigger setzt `matches.updated_at` bei jeder Änderung; Löschen/Ändern einer Aufnahme markiert das Spiel als geändert; Indizes für die Abfragen. Tests: `test/live-poll.test.mjs`, `test/db_test_abruf.sql`.
+
 ## Notbetrieb, Verbindungsanzeige & Export
 
 - **Verbindungsanzeige** (`js/ui/connection.js`): TV, Turnierleitung und Live-Ansicht prüfen alle 15 s den Server; bei Ausfall roter Balken „Keine Verbindung seit … – Stand von hh:mm“, danach automatisches Neuladen.

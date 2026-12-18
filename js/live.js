@@ -28,7 +28,7 @@ async function start() {
     if (!TID) return msg('Turnier nicht gefunden', 'Kein öffentliches Turnier mit dieser ID.');
   }
   if (!TID) return msg('Kein Turnier gewählt', 'Bitte den QR-Code für Besucher scannen oder auf der Startseite die Turnier-ID eingeben.');
-  try { L = await createLive(TID, render); const db = await api(); watchConnection({ping: () => db.ping(), onBack: () => L.reload()}); }
+  try { L = await createLive(TID, render, {realtime: false}); const db = await api(); watchConnection({ping: () => db.ping(), onBack: () => L.reload()}); }
   catch (e) { return msg('Turnier nicht gefunden', /JSON object|0 rows|PGRST116/i.test(String(e.message)) ? 'Dieses Turnier gibt es nicht oder es ist nicht öffentlich.' : errText(e)); }
   render();
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') L.reload(); });

@@ -9,4 +9,5 @@ $PSQL -d postgres -c "drop database if exists dart_test" -c "create database dar
 $PSQL -d dart_test -f test/stub.sql
 for f in supabase/migrations/*.sql; do $PSQL -d dart_test -f "$f"; done
 $PSQL -d dart_test -f test/db_test.sql
+$PSQL -d dart_test -f test/db_test_abruf.sql
 echo "Datenbank-Tests: alle bestanden"
