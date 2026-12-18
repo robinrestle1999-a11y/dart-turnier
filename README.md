@@ -155,7 +155,7 @@ Knopf **„? Hilfe“** unten rechts (am Counter oben rechts) auf Startseite, Tu
 
 ## Darstellung je Turnier
 
-Turnier › Einstellungen › **Darstellung**: Farbpalette (Klassik, Vereinsrot, Nachtblau, Schwarz-Gold, Pub, Hell), optional eigene Vereinsfarbe und eigenes Logo (ersetzt die Dartscheibe oben links). Gilt für Hallen-Bildschirm, Live-Ansicht und Counter; die Turnierleitung bleibt in Standardfarben.
+Turnier › Einstellungen › **Darstellung**: Farbpalette (Klassik, FV Fulgenstadt Schwarz-Rot-Weiß, Nachtblau, Schwarz-Gold, Pub, Hell), optional eigene Vereinsfarbe und eigenes Logo (ersetzt die Dartscheibe oben links). Gilt für Hallen-Bildschirm, Live-Ansicht und Counter; die Turnierleitung bleibt in Standardfarben.
 
 - `tournaments.theme` (jsonb: `palette`, `brand`, `logo` = Versionskennung), Logo als verkleinerte Data-URL in `tournament_logos` (max. 400 KB, Lesen wie das Turnier, Schreiben für Verwalter; Counter per `counter_logo(token)`).
 - `js/ui/theme.js`: Paletten, `applyTheme`, `setLogo`, `themeKeeper` (lädt das Logo nur bei Änderung). Alle Farben in `css/*.css` laufen über CSS-Variablen; Mischtöne per `color-mix` mit Rückfallfarbe für ältere TV-Browser.

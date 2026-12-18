@@ -67,7 +67,7 @@ export const TOPICS = [
 </ul>
 <p><b>Legs/Sets je Runde</b> stellst du nicht hier ein, sondern nach der Auslosung unter „Auslosung & Baum › Spielformat je Runde“ – das geht sogar noch während des Turniers.</p>
 <h4>Darstellung</h4>
-<p>Farbpalette (z. B. Vereinsrot, Nachtblau, Hell für helle Räume), optional eine <b>eigene Vereinsfarbe</b> und ein <b>eigenes Logo</b>, das oben links statt der Dartscheibe erscheint. Gilt für Hallen-Bildschirm, Live-Ansicht und Counter dieses Turniers; die Vorschau zeigt, wie es wirkt. Die Turnierleitung selbst bleibt in den Standardfarben.</p>
+<p>Farbpalette (z. B. FV Fulgenstadt in Schwarz-Rot-Weiß, Nachtblau, Hell für helle Räume), optional eine <b>eigene Vereinsfarbe</b> und ein <b>eigenes Logo</b>, das oben links statt der Dartscheibe erscheint. Gilt für Hallen-Bildschirm, Live-Ansicht und Counter dieses Turniers; die Vorschau zeigt, wie es wirkt. Die Turnierleitung selbst bleibt in den Standardfarben.</p>
 <h4>Zugang für Helfer</h4>
 <p>Hier siehst du die Turnier-ID und setzt/änderst das Turnier-Passwort. <b>Passwort ändern</b> und <b>Turnier löschen</b> dürfen nur Admins oder wer das Turnier angelegt hat – Helfer sehen diese Knöpfe nicht.</p>
 <h4>Turnier löschen</h4>

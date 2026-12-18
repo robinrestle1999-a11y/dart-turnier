@@ -55,7 +55,7 @@ with sync_playwright() as p:
     pg = newpage(1920, 1080); pg.goto(base + '&empty=1'); pg.wait_for_selector('.h-wait')
     ok('Halle: Wartebildschirm sagt, dass noch kein Turnierbaum existiert', 'noch kein Turnierbaum' in pg.inner_text('.h-wait-info'))
     pg = newpage(1920, 1080); pg.goto(base + '&theme=rot&logo=1'); pg.wait_for_selector('.h-card'); pg.wait_for_timeout(400)
-    ok('Halle: Farbpalette angewendet', pg.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()").upper() == '#140E0F')
+    ok('Halle: Farbpalette angewendet', pg.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()").upper() == '#0A0A0A')
     ok('Halle: eigenes Logo statt Dartscheibe', pg.evaluate("document.documentElement.classList.contains('has-logo')"))
     pg = newpage(390, 844); pg.goto(f'http://127.0.0.1:{port}/test/live_ui.html?t=T1&page=live&theme=hell'); pg.wait_for_selector('.lv-head')
     ok('Live: helle Palette', pg.evaluate("getComputedStyle(document.documentElement).colorScheme") == 'light')
