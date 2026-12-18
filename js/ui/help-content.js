@@ -194,6 +194,7 @@ export const TOPICS = [
   <li><b>Ergebnisse</b>: alle beendeten Spiele</li>
 </ul>
 <p>Voraussetzung: In den Turnier-Einstellungen ist <b>„Für Besucher sichtbar“</b> eingeschaltet. Zuschauer können nichts ändern.</p>
+<p><b>Spielzusammenfassung:</b> Im Turnierbaum oder unter „Ergebnisse“ ein beendetes oder laufendes Spiel antippen – dann erscheinen Average, erste 9 Darts, höchste Aufnahme, 180er/140+/100+, höchstes Finish, bestes Leg, Checkout-Quote (wenn Darts aufs Doppel abgefragt werden) und alle Legs. Das geht genauso in der Turnierleitung (Turnierbaum und „Zuletzt beendet“).</p>
 <p>Die Zuschauer-Handys holen sich alle paar Sekunden nur die Änderungen ab (keine dauerhafte Echtzeit-Verbindung). So bleiben auch bei sehr vielen Zuschauern TV, Counter und Turnierleitung schnell. Liegt das Handy in der Tasche, pausiert der Abruf.</p>`},
 
   {id: 'spieler', group: 'Für Admins', title: 'Spielerdatenbank', html: `

@@ -153,6 +153,10 @@ Turnierleitung › Hallen-Bildschirm › **Auslosungs-Show**: zeigt die festgesc
 
 Knopf **„? Hilfe“** unten rechts (am Counter oben rechts) auf Startseite, Turnierleitung, Counter und Live-Ansicht. Öffnet direkt das Thema zur aktuellen Seite; 16 Themen von „Was kann das Tool?“ bis „Wenn etwas nicht klappt“, mit Suche und „Weiter“ zum Durchlesen. Texte stehen in `js/ui/help-content.js`.
 
+## Spielzusammenfassung
+
+Klick auf ein beendetes/laufendes Spiel im Turnierbaum oder in den Ergebnissen (Live-Ansicht und Turnierleitung) öffnet `js/ui/match-summary.js`: Average, erste 9, höchste Aufnahme, 180/140+/100+, höchstes Finish, bestes Leg, Checkout-Quote (nur wenn Darts aufs Doppel erfasst werden), Leg-Verlauf. Berechnung über `computeStats` aus den gespeicherten Aufnahmen; Spiele mit Ergebnis von Hand haben keine Wurfdaten.
+
 ## Darstellung je Turnier
 
 Turnier › Einstellungen › **Darstellung**: Farbpalette (Klassik, FV Fulgenstadt Schwarz-Rot-Weiß, Nachtblau, Schwarz-Gold, Pub, Hell), optional eigene Vereinsfarbe und eigenes Logo (ersetzt die Dartscheibe oben links). Gilt für Hallen-Bildschirm, Live-Ansicht und Counter; die Turnierleitung übernimmt sie, solange ein Turnier geöffnet ist (Übersicht und Anmeldung bleiben Standard).

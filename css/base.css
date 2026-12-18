@@ -257,3 +257,24 @@ body:has(.help-btn:not(.top)){padding-bottom:72px}
 .design-prev .dp-btn{background:var(--brand);color:var(--brand-ink);border-radius:6px;padding:3px 10px;font-weight:600}
 .design-prev .dp-live{color:var(--bad);font-weight:800}.design-prev .dp-ok{color:var(--ok);font-weight:700}
 input[type=color]{width:56px;height:40px;padding:3px;cursor:pointer}input[type=color]:disabled{opacity:.4;cursor:default}
+
+/* Spielzusammenfassung (Turnierbaum / Ergebnisse) */
+.ms{min-width:min(420px,80vw)}
+.ms-head{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;text-align:center}
+.ms-n{font-family:var(--head);font-weight:700;font-size:17px;overflow-wrap:anywhere}.ms-n.win{color:var(--ok)}
+.ms-res{font-family:var(--head);font-size:20px;white-space:nowrap}
+.ms-sub{text-align:center;margin:4px 0 10px}
+.ms-tbl{width:100%;border-collapse:collapse;font-size:15px}
+.ms-tbl th,.ms-tbl td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:center;text-transform:none;letter-spacing:0}
+.ms-tbl th{font-weight:400;color:var(--mut);font-size:13px}
+.ms-tbl td{font-family:var(--head);font-weight:700;font-size:17px;font-variant-numeric:tabular-nums;width:30%}
+.ms-tbl td.top{color:var(--ok)}
+.ms-h{margin:14px 0 6px;font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+.ms-legs{display:flex;flex-direction:column;gap:2px;font-size:13px}
+.ms-leg{display:grid;grid-template-columns:4.5em 1fr 1fr;gap:8px;padding:4px 6px;border-radius:6px;background:var(--panel2)}
+.ms-leg span{text-align:center;color:var(--mut)}.ms-leg span.win{color:var(--ink);font-weight:600}
+.ms-lno{text-align:left!important;font-weight:600}
+.ms-leg.open{opacity:.7}
+[data-match],[data-sum]{cursor:pointer}
+.ms-leg small{display:block;font-size:11px;font-weight:400;color:var(--ok)}
+.ms-leg{align-items:center}

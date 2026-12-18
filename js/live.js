@@ -11,6 +11,7 @@ import {renderBracket, viewFromDb} from './ui/bracket-view.js';
 import {setupFullscreen} from './ui/fullscreen.js';
 import {setupHelp} from './ui/help.js';
 import {themeKeeper} from './ui/theme.js';
+import {openSummary} from './ui/match-summary.js';
 setupHelp({context: () => 'live', position: 'bottom'});
 setupFullscreen({auto: false});
 
@@ -56,6 +57,12 @@ function render() {
   app.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; setUrl(); render(); window.scrollTo(0, 0); });
   app.querySelectorAll('[data-board]').forEach(b => b.onclick = () => { boardFilter = b.dataset.board ? +b.dataset.board : null; setUrl(); render(); });
   app.querySelectorAll('[data-stat]').forEach(b => b.onclick = () => { statKey = b.dataset.stat; render(); });
+  // Spielzusammenfassung: Klick auf ein Spiel im Turnierbaum oder in den Ergebnissen
+  app.querySelectorAll('[data-match],[data-sum]').forEach(el => el.onclick = () => {
+    const m = el.dataset.sum ? S.matches.find(x => x.id === el.dataset.sum) : S.matches.find(x => x.key === el.dataset.match);
+    if (!m || !m.entry_a || !m.entry_b || !['done', 'live'].includes(m.status)) return;
+    openSummary(m, {nameA: entryName(S, m.entry_a), nameB: entryName(S, m.entry_b), round: roundOf(S, m).name || '', loadVisits: async () => S.byMatch[m.id] || []});
+  });
   window.scrollTo(0, scrollY);
 }
 
@@ -79,7 +86,7 @@ function resultLine(S, m) {
   const sets = (m.sets_to_win || 0) > 0;
   const sc = sets ? `${m.sets_a}:${m.sets_b}` : `${m.legs_total_a}:${m.legs_total_b}`;
   const w = s => m.winner === m['entry_' + s] ? 'win' : '';
-  return `<div class="li res"><span class="${w('a')}">${esc(entryName(S, m.entry_a))}</span><b>${m.result_source === 'walkover' ? 'k.l.' : sc}</b><span class="${w('b')}">${esc(entryName(S, m.entry_b))}</span><small>${esc(roundOf(S, m).name || '')}</small></div>`;
+  return `<div class="li res" data-sum="${esc(m.id)}" role="button" tabindex="0" title="Spielzusammenfassung"><span class="${w('a')}">${esc(entryName(S, m.entry_a))}</span><b>${m.result_source === 'walkover' ? 'k.l.' : sc}</b><span class="${w('b')}">${esc(entryName(S, m.entry_b))}</span><small>${esc(roundOf(S, m).name || '')}</small></div>`;
 }
 
 /* ---------- Turnierbaum ---------- */
@@ -87,7 +94,8 @@ function secTree(S) {
   if (!S.matches.length) return `<div class="card mut">Die Auslosung steht noch aus.</div>`;
   const names = Object.fromEntries(S.entries.map(e => [e.id, e.name]));
   const boards = Object.fromEntries(S.boards.map(b => [b.id, b.number]));
-  return `<div class="card tree">${renderBracket(S.rounds, viewFromDb(S.rounds, S.matches, names, boards))}</div>
+  return `<div class="card tree">${renderBracket(S.rounds, viewFromDb(S.rounds, S.matches, names, boards), {clickable: true})}</div>
+    <p class="small mut" style="padding:0 4px">Tipp: Ein beendetes oder laufendes Spiel antippen – dann erscheint die Spielzusammenfassung.</p>
     <p class="small mut" style="padding:0 4px">Seitlich wischen, um alle Runden zu sehen.</p>`;
 }
 

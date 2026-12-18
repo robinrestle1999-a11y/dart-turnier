@@ -39,6 +39,15 @@ with sync_playwright() as p:
     pg.screenshot(path=f'{OUT}/l4_baum.png', full_page=True)
     pg.click('[data-tab="ergebnisse"]'); pg.wait_for_selector('.li.res'); ok('Ergebnisse', pg.locator('.li.res').count() == 7)
     pg.screenshot(path=f'{OUT}/l3_ergebnisse.png', full_page=True)
+    pg.locator('.li.res[data-sum]').first.click(); pg.wait_for_selector('.ms-head')
+    txt = pg.inner_text('.ms')
+    ok('Spielzusammenfassung aus Ergebnissen', 'Ø 3 Darts' in txt or 'keine Wurfdaten' in txt)
+    pg.screenshot(path=f'{OUT}/l4_zusammenfassung.png')
+    pg.click('.modal button:has-text("Schließen")')
+    pg.click('[data-tab="baum"]'); pg.wait_for_selector('.bracket')
+    pg.locator('.br-match.st-done[data-match]').first.click(); pg.wait_for_selector('.ms-head')
+    ok('Spielzusammenfassung aus dem Turnierbaum', pg.locator('.ms-head').count() == 1)
+    pg.click('.modal button:has-text("Schließen")')
 
     base = f'http://127.0.0.1:{port}/test/live_ui.html?t=T1&page=tv'
     tv = newpage(1920, 1080)

@@ -10,6 +10,7 @@ import {drawTarget} from '../tv-draw.js';
 import {downloadPackage} from '../notfall/package.js';   // fest geladen: Paket geht auch, wenn das Netz schon weg ist
 import {generateBracket, drawOrder, initState, defaultFormats, formatLabel} from '../engine/bracket.js';
 import {renderBracket, viewFromDb, viewFromEngine, matchLabel} from '../ui/bracket-view.js';
+import {openSummary} from '../ui/match-summary.js';
 import {PALETTES, DEFAULT_PALETTE, themeVars, shrinkImage, themeKeeper, applyTheme, setLogo} from '../ui/theme.js';
 
 const TABS = [
@@ -54,6 +55,17 @@ export async function renderTournament(main, ctx, tid, tab) {
     const sec = main.querySelector('#sec');
     ({einstellungen: secSettings, startplaetze: secEntries, scheiben: secBoards, baum: secBracket, spielbetrieb: secPlay, halle: secScreen, notfall: secNotfall}[tab] || secEntries)(sec);
   };
+
+  // Spielzusammenfassung: Klick auf ein Spiel im Turnierbaum oder in den Ergebnissen
+  const onSumClick = e => {
+    const el = e.target.closest('[data-match],[data-sum]');
+    if (!el || !main.contains(el) || e.target.closest('button,a,input,select')) return;
+    const m = el.dataset.sum ? S.matches.find(x => x.id === el.dataset.sum) : S.matches.find(x => x.key === el.dataset.match);
+    if (!m || !m.entry_a || !m.entry_b || !['done', 'live'].includes(m.status)) return;
+    const nm = Object.fromEntries(S.entries.map(x => [x.id, x.name]));
+    openSummary(m, {nameA: nm[m.entry_a] || '?', nameB: nm[m.entry_b] || '?', round: (S.rounds.find(r => r.id === m.round_id) || {}).name || '', loadVisits: () => db.listMatchVisits(m.id)});
+  };
+  main.addEventListener('click', onSumClick);
 
   /* ================= Darstellung ================= */
   let design = null;                      // Entwurf {palette, brand, logo}, logoData für die Vorschau
@@ -455,7 +467,7 @@ export async function renderTournament(main, ctx, tid, tab) {
         ${canStart ? `<p class="small mut">„Turnier starten“ belegt die freien Scheiben mit den ersten Spielen. ${S.boards.some(b => b.active) ? '' : '<b>Lege vorher Scheiben an.</b>'}</p>` : ''}
       </div>
       ${formatTable(S.rounds, formats, true, true)}
-      <div class="card" style="margin-top:16px;overflow:auto">${renderBracket(S.rounds, viewFromDb(S.rounds, S.matches, names(), boards))}</div>`;
+      <div class="card" style="margin-top:16px;overflow:auto">${renderBracket(S.rounds, viewFromDb(S.rounds, S.matches, names(), boards), {clickable: true})}</div>`;
     sec.querySelectorAll('[data-fs],[data-fl]').forEach(sel => sel.onchange = () => {
       const k = sel.dataset.fs || sel.dataset.fl; sec.querySelector(`[data-fsave="${k}"]`).hidden = false;
     });
@@ -536,7 +548,7 @@ export async function renderTournament(main, ctx, tid, tab) {
         : '<p class="mut small">Keine wartenden Spiele.</p>'}</div>
       <div class="card stack" style="margin-top:16px"><div class="row"><h2 style="margin:0">${S.showAllDone ? 'Alle Ergebnisse' : 'Zuletzt beendet'}</h2><div class="spacer"></div>
           ${allDone.length > 12 ? `<button class="btn ghost small" id="allDone">${S.showAllDone ? 'Nur die letzten 12' : `Alle ${allDone.length} anzeigen`}</button>` : ''}</div>
-        ${done.length ? `<table class="tbl"><tbody>${done.map(m => `<tr><td>${esc(nm[m.entry_a])} <b>${score(m)}</b> ${esc(nm[m.entry_b])}
+        ${done.length ? `<table class="tbl"><tbody>${done.map(m => `<tr><td data-sum="${m.id}" title="Spielzusammenfassung">${esc(nm[m.entry_a])} <b>${score(m)}</b> ${esc(nm[m.entry_b])}
           <div class="small mut">${esc(rmap[m.round_id]?.name || '')} · Sieger: ${esc(nm[m.winner] || '')}${m.result_source === 'admin' ? ' · von Hand' : m.result_source === 'walkover' ? ' · kampflos' : ''}</div></td>
           <td style="text-align:right"><button class="btn ghost small" data-res="${m.id}">Korrigieren</button></td></tr>`).join('')}</tbody></table>`
         : '<p class="mut small">Noch keine Ergebnisse.</p>'}</div>`;
@@ -798,7 +810,7 @@ export async function renderTournament(main, ctx, tid, tab) {
   // Verbindung wieder da (Hinweis kommt aus admin.js) → neu laden
   const back = () => { if (!document.querySelector('.modal-back')) refresh().catch(() => {}); };
   addEventListener('dart:reconnected', back);
-  ctx.setCleanup(() => { clearTimeout(timer); unsub && unsub(); removeEventListener('dart:reconnected', back); applyTheme({}); setLogo(null); });
+  ctx.setCleanup(() => { clearTimeout(timer); unsub && unsub(); removeEventListener('dart:reconnected', back); applyTheme({}); setLogo(null); main.removeEventListener('click', onSumClick); });
 
   draw();
 }
