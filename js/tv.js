@@ -17,6 +17,7 @@ import {formatLabel} from './engine/bracket.js';
 import {renderBracket, viewFromDb} from './ui/bracket-view.js';
 import {setupFullscreen} from './ui/fullscreen.js';
 import {createDrawShow} from './tv-draw.js';
+import {watchConnection} from './ui/connection.js';
 setupFullscreen({hideIdle: 4000});
 
 const app = document.getElementById('app');
@@ -32,6 +33,7 @@ async function start() {
   if (!TID && params.get('id')) { try { TID = await (await api()).publicTournamentId(params.get('id')); } catch { TID = null; } }
   if (!TID) return msg('Hallen-Bildschirm: Link aus der Turnierleitung öffnen (Turnier › Hallen-Bildschirm).');
   try { L = await createLive(TID, () => paint(false)); } catch (e) { return msg(errText(e)); }
+  { const db = await api(); watchConnection({ping: () => db.ping(), onBack: () => L.reload(), variant: 'conn-tv'}); }
   try { qr = await qrSvg(appUrl('live.html', {t: TID}), 4); } catch { qr = ''; }
   paint(true);
   setInterval(() => { tick++; paint(true); }, SEC * 1000);

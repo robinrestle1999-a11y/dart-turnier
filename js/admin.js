@@ -14,6 +14,12 @@ import {renderPlayers} from './admin/players.js';
 import {renderTournament} from './admin/tournament.js';
 import {STATUS_LABEL, FORMAT_LABEL} from './admin/labels.js';
 import {setupHelp} from './ui/help.js';
+import {watchConnection} from './ui/connection.js';
+api().then(db => watchConnection({
+  ping: () => db.ping(),
+  onBack: () => dispatchEvent(new Event('dart:reconnected')),
+  hint: () => { const m = location.hash.match(/^#\/turnier\/([^/]+)/); return m ? `Dauert es länger? <a href="#/turnier/${m[1]}/notfall">Notbetrieb starten</a>` : ''; },
+})).catch(() => {});
 setupHelp({context: () => {
   const seg = document.querySelector('.seg [data-mode].on');           // Anmeldeseite
   if (seg) return {open: 'oeffnen', new: 'neu', admin: 'zugang'}[seg.dataset.mode];

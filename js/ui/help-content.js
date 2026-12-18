@@ -218,10 +218,13 @@ export const TOPICS = [
   <li>Startplätze eintragen (Teams, Setzliste falls gewünscht)</li>
   <li>Scheiben anlegen, QR-Codes drucken</li>
   <li>Probelauf: ein Spiel am Handy zählen, Hallen-Bildschirm testen</li>
+  <li>Am Vortag: Turnierleitung einmal öffnen (die Datenbank „schläft“ sonst evtl. ein)</li>
 </ul>
 <h4>Aufbau in der Halle</h4>
 <ul class="help-check">
   <li>WLAN prüfen (an der hintersten Scheibe!)</li>
+  <li>Handy-Hotspot als Reserve: alle Tablets und den TV einmal damit verbinden</li>
+  <li>HDMI-Kabel vom Laptop der Turnierleitung zum TV bereitlegen</li>
   <li>QR-Blätter an die Scheiben, Tablets scannen den Code und laden</li>
   <li>TV: Hallen-Bildschirm-Link öffnen, einmal klicken (Vollbild)</li>
   <li>Turnierleitung auf Laptop/Handy geöffnet</li>
@@ -232,16 +235,47 @@ export const TOPICS = [
   <li>Auslosen → Festschreiben → Format je Runde prüfen</li>
   <li>Hallen-Bildschirm auf <b>Auslosungs-Show</b> – Paarungen ziehen</li>
   <li>Bildschirm auf „Turnierbetrieb“ → Turnier starten</li>
+  <li><b>Notfallpaket herunterladen</b> (Reiter „Notfall & Export“) – und nach jeder Runde erneuern</li>
   <li>Ansage: „Bitte auf den TV achten, wer an welche Scheibe muss“</li>
 </ul>
 <h4>Finale</h4>
 <ul class="help-check">
   <li>Hallen-Bildschirm auf <b>Bühne</b> mit dem Finalspiel stellen</li>
   <li>Danach „Automatisch“ → Siegertreppchen, oder Ansage für die Siegerehrung</li>
+  <li>Zum Schluss: Excel-Export fürs Archiv</li>
 </ul>`},
+
+  {id: 'notfall', group: 'Praxis', title: 'Notbetrieb ohne Internet & Export', html: `
+<p>Fällt WLAN oder Internet aus, zeigen TV, Turnierleitung und Handys oben bzw. unten einen roten Balken <b>„Keine Verbindung“</b> mit der Uhrzeit des letzten Stands.</p>
+<h4>Kurzer Ausfall (wenige Minuten)</h4>
+<ul>
+  <li>Einfach weiterspielen: Die Counter zählen offline weiter und senden alles nach, sobald das Netz zurück ist.</li>
+  <li>Laufende Spiele zu Ende spielen und „Ergebnis bestätigen“. Das <b>nächste</b> Spiel kommt aber erst auf die Scheibe, wenn wieder Verbindung da ist.</li>
+  <li>Handy-Hotspot einschalten – vorbereitete Geräte wechseln von selbst.</li>
+</ul>
+<h4>Längerer Ausfall: Notbetrieb</h4>
+<ol>
+  <li>Auf dem Laptop das zuletzt heruntergeladene <b>Notfallpaket</b> (Datei „Notfallpaket … .html“ in den Downloads) per Doppelklick öffnen. Kein Internet nötig.</li>
+  <li>Der Turnierstand ist drin: Scheiben, Warteschlange, Turnierbaum.</li>
+  <li>Spieler zählen mit eigenen Geräten, einer Scorer-App oder auf Papier und melden das Ergebnis an die Turnierleitung → <b>„Ergebnis eintragen“</b>. Sieger und Verlierer rücken automatisch weiter, die Scheibe bekommt das nächste Spiel.</li>
+  <li><b>Hallenansicht öffnen</b> → das neue Fenster per HDMI auf den TV ziehen, Doppelklick = Vollbild.</li>
+  <li>Zwischendurch <b>„Ergebnisse sichern“</b> (speichert eine kleine Datei).</li>
+</ol>
+<p class="mut">Nur in <b>einem</b> Fenster eintragen. Die Eingaben bleiben auch nach einem Neustart des Laptops erhalten.</p>
+<h4>Netz wieder da</h4>
+<ol>
+  <li>Im Notfallpaket „Ergebnisse sichern“.</li>
+  <li>Turnierleitung → Reiter <b>„Notfall & Export“</b> → „Ergebnisse aus Notbetrieb übernehmen“ → Datei wählen.</li>
+  <li>Alles wird der Reihe nach eingetragen. Passt etwas nicht (z. B. weil ein Counter dasselbe Spiel anders beendet hat), steht es unter „Bitte prüfen“ – dort steht auch, wie man es löst. Mehrfaches Hochladen schadet nicht.</li>
+</ol>
+<p class="mut">Für Spiele im Notbetrieb gibt es nur das Ergebnis, keine Statistik (Average, 180er).</p>
+<h4>Excel-Export</h4>
+<p>Im selben Reiter: Excel-Datei mit Übersicht und Platzierungen, Startplätzen samt Statistik, allen Spielen, Ranglisten und allen Aufnahmen – fürs Archiv oder eine „Hall of Fame“. Dafür ist Internet nötig.</p>`},
 
   {id: 'probleme', group: 'Praxis', title: 'Wenn etwas nicht klappt', html: `
 <dl class="help-faq">
+  <dt>WLAN / Internet weg</dt>
+  <dd>Kurz: weiterspielen, Counter senden nach. Länger: Notfallpaket öffnen – siehe <a href="#" data-topic="notfall">Notbetrieb ohne Internet</a>.</dd>
   <dt>Am Counter steht „Warte auf das nächste Spiel“, obwohl Spieler warten</dt>
   <dd>Spielbetrieb öffnen → „Freie Scheiben belegen“. Ist die Scheibe deaktiviert? (Scheiben & QR)</dd>
   <dt>Tablet ist leer / abgestürzt</dt>

@@ -7,12 +7,13 @@ import {errText} from '../db.js';
 import {STATUS_LABEL, FORMAT_LABEL, OUT_LABEL} from './labels.js';
 import {editPlayer, playerLabel} from './players.js';
 import {drawTarget} from '../tv-draw.js';
+import {downloadPackage} from '../notfall/package.js';   // fest geladen: Paket geht auch, wenn das Netz schon weg ist
 import {generateBracket, drawOrder, initState, defaultFormats, formatLabel} from '../engine/bracket.js';
 import {renderBracket, viewFromDb, viewFromEngine, matchLabel} from '../ui/bracket-view.js';
 
 const TABS = [
   ['einstellungen', 'Einstellungen'], ['startplaetze', 'Startplätze'], ['scheiben', 'Scheiben & QR'],
-  ['baum', 'Auslosung & Baum'], ['spielbetrieb', 'Spielbetrieb'], ['halle', 'Hallen-Bildschirm'],
+  ['baum', 'Auslosung & Baum'], ['spielbetrieb', 'Spielbetrieb'], ['halle', 'Hallen-Bildschirm'], ['notfall', 'Notfall & Export'],
 ];
 
 export async function renderTournament(main, ctx, tid, tab) {
@@ -44,7 +45,7 @@ export async function renderTournament(main, ctx, tid, tab) {
     const chip = main.querySelector('#codechip');
     if (chip) chip.onclick = async () => { try { await navigator.clipboard.writeText(t.code); toast('Turnier-ID kopiert'); } catch { toast('Turnier-ID: ' + t.code); } };
     const sec = main.querySelector('#sec');
-    ({einstellungen: secSettings, startplaetze: secEntries, scheiben: secBoards, baum: secBracket, spielbetrieb: secPlay, halle: secScreen}[tab] || secEntries)(sec);
+    ({einstellungen: secSettings, startplaetze: secEntries, scheiben: secBoards, baum: secBracket, spielbetrieb: secPlay, halle: secScreen, notfall: secNotfall}[tab] || secEntries)(sec);
   };
 
   /* ================= Einstellungen ================= */
@@ -630,10 +631,83 @@ export async function renderTournament(main, ctx, tid, tab) {
     } catch (e) { toast(errText(e)); }
   }
 
+  /* ================= Notfall & Export ================= */
+  function secNotfall(sec) {
+    let last = null; try { last = localStorage.getItem('dart:notfall-last:' + tid); } catch { /* egal */ }
+    const ago = last ? Math.round((Date.now() - Date.parse(last)) / 60000) : null;
+    const nDone = S.matches.filter(m => m.status === 'done').length;
+    sec.innerHTML = `
+      <div class="card stack"><h2 style="margin:0">Notbetrieb (ohne Internet)</h2>
+        <p>Fällt das Netz länger aus, läuft das Turnier mit dem <b>Notfallpaket</b> weiter: eine einzelne Datei, die per Doppelklick im Browser öffnet – ohne Internet. Darin: Scheiben, Warteschlange, Turnierbaum, <b>Ergebnis eintragen</b> (Spieler zählen mit eigenen Geräten oder Scorer-Apps und melden das Ergebnis) und eine <b>Hallenansicht</b> für den TV (per HDMI am Laptop).</p>
+        <div class="row"><button class="btn primary" id="nfDl">Notfallpaket herunterladen</button>
+          <span class="small ${ago == null || ago > 60 ? 'warn-text' : 'mut'}">${last ? `Zuletzt heruntergeladen vor ${ago < 1 ? 'weniger als 1' : ago} Min. (${new Date(last).toLocaleTimeString('de-DE', {hour: '2-digit', minute: '2-digit'})} Uhr)` : 'Auf diesem Gerät noch nicht heruntergeladen.'}</span></div>
+        <p class="small mut">Das Paket enthält den Stand <b>von jetzt</b> (${nDone} beendete Spiele). Am besten nach dem Turnierstart und dann nach jeder Runde neu herunterladen – die neueste Datei nehmen. Funktioniert auch, wenn das Netz schon weg ist (mit dem zuletzt geladenen Stand).</p></div>
+      <div class="card stack"><h2 style="margin:0">Ergebnisse aus Notbetrieb übernehmen</h2>
+        <p>Netz wieder da? Im Notfallpaket <b>„Ergebnisse sichern“</b> und die Datei hier hochladen. Die Ergebnisse werden der Reihe nach eingetragen, der Turnierbaum rückt weiter.</p>
+        <div class="row"><label class="btn"><input type="file" id="nfFile" accept=".json,application/json" hidden>Datei wählen …</label></div>
+        <div id="nfOut">${S.importSummary || ''}</div></div>
+      <div class="card stack"><h2 style="margin:0">Export</h2>
+        <p>Excel-Datei mit allen Startplätzen, Spielen und Ergebnissen, Ranglisten und Statistik je Startplatz – z. B. fürs Archiv oder eine „Hall of Fame“.</p>
+        <div class="row"><button class="btn" id="xlsx">Excel herunterladen</button></div></div>`;
+    sec.querySelector('#nfDl').onclick = async () => {
+      try { await load(); } catch { /* offline: zuletzt geladener Stand */ }
+      downloadPackage(S); toast('Notfallpaket gespeichert (Downloads)'); secNotfall(sec);
+    };
+    sec.querySelector('#nfFile').onchange = e => importNotfall(e.target.files[0], sec.querySelector('#nfOut'));
+    sec.querySelector('#xlsx').onclick = async () => {
+      const b = sec.querySelector('#xlsx'); b.disabled = true; b.textContent = 'Wird erstellt …';
+      try { const {exportXlsx} = await import('../export-xlsx.js'); await exportXlsx(db, tid); toast('Excel-Datei gespeichert'); }
+      catch (err) { toast('Export fehlgeschlagen: ' + errText(err)); }
+      b.disabled = false; b.textContent = 'Excel herunterladen';
+    };
+  }
+
+  /** Ergebnisse aus dem Notbetrieb nacheinander eintragen; Abweichungen werden gesammelt angezeigt */
+  async function importNotfall(file, out) {
+    if (!file) return;
+    let data;
+    try { data = JSON.parse(await file.text()); } catch { return toast('Die Datei ist keine Ergebnis-Datei aus dem Notbetrieb.'); }
+    if (data.type !== 'dart-notfall-ergebnisse') return toast('Die Datei ist keine Ergebnis-Datei aus dem Notbetrieb.');
+    if (data.tournament_id !== tid) return toast(`Die Datei gehört zu einem anderen Turnier (${data.name || data.code}).`);
+    const res = [...(data.results || [])].sort((a, b) => a.at.localeCompare(b.at));
+    if (!res.length) return toast('In der Datei sind keine Ergebnisse.');
+    if (!await confirmDialog('Ergebnisse übernehmen', `${res.length} Ergebnis${res.length === 1 ? '' : 'se'} aus dem Notbetrieb (gesichert ${new Date(data.exportedAt).toLocaleString('de-DE')}) jetzt eintragen?`, 'Übernehmen')) return;
+    const nm = id => (S.entries.find(e => e.id === id) || {}).name || '?';
+    const done = [], same = [], issues = [];
+    out.innerHTML = '<p class="mut">Wird eingetragen …</p>';
+    for (const r of res) {
+      let ms; try { ms = await db.listMatches(tid); } catch (e) { issues.push({r, why: 'Keine Verbindung – bitte später erneut hochladen (bereits Eingetragenes wird übersprungen).'}); break; }
+      const m = ms.find(x => x.key === r.key);
+      const wid = r.winner_side === 'a' ? r.entry_a : r.entry_b;
+      const txt = `${matchLabel(r.key)}: ${nm(r.entry_a)} – ${nm(r.entry_b)}`;
+      if (!m) { issues.push({r, txt, why: 'Spiel gibt es in der App nicht.'}); continue; }
+      if (['done', 'bye', 'skipped'].includes(m.status)) {
+        if (m.winner === wid) same.push(txt); else issues.push({r, txt, why: `In der App schon anders beendet (Sieger: ${nm(m.winner)}). Notbetrieb meldet: ${nm(wid)}.`});
+        continue;
+      }
+      if (m.entry_a !== r.entry_a || m.entry_b !== r.entry_b || !['ready', 'queued', 'live'].includes(m.status)) {
+        issues.push({r, txt, why: 'Paarung passt nicht zum Stand der App (ein Vorgängerspiel ging anders aus).'}); continue;
+      }
+      try {
+        await db.setResult(m.id, r.winner_side, r.sets_a, r.sets_b, r.legs_a, r.legs_b, r.walkover);
+        done.push(txt + (m.status === 'live' ? ' (lief noch am Counter – mit Notbetrieb-Ergebnis abgeschlossen)' : ''));
+      } catch (e) { issues.push({r, txt, why: errText(e)}); }
+    }
+    S.importSummary = `<div class="stack">
+      <p><b>${done.length}</b> übernommen · <b>${same.length}</b> waren schon eingetragen · <b class="${issues.length ? 'warn-text' : ''}">${issues.length}</b> mit Abweichung</p>
+      ${done.length ? `<details><summary>Übernommen</summary><ul>${done.map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>` : ''}
+      ${issues.length ? `<div class="card" style="border-color:var(--warn)"><b>Bitte prüfen</b><ul>${issues.map(i => `<li>${esc(i.txt || '')} – ${esc(i.why)}</li>`).join('')}</ul>
+        <p class="small mut">Diese Ergebnisse wurden nicht eingetragen. <b>So löst du das:</b> Stimmt das Ergebnis aus dem Notbetrieb, das betroffene Spiel im Spielbetrieb unter „Zuletzt beendet“ korrigieren und die Datei <b>noch einmal hochladen</b> – Eingetragenes wird übersprungen, der Rest folgt. Stimmt das Ergebnis in der App, die Folgespiele im Spielbetrieb von Hand eintragen.</p></div>` : ''}</div>`;
+    await refresh().catch(() => {});   // zeigt S.importSummary im neu gezeichneten Reiter
+  }
+
   let timer = null;
   const refresh = async () => { await load(); draw(); };
   const unsub = db.subscribeTournament(tid, () => { clearTimeout(timer); timer = setTimeout(() => { if (!document.querySelector('.modal-back')) refresh(); }, 400); });
-  ctx.setCleanup(() => { clearTimeout(timer); unsub && unsub(); });
+  // Verbindung wieder da (Hinweis kommt aus admin.js) → neu laden
+  const back = () => { if (!document.querySelector('.modal-back')) refresh().catch(() => {}); };
+  addEventListener('dart:reconnected', back);
+  ctx.setCleanup(() => { clearTimeout(timer); unsub && unsub(); removeEventListener('dart:reconnected', back); });
 
   draw();
 }

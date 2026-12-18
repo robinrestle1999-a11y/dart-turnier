@@ -196,6 +196,9 @@ export async function api() {
       return () => c.removeChannel(ch);
     },
 
+    /** Erreichbarkeit des Servers prüfen (wirft bei Fehler) */
+    async ping() { const r = await c.from('tournaments').select('id').limit(1); if (r.error) throw r.error; },
+
     /* ---------- Echtzeit ---------- */
     subscribeTournament(tid, cb) {
       const ch = c.channel('t-' + tid);

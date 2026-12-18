@@ -153,6 +153,14 @@ Turnierleitung › Hallen-Bildschirm › **Auslosungs-Show**: zeigt die festgesc
 
 Knopf **„? Hilfe“** unten rechts (am Counter oben rechts) auf Startseite, Turnierleitung, Counter und Live-Ansicht. Öffnet direkt das Thema zur aktuellen Seite; 16 Themen von „Was kann das Tool?“ bis „Wenn etwas nicht klappt“, mit Suche und „Weiter“ zum Durchlesen. Texte stehen in `js/ui/help-content.js`.
 
+## Notbetrieb, Verbindungsanzeige & Export
+
+- **Verbindungsanzeige** (`js/ui/connection.js`): TV, Turnierleitung und Live-Ansicht prüfen alle 15 s den Server; bei Ausfall roter Balken „Keine Verbindung seit … – Stand von hh:mm“, danach automatisches Neuladen.
+- **Notfallpaket** (`js/notfall/`): Turnierleitung › *Notfall & Export* › „Notfallpaket herunterladen“ erzeugt **eine HTML-Datei** mit eingebettetem Turnierstand und Notfall-App (Scheiben, Warteschlange, Baum, Ergebnis eintragen, Hallenansicht `#halle` fürs HDMI-Fenster). Läuft per Doppelklick ohne Server; Stand liegt im Browser-Speicher (nur das Hauptfenster schreibt, mit Versionszähler). Baumlogik = Datenbankregeln (`_try_resolve/_place/_forward/_assign_boards`).
+- **Rückimport**: „Ergebnisse sichern“ im Paket → JSON → *Ergebnisse aus Notbetrieb übernehmen*. Trägt der Reihe nach per `admin_set_result` ein, überspringt Vorhandenes, listet Abweichungen. Mehrfaches Hochladen ist unschädlich.
+- **Excel-Export** (`js/export-xlsx.js`, SheetJS per CDN): Übersicht/Platzierungen, Startplätze mit Statistik, Spiele, Ranglisten, Aufnahmen.
+- Test: `test/ui_notfall_test.py` spielt ein komplettes Turnier im Notbetrieb und spielt es zurück (Mock rechnet mit der Original-Engine → jede Abweichung fällt auf). `NF_N`, `NF_SEED`, `NF_CONFLICT=1`, `XLSX_LIB` steuern Varianten.
+
 ## Vollbild
 
 Browser schalten aus Sicherheitsgründen nie von selbst in den Vollbildmodus – es braucht einen Tipp, Klick oder Tastendruck.

@@ -3,6 +3,7 @@
    Bereiche: Live (alle Scheiben oder eine), Turnierbaum, Statistik, Ergebnisse
    ========================================================================= */
 import {isConfigured, errText, api} from './db.js';
+import {watchConnection} from './ui/connection.js';
 import {esc, fmtDate} from './ui/common.js';
 import {createLive, boardsView, rankings, totals, standings, entryName, roundOf} from './live-data.js';
 import {liveCard} from './ui/live-card.js';
@@ -27,7 +28,7 @@ async function start() {
     if (!TID) return msg('Turnier nicht gefunden', 'Kein öffentliches Turnier mit dieser ID.');
   }
   if (!TID) return msg('Kein Turnier gewählt', 'Bitte den QR-Code für Besucher scannen oder auf der Startseite die Turnier-ID eingeben.');
-  try { L = await createLive(TID, render); }
+  try { L = await createLive(TID, render); const db = await api(); watchConnection({ping: () => db.ping(), onBack: () => L.reload()}); }
   catch (e) { return msg('Turnier nicht gefunden', /JSON object|0 rows|PGRST116/i.test(String(e.message)) ? 'Dieses Turnier gibt es nicht oder es ist nicht öffentlich.' : errText(e)); }
   render();
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') L.reload(); });

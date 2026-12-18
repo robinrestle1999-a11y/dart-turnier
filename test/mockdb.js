@@ -181,6 +181,7 @@ window.__DART_DB__ = {
   async listVisits(tid) { return D.visits.filter(v => v.tournament_id === tid); },
   async listMatchVisits(mid) { return D.visits.filter(v => v.match_id === mid); },
   async entryMembers(tid) { return D.members.filter(m => m.tid === tid); },
+  async ping() { if (window.__OFFLINE__) throw new Error('offline'); },
   subscribeLive(tid, onMatch, onVisit) { this._onVisit = onVisit; this._onMatch = onMatch; return () => {}; },
   async _screen(sc) { await this.saveTournament({id: 'T1', screen: sc}); this._onMatch && this._onMatch({}); },
   _pushVisit(v) { D.visits.push(v); this._onVisit && this._onVisit({eventType: 'INSERT', new: v}); },
