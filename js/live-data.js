@@ -8,7 +8,7 @@ import {placements} from './engine/bracket.js';
 
 /* Besucher-Handys nutzen keine Echtzeit-Verbindung (Supabase Free: max. 200 Verbindungen,
    100 Nachrichten/s), sondern fragen nur Änderungen seit dem letzten Abruf ab. */
-export const POLL_MS = 5000, SLOW_MS = 30000, FULL_MS = 300000, OVERLAP_MS = 15000;
+export const POLL_MS = 5000, SLOW_MS = 30000, FULL_MS = 300000, OVERLAP_MS = 15000, FINISHED_MS = 60000;
 
 export async function createLive(tid, onUpdate, {realtime = true, doc = globalThis.document} = {}) {
   const db = await api();
@@ -106,7 +106,10 @@ export function pollMode(db, tid, S, index, loadAll, onUpdate, doc) {
     } catch { /* offline – nächster Versuch */ } finally { busy = false; }
   };
   const hidden = () => !!(doc && doc.hidden);
-  const schedule = () => { clearInterval(timer); timer = hidden() ? null : setInterval(tick, POLL_MS); };
+  // nach Turnierende ändert sich kaum noch etwas → nur noch einmal pro Minute nachfragen
+  let curMs = 0;
+  const wantMs = () => (S.t && S.t.status === 'finished' ? FINISHED_MS : POLL_MS);
+  const schedule = () => { clearInterval(timer); curMs = wantMs(); timer = hidden() ? null : setInterval(async () => { await tick(); if (wantMs() !== curMs) schedule(); }, curMs); };
   const onVis = () => { schedule(); if (!hidden()) tick(); };
   if (doc && doc.addEventListener) doc.addEventListener('visibilitychange', onVis);
   schedule();

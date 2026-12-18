@@ -2,6 +2,7 @@
 import {generateBracket, drawOrder, defaultFormats} from '../js/engine/bracket.js';
 const db = window.__DART_DB__;
 const TID = 'T1';
+const qp0 = new URLSearchParams(location.search), EMPTY = !!qp0.get('empty');
 const names = ['Anna', 'Ben', 'Chris', 'Dani', 'Emil', 'Fritz', 'Gabi', 'Hans', 'Ines', 'Jonas', 'Kai'];
 await db.saveTournament({id: TID, name: 'Vereins-Dartturnier 2026', event_date: '2026-12-28'});
 const entries = [];
@@ -9,6 +10,7 @@ for (const n of names) { const p = await db.savePlayer({name: n, walkon_song: n 
 entries.push(await db.saveEntry({tournament_id: TID, kind: 'team', name: 'Die Doppelpacker', checked_in: true}, []));
 db._addMember({tid: TID, entry_id: entries[0].id, player_name: 'Anna', walkon_song: 'Sweet Caroline'});
 for (let i = 1; i <= 4; i++) await db.addBoard(TID, i);
+if (!EMPTY) {
 let seed = 7; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
 const b = generateBracket({format: 'double_ko', entries: drawOrder(entries.map(e => e.id), [], rnd)});
 await db.createBracket(TID, b, defaultFormats(b));
@@ -43,7 +45,15 @@ v[v.length - 1].side = 'b'; v[v.length - 1].entry_id = live.entry_b;
 v.push({id: uid(), tournament_id: TID, match_id: live.id, entry_id: live.entry_a, side: 'a', seq_no: seq.n++, set_no: 1, leg_no: 2, visit_no: 1, score: 140, darts: 3, bust: false, checkout: false});
 db._addVisits(v);
 window.__LIVE_MATCH__ = live;
+}
 const qp = new URLSearchParams(location.search);
+if (qp.get('theme') || qp.get('brand')) await db.saveTournament({id: TID, theme: {palette: qp.get('theme') || 'klassik', ...(qp.get('brand') ? {brand: '#' + qp.get('brand')} : {}), ...(qp.get('logo') ? {logo: 'v1'} : {})}});
+if (qp.get('logo')) {
+  const c = document.createElement('canvas'); c.width = 240; c.height = 120; const g = c.getContext('2d');
+  g.fillStyle = '#C62D3A'; g.beginPath(); g.moveTo(10, 10); g.lineTo(230, 10); g.lineTo(230, 70); g.quadraticCurveTo(120, 125, 10, 70); g.closePath(); g.fill();
+  g.fillStyle = '#fff'; g.font = 'bold 44px sans-serif'; g.textAlign = 'center'; g.fillText('FCV 1926', 120, 58);
+  await db.saveLogo(TID, c.toDataURL('image/png'));
+}
 if (qp.get('msg')) await db.saveTournament({id: TID, screen: {mode: 'message', text: qp.get('msg')}});
 const page = qp.get('page') || 'live';
 document.body.className = page === 'tv' ? 'tv-page' : 'live-page';

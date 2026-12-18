@@ -2,11 +2,15 @@
    Ziel: Der Counter startet auch bei Netzausfall (z. B. nach Neuladen).
    Eigene Dateien und die supabase-js-Bibliothek: „Netz zuerst, sonst Zwischenspeicher“.
    Anfragen an Supabase (Daten, Anmeldung) werden NIE zwischengespeichert. */
-const CACHE = 'dart-v25';
-const SHELL = ['./', 'index.html', 'counter.html', 'admin.html', 'live.html', 'tv.html', 'css/base.css', 'css/counter.css', 'css/live.css', 'css/halle.css', 'js/live.js', 'js/tv.js', 'js/live-data.js', 'js/ui/live-card.js', 'js/ui/bracket-view.js', 'js/config.js', 'js/db.js', 'js/counter.js',
-  'js/ui/common.js', 'js/engine/x01.js', 'js/engine/bracket.js', 'manifest.webmanifest',
-  'fonts/inter-latin-400-normal.woff2', 'fonts/inter-latin-600-normal.woff2', 'fonts/inter-latin-700-normal.woff2',
-  'fonts/space-grotesk-latin-600-normal.woff2', 'fonts/space-grotesk-latin-700-normal.woff2'];
+const CACHE = 'dart-v26';
+const SHELL = [
+  './', 'index.html', 'counter.html', 'admin.html', 'live.html', 'tv.html',
+  'css/base.css', 'css/counter.css', 'css/live.css', 'css/halle.css', 'js/admin.js', 'js/admin/labels.js',
+  'js/admin/players.js', 'js/admin/tournament.js', 'js/config.js', 'js/counter.js', 'js/db.js', 'js/engine/bracket.js',
+  'js/engine/x01.js', 'js/export-xlsx.js', 'js/live-data.js', 'js/live.js', 'js/notfall/app.js', 'js/notfall/package.js',
+  'js/tv-draw.js', 'js/tv.js', 'js/ui/bracket-view.js', 'js/ui/common.js', 'js/ui/connection.js', 'js/ui/fullscreen.js',
+  'js/ui/help-content.js', 'js/ui/help.js', 'js/ui/live-card.js', 'js/ui/theme.js', 'manifest.webmanifest', 'fonts/inter-latin-400-normal.woff2',
+  'fonts/inter-latin-600-normal.woff2', 'fonts/inter-latin-700-normal.woff2', 'fonts/space-grotesk-latin-600-normal.woff2', 'fonts/space-grotesk-latin-700-normal.woff2'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {

@@ -1,0 +1,29 @@
+# Hält das kostenlose Supabase-Projekt wach: Free-Projekte werden nach 7 Tagen ohne Nutzung pausiert
+# und sind danach nur begrenzt wiederherstellbar. Einmal pro Woche eine kleine Leseabfrage genügt.
+# Nutzt nur den öffentlichen (publishable) Schlüssel aus js/config.js – kein Geheimnis nötig.
+name: Supabase wachhalten
+on:
+  schedule:
+    - cron: '17 6 * * 1,4'   # montags und donnerstags 06:17 UTC
+  workflow_dispatch: {}
+permissions:
+  contents: read
+  actions: write   # um diesen Zeitplan selbst aktiv zu halten (GitHub schaltet geplante Abläufe in
+                   # öffentlichen Repos nach 60 Tagen ohne Aktivität ab)
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Datenbank kurz abfragen
+        run: |
+          URL=$(grep -oE "SUPABASE_URL *= *'[^']+'" js/config.js | cut -d"'" -f2)
+          KEY=$(grep -oE "SUPABASE_ANON_KEY *= *'[^']+'" js/config.js | cut -d"'" -f2)
+          test -n "$URL" && test -n "$KEY"
+          code=$(curl -s -o /dev/null -w '%{http_code}' "$URL/rest/v1/tournaments?select=id&limit=1" -H "apikey: $KEY" -H "Authorization: Bearer $KEY")
+          echo "Antwort: $code"
+          test "$code" = 200
+      - name: Zeitplan aktiv halten
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/supabase-wachhalten.yml/enable"

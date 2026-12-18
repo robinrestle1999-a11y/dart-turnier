@@ -8,6 +8,7 @@
 :root{
   --bg:#0F1412;--panel:#18201D;--panel2:#202A26;--line:#2E3A35;--ink:#EEF3F0;--mut:#9AA9A2;
   --brand:#1F8A4C;--brand-ink:#fff;--accent:#E8B931;--bad:#E5484D;--ok:#3DD68C;
+  --mut2:#7D8C85;--mut3:#5D6D66;
   --r:10px;--head:"Space Grotesk","Inter",system-ui,sans-serif;
   font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   color-scheme:dark;
@@ -35,7 +36,8 @@ input:focus,select:focus{outline:2px solid var(--brand);border-color:var(--brand
 .btn.ghost{background:none;border-color:transparent}
 .btn.danger{color:var(--bad)}
 .err{color:var(--bad);font-size:14px;min-height:1.2em}
-.logo{width:44px;height:44px;border-radius:50%;background:radial-gradient(circle,var(--bad) 0 18%,var(--ink) 19% 32%,var(--brand) 33% 52%,var(--ink) 53% 66%,#111 67%);flex:none}
+.logo{width:44px;height:44px;border-radius:50%;background:radial-gradient(circle,#E5484D 0 18%,#F2EAD3 19% 32%,var(--brand) 33% 52%,#F2EAD3 53% 66%,#111 67%);flex:none}
+.has-logo .logo{border-radius:6px;background:var(--logo) center/contain no-repeat;width:auto;aspect-ratio:var(--logo-ar,1);max-width:4.5em}
 table{width:100%;border-collapse:collapse}
 th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
 th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}
@@ -149,7 +151,7 @@ a.btn.primary{color:var(--brand-ink)}
 html.idle, html.idle *{cursor:none!important}
 .fs-hint{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;padding:16px}
 .fs-hint .card{max-width:440px;width:100%}
-:fullscreen{background:var(--bg,#0F1412)}
+:fullscreen{background:var(--bg,#0F1412);background:var(--bg,var(--bg))}
 .fs-btn.top{top:8px;bottom:auto;padding:5px 10px;font-size:12px}
 .fs-btn em{font-style:normal}
 @media (max-width:560px){.fs-btn.top em{display:none}.fs-btn.top{padding:6px 9px}}
@@ -208,17 +210,17 @@ body.help-open .help-backdrop{opacity:1;pointer-events:auto}
 @media print{.help-btn,.help-panel,.help-tip,.help-backdrop,.fs-btn{display:none!important}}
 body:has(.help-btn:not(.top)){padding-bottom:72px}
 .tbl td.act{text-align:right;white-space:nowrap}
-.badge.test{background:#5a3d10;color:#ffcf6b;border-color:#8a6420}
+.badge.test{background:#5a3d10;background:color-mix(in srgb,var(--accent) 30%,var(--bg));color:#ffcf6b;color:var(--accent);border-color:#8a6420;border-color:color-mix(in srgb,var(--accent) 50%,var(--bg))}
 .draw-ctl{display:flex;flex-direction:column;gap:12px;margin-top:6px}
 .draw-prog .bar{height:8px;border-radius:4px;background:var(--panel2);overflow:hidden;margin-top:6px}
 .draw-prog .bar i{display:block;height:100%;background:var(--brand);transition:width .4s}
 .btn.big{font-size:17px;padding:12px 20px}
-.badge.pause{background:#3a2f12;color:#ffcf6b;border-color:#6b5520}
+.badge.pause{background:#3a2f12;background:color-mix(in srgb,var(--accent) 20%,var(--bg));color:#ffcf6b;color:var(--accent);border-color:#6b5520;border-color:color-mix(in srgb,var(--accent) 38%,var(--bg))}
 .tbl tr.paused td{opacity:.75}
 /* rotes LIVE mit Punkt */
-.ldot{display:inline-block;width:.55em;height:.55em;border-radius:50%;background:#FF4D4F;margin-right:.35em;vertical-align:.08em;animation:ldot 1.2s infinite}
+.ldot{display:inline-block;width:.55em;height:.55em;border-radius:50%;background:#FF4D4F;background:var(--bad);margin-right:.35em;vertical-align:.08em;animation:ldot 1.2s infinite}
 @keyframes ldot{50%{opacity:.3}}
-.br-live{color:#FF4D4F;font-weight:800}
+.br-live{color:#FF4D4F;color:var(--bad);font-weight:800}
 /* Turnierbaum: Set-Spiele mit zwei Spalten Sets | Legs */
 .slot .sc{display:flex;gap:2px;flex:none}
 .slot .sc b{min-width:1.4em;text-align:center}
@@ -231,4 +233,27 @@ body:has(.help-btn:not(.top)){padding-bottom:72px}
 .conn-hint a{color:#fff;text-decoration:underline}
 .conn-bar.conn-tv{top:auto;bottom:0;font-size:2.2vh;padding:1vh 2vw}
 .conn-bar.conn-tv b{font-size:2.6vh}
-.warn-text{color:var(--warn,#e8b931)}
+.warn-text{color:var(--warn,#e8b931);color:var(--warn,var(--accent))}
+
+/* Turnierleitung: Spiel aufgerufen, aber nicht gestartet */
+.since.late{color:var(--bad);font-weight:600}
+.board-card.late{border-color:var(--bad);box-shadow:0 0 0 1px var(--bad) inset}
+
+/* Darstellung (Einstellungen) */
+.pal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.pal{display:flex;flex-direction:column;gap:6px;align-items:flex-start;padding:10px;border-radius:10px;border:2px solid var(--line);background:var(--pb);color:var(--pi);font:inherit;font-size:13px;font-weight:600;cursor:pointer;text-align:left}
+.pal.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.pal .sw{display:flex;gap:4px}.pal .sw i{width:22px;height:14px;border-radius:4px;background:var(--pp)}
+.pal .sw i:nth-child(2){background:var(--pbr)}.pal .sw i:nth-child(3){background:var(--pa)}
+.design-prev{width:300px;max-width:100%;border-radius:10px;padding:12px;background:var(--bg);color:var(--ink);border:1px solid var(--line);font-size:13px;display:flex;flex-direction:column;gap:8px}
+.design-prev .dp-head{display:flex;align-items:center;gap:8px}.design-prev .dp-head b{flex:1;font-family:var(--head)}
+.design-prev .dp-logo{width:30px;height:30px;max-width:80px}
+.design-prev .dp-clock{color:var(--mut)}
+.design-prev .dp-card{background:var(--panel);border:1px solid var(--brand);border-radius:8px;overflow:hidden}
+.design-prev .dp-row{display:flex;align-items:center;gap:8px;padding:6px 8px}.design-prev .dp-row.on{background:color-mix(in srgb,var(--brand) 22%,var(--bg))}
+.design-prev .dp-row b{flex:1}.design-prev .dp-rest{font-family:var(--head);font-weight:700;font-size:18px}
+.design-prev .dp-bno{background:var(--accent);color:#111;border-radius:4px;padding:0 6px;font-weight:700}
+.design-prev .dp-chips{display:flex;gap:8px;align-items:center}
+.design-prev .dp-btn{background:var(--brand);color:var(--brand-ink);border-radius:6px;padding:3px 10px;font-weight:600}
+.design-prev .dp-live{color:var(--bad);font-weight:800}.design-prev .dp-ok{color:var(--ok);font-weight:700}
+input[type=color]{width:56px;height:40px;padding:3px;cursor:pointer}input[type=color]:disabled{opacity:.4;cursor:default}

@@ -113,13 +113,22 @@ export async function api() {
 
     /* ---------- Turniere ---------- */
     async listTournaments() { return check(await T('tournaments').select('*').order('event_date', {ascending: false, nullsFirst: true}).order('created_at', {ascending: false})); },
+    // Darstellung: Logo je Turnier (Farbpalette steht in tournaments.theme)
+    async getLogo(tid) { const r = check(await T('tournament_logos').select('data').eq('tournament_id', tid).maybeSingle()); return r ? r.data : null; },
+    async saveLogo(tid, data) { check(await T('tournament_logos').upsert({tournament_id: tid, data, updated_at: new Date().toISOString()})); },
+    async deleteLogo(tid) { check(await T('tournament_logos').delete().eq('tournament_id', tid)); },
+    async counterLogo(token) { return check(await c.rpc('counter_logo', {p_token: token})); },
+    async myRights(tid) { return check(await c.rpc('my_rights', {p_tournament: tid})); },
     async getTournament(id) { return check(await T('tournaments').select('*').eq('id', id).single()); },
     async saveTournament(t) {
       const {id, created_at, created_by, ...row} = t;
       if (id) return check(await T('tournaments').update(row).eq('id', id).select().single());
       return check(await T('tournaments').insert(row).select().single());
     },
-    async deleteTournament(id) { check(await T('tournaments').delete().eq('id', id)); },
+    async deleteTournament(id) {
+      const rows = check(await T('tournaments').delete().eq('id', id).select('id'));
+      if (!rows || !rows.length) throw new Error('Löschen nicht erlaubt – nur Admins oder wer das Turnier angelegt hat.');
+    },
 
     /* ---------- Startplätze ---------- */
     async listEntries(tid) {
@@ -186,7 +195,7 @@ export async function api() {
       return out;
     },
     // ohne Zugangscodes und Spielerzuordnung – das dürfen Besucher nicht sehen
-    async listEntriesPublic(tid) { return check(await T('entries').select('id, tournament_id, kind, name, seed, withdrawn, paused_until').eq('tournament_id', tid).order('created_at')); },
+    async listEntriesPublic(tid) { return check(await T('entries').select('id, tournament_id, kind, name, seed, checked_in, withdrawn, paused_until').eq('tournament_id', tid).order('created_at')); },
     async listBoardsPublic(tid) { return check(await T('boards').select('id, tournament_id, number, name, active').eq('tournament_id', tid).order('number')); },
     async listMatchVisits(mid) {
       return check(await T('visits').select(VISIT_COLS)

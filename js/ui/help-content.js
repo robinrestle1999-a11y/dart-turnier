@@ -66,8 +66,10 @@ export const TOPICS = [
   <li><b>Für Besucher sichtbar</b>: erlaubt die Live-Ansicht am Handy für Zuschauer.</li>
 </ul>
 <p><b>Legs/Sets je Runde</b> stellst du nicht hier ein, sondern nach der Auslosung unter „Auslosung & Baum › Spielformat je Runde“ – das geht sogar noch während des Turniers.</p>
+<h4>Darstellung</h4>
+<p>Farbpalette (z. B. Vereinsrot, Nachtblau, Hell für helle Räume), optional eine <b>eigene Vereinsfarbe</b> und ein <b>eigenes Logo</b>, das oben links statt der Dartscheibe erscheint. Gilt für Hallen-Bildschirm, Live-Ansicht und Counter dieses Turniers; die Vorschau zeigt, wie es wirkt. Die Turnierleitung selbst bleibt in den Standardfarben.</p>
 <h4>Zugang für Helfer</h4>
-<p>Hier siehst du die Turnier-ID und setzt/änderst das Turnier-Passwort.</p>
+<p>Hier siehst du die Turnier-ID und setzt/änderst das Turnier-Passwort. <b>Passwort ändern</b> und <b>Turnier löschen</b> dürfen nur Admins oder wer das Turnier angelegt hat – Helfer sehen diese Knöpfe nicht.</p>
 <h4>Turnier löschen</h4>
 <p>Ganz unten. Zur Sicherheit muss der Turniername eingetippt werden. Gelöscht ist gelöscht – alle Spiele und Statistiken sind weg.</p>
 <p class="mut">Sind Felder ausgegraut, ist schon ausgelost bzw. das Turnier läuft – dann sind Modus und Spielregeln gesperrt.</p>`},
@@ -99,7 +101,7 @@ export const TOPICS = [
   <li>Im Browser-Menü „Zum Startbildschirm hinzufügen“ – dann öffnet das Symbol direkt den Counter dieser Scheibe im Vollbild.</li>
 </ul>
 <h4>Neuer Code</h4>
-<p>Ist ein QR-Code „in falsche Hände“ geraten: <b>Neuer Code</b> – der alte Link funktioniert dann nicht mehr, du musst das neue Blatt drucken.</p>
+<p>Ist ein QR-Code „in falsche Hände“ geraten (z. B. abfotografiert und weitergeschickt): <b>Neuer Code</b> – der alte Link funktioniert dann nicht mehr, du musst das neue Blatt drucken. Ein Scheiben-Code taugt nur zum Zählen der Spiele, die gerade an dieser Scheibe laufen; nach dem Turnier ist er wertlos.</p>
 <p><b>Deaktivieren</b>: Scheibe bekommt keine Spiele mehr zugeteilt (z. B. kaputt). Ein dort schon aufgerufenes, aber noch nicht begonnenes Spiel geht automatisch zurück in die Warteschlange; ein laufendes Spiel wird noch zu Ende gespielt. <b>Aktivieren</b>: Die Scheibe bekommt sofort das nächste wartende Spiel.</p>
 <h4>Links für Bildschirm und Zuschauer</h4>
 <p>Unten findest du den Link für die Live-Ansicht. Den Link für den Hallen-Bildschirm gibt es im Reiter „Hallen-Bildschirm“.</p>`},
@@ -121,7 +123,7 @@ export const TOPICS = [
   {id: 'spielbetrieb', group: 'Turniertag', title: 'Spielbetrieb', html: `
 <p>Hier steuerst du das laufende Turnier. Oben siehst du jede Scheibe mit ihrem Spiel:</p>
 <ul>
-  <li><b>aufgerufen</b> – Spieler sollen zur Scheibe kommen. Am Counter ist das Spiel schon geladen.</li>
+  <li><b>aufgerufen</b> – Spieler sollen zur Scheibe kommen. Am Counter ist das Spiel schon geladen. Darunter steht, wie lange das her ist; <b>ab 5 Minuten ohne Start wird die Scheibe rot</b> – dann Spieler ausrufen oder das Spiel von der Scheibe nehmen.</li>
   <li><b>läuft</b> – es wird geworfen, mit aktuellem Stand.</li>
   <li><b>frei</b> – Scheibe wartet auf das nächste Spiel.</li>
 </ul>
@@ -161,7 +163,7 @@ export const TOPICS = [
   <li>Legs, Sets und wer das nächste Leg anwirft, verwaltet der Counter selbst.</li>
 </ul>
 <h4>Spielende</h4>
-<p>Beide Spieler kurz aufs Ergebnis schauen lassen → <b>Ergebnis bestätigen</b>. Danach erscheint automatisch das nächste Spiel dieser Scheibe.</p>
+<p>Am Spielende zeigt der Counter die <b>Spielstatistik</b> beider Spieler (Average, höchste Aufnahme, 180er, höchstes Finish). Beide Spieler kurz aufs Ergebnis schauen lassen → <b>Ergebnis bestätigen</b>. Danach erscheint automatisch das nächste Spiel dieser Scheibe; die Statistik des letzten Spiels bleibt darunter zum Aufklappen.</p>
 <h4>WLAN weg?</h4>
 <p>Einfach weiterzählen. Alles wird auf dem Gerät gespeichert und automatisch nachgesendet, sobald wieder Verbindung da ist (Anzeige oben: „● gespeichert“ = alles angekommen, „Keine Verbindung · 3 wartet“ = wird nachgesendet). Seite nicht schließen und Browserdaten nicht löschen.</p>
 <p class="mut">Warnung „auf einem anderen Gerät geöffnet“: Die Scheibe ist doppelt offen – bitte nur auf einem Gerät zählen.</p>`},

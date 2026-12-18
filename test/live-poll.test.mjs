@@ -82,3 +82,12 @@ test('im Hintergrund wird nicht abgefragt, beim Zurückholen sofort', async () =
   assert.ok(D.calls.length >= 2);
   L.stop();
 });
+
+test('nach Turnierende nur noch einmal pro Minute', async () => {
+  const D = fakeDb();
+  const S = {t: {status: 'finished'}, matches: [], visits: [], byMatch: {}};
+  const realSI = globalThis.setInterval; let ms = null;
+  globalThis.setInterval = (f, t) => { ms = t; return realSI(() => {}, 1e9); };
+  try { const L = pollMode(D.api, 't', S, () => {}, async () => {}, () => {}, {hidden: false}); assert.equal(ms, 60000); L.stop(); }
+  finally { globalThis.setInterval = realSI; }
+});

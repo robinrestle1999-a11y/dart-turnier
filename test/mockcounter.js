@@ -27,6 +27,7 @@ window.__DART_DB__ = {
     const cur = s.matches.find(m => m.status !== 'done');
     const out = (() => {
       if (args.p_token !== 'abc') throw new Error('Ungültiger QR-Code – bitte bei der Turnierleitung melden.');
+      if (name === 'counter_logo') return s.logo || null;
       if (name === 'counter_state') return {board: s.board, tournament: s.tournament, match: cur ? JSON.parse(JSON.stringify(cur)) : null};
       const m = s.matches.find(x => x.id === (args.p_match || (args.p_visit && args.p_visit.match_id)));
       if (!m) throw new Error('Dieses Spiel ist nicht dieser Scheibe zugeteilt.');

@@ -16,6 +16,7 @@ import {matchState, applyVisit, minDartsToFinish, checkout} from './engine/x01.j
 import {formatLabel} from './engine/bracket.js';
 import {setupFullscreen} from './ui/fullscreen.js';
 import {setupHelp} from './ui/help.js';
+import {themeKeeper} from './ui/theme.js';
 setupHelp({context: () => 'counter', position: 'top'});
 setupFullscreen({position: 'top'});
 
@@ -47,6 +48,7 @@ async function start() {
   if (!isConfigured()) return fatal('Nicht eingerichtet', 'Die App ist noch nicht mit der Datenbank verbunden.');
   if (params.get('k')) { localStorage.setItem('dart-counter:last', TOKEN); history.replaceState(null, '', location.pathname + '?k=' + TOKEN); }
   db = await api();
+  keepTheme = themeKeeper(() => db.rpc('counter_logo', {p_token: TOKEN}));
   L = loadLocal();
   // letzter bekannter Serverstand – damit nach Neuladen auch ohne Netz weitergezählt werden kann
   try { server = JSON.parse(localStorage.getItem(KEY + ':srv') || 'null'); } catch { server = null; }
@@ -56,6 +58,8 @@ async function start() {
   window.addEventListener('online', flush);
   wakeLock();
 }
+
+let keepTheme = () => {};
 
 function fatal(title, text) {
   app.innerHTML = `<div class="center"><div class="card stack" style="max-width:460px;text-align:center"><div class="logo" style="margin:0 auto"></div>
@@ -236,6 +240,7 @@ function startMatch(first) {
 }
 
 function finishMatch() {
+  try { const m = server.match; localStorage.setItem(KEY + ':last', JSON.stringify({a: sideName(m, 'a'), b: sideName(m, 'b'), res: resultText(m, current().st), stats: matchStats(L.visits), at: Date.now()})); } catch { /* egal */ }
   L.finished = true; dialog = null;
   queue({type: 'finish'});
   render();
@@ -243,6 +248,34 @@ function finishMatch() {
 
 /* ---------------- Darstellung ---------------- */
 const sideName = (m, s) => (m[s] && m[s].name) || '?';
+const resultText = (m, st) => (m.sets_to_win ? `${st.sets.a}:${st.sets.b} Sets` : `${st.legs.a}:${st.legs.b} Legs`);
+
+/** Spielstatistik beider Seiten aus den Aufnahmen */
+export function matchStats(visits) {
+  const out = {};
+  for (const side of ['a', 'b']) {
+    const vs = visits.filter(v => v.side === side), pts = v => (v.bust ? 0 : v.score);
+    const darts = vs.reduce((a, v) => a + (v.darts || 3), 0), sum = vs.reduce((a, v) => a + pts(v), 0);
+    const co = vs.filter(v => v.checkout && !v.bust).map(pts);
+    out[side] = {avg: darts ? (sum / darts * 3).toFixed(1) : '–', darts, high: Math.max(0, ...vs.map(pts)),
+      n180: vs.filter(v => pts(v) === 180).length, n140: vs.filter(v => pts(v) >= 140 && pts(v) < 180).length,
+      n100: vs.filter(v => pts(v) >= 100 && pts(v) < 140).length, finish: co.length ? Math.max(...co) : 0};
+  }
+  return out;
+}
+function statsTable(st, names) {
+  const rows = [['Ø 3 Darts', 'avg'], ['Höchste Aufnahme', 'high'], ['180er', 'n180'], ['140+', 'n140'], ['100+', 'n100'], ['Höchstes Finish', 'finish'], ['Darts', 'darts']];
+  const cell = (k, s) => { const v = st[s][k]; return v === 0 && k !== 'darts' ? '–' : v; };
+  const best = k => { const a = parseFloat(st.a[k]) || 0, b = parseFloat(st.b[k]) || 0; return k === 'darts' ? '' : a > b ? 'a' : b > a ? 'b' : ''; };
+  return `<table class="c-mstats"><thead><tr><th>${esc(names[0])}</th><th></th><th>${esc(names[1])}</th></tr></thead><tbody>
+    ${rows.map(([l, k]) => `<tr><td class="${best(k) === 'a' ? 'top' : ''}">${cell(k, 'a')}</td><th>${l}</th><td class="${best(k) === 'b' ? 'top' : ''}">${cell(k, 'b')}</td></tr>`).join('')}
+  </tbody></table>`;
+}
+function lastMatchHtml() {
+  let x = null; try { x = JSON.parse(localStorage.getItem(KEY + ':last') || 'null'); } catch { x = null; }
+  if (!x || Date.now() - x.at > 2 * 3600e3) return '';
+  return `<details class="c-last card"><summary>Letztes Spiel: <b>${esc(x.a)}</b> ${esc(x.res)} <b>${esc(x.b)}</b></summary>${statsTable(x.stats, [x.a, x.b])}</details>`;
+}
 function avg(visits, side) {
   const vs = visits.filter(v => v.side === side);
   const d = vs.reduce((a, v) => a + v.darts, 0), p = vs.reduce((a, v) => a + (v.bust ? 0 : v.score), 0);
@@ -252,6 +285,7 @@ function avg(visits, side) {
 function render() {
   if (!server) return;
   const b = server.board, t = server.tournament, m = server.match;
+  keepTheme(t.theme);
   const head = `<header class="c-head"><div class="logo sm"></div><b>Scheibe ${b.number}</b>${b.name ? `<span class="mut">${esc(b.name)}</span>` : ''}
     <div class="spacer"></div><span id="sync"></span></header>
     ${others.length ? `<div class="c-warn">⚠ Diese Scheibe ist noch auf einem anderen Gerät geöffnet. Bitte nur auf <b>einem</b> Gerät zählen.</div>` : ''}`;
@@ -265,7 +299,7 @@ function render() {
     app.innerHTML = head + `<div class="center c-wait"><div class="stack" style="text-align:center">
       <h2>${t.status === 'finished' ? 'Turnier beendet' : 'Warte auf das nächste Spiel'}</h2>
       <p class="mut">${t.status === 'finished' ? 'Danke fürs Zählen!' : t.status === 'running' ? 'Sobald die Turnierleitung ein Spiel an diese Scheibe gibt, erscheint es hier automatisch.' : 'Das Turnier hat noch nicht begonnen.'}</p>
-      <p class="small mut">${esc(t.name)}</p></div></div>`;
+      <p class="small mut">${esc(t.name)}</p>${lastMatchHtml()}</div></div>`;
     return paintSync();
   }
   const fmt = formatLabel({sets: m.sets_to_win || 0, legs: m.legs_to_win});
@@ -347,6 +381,7 @@ function dialogHtml(c) {
     const res = m.sets_to_win ? `${st.sets.a}:${st.sets.b} Sets` : `${st.legs.a}:${st.legs.b} Legs`;
     return `<div class="modal-back"><div class="modal card stack" style="text-align:center">
       <h2>Spiel beendet</h2><p class="c-winner">${esc(sideName(m, w))} gewinnt</p><p class="big-num">${res}</p>
+      ${statsTable(matchStats(L.visits), [sideName(m, 'a'), sideName(m, 'b')])}
       <p class="small mut">Bitte beide Spieler bestätigen lassen. Danach wird das Ergebnis gemeldet und das nächste Spiel geladen.</p>
       <button class="btn primary big" id="confirm">Ergebnis bestätigen</button>
       <button class="btn ghost" id="fix">Letzte Aufnahme korrigieren</button></div></div>`;

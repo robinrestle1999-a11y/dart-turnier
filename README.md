@@ -153,6 +153,20 @@ Turnierleitung › Hallen-Bildschirm › **Auslosungs-Show**: zeigt die festgesc
 
 Knopf **„? Hilfe“** unten rechts (am Counter oben rechts) auf Startseite, Turnierleitung, Counter und Live-Ansicht. Öffnet direkt das Thema zur aktuellen Seite; 16 Themen von „Was kann das Tool?“ bis „Wenn etwas nicht klappt“, mit Suche und „Weiter“ zum Durchlesen. Texte stehen in `js/ui/help-content.js`.
 
+## Darstellung je Turnier
+
+Turnier › Einstellungen › **Darstellung**: Farbpalette (Klassik, Vereinsrot, Nachtblau, Schwarz-Gold, Pub, Hell), optional eigene Vereinsfarbe und eigenes Logo (ersetzt die Dartscheibe oben links). Gilt für Hallen-Bildschirm, Live-Ansicht und Counter; die Turnierleitung bleibt in Standardfarben.
+
+- `tournaments.theme` (jsonb: `palette`, `brand`, `logo` = Versionskennung), Logo als verkleinerte Data-URL in `tournament_logos` (max. 400 KB, Lesen wie das Turnier, Schreiben für Verwalter; Counter per `counter_logo(token)`).
+- `js/ui/theme.js`: Paletten, `applyTheme`, `setLogo`, `themeKeeper` (lädt das Logo nur bei Änderung). Alle Farben in `css/*.css` laufen über CSS-Variablen; Mischtöne per `color-mix` mit Rückfallfarbe für ältere TV-Browser.
+
+## Rechte & Absicherung (Migration 011)
+
+- **Turnier löschen** und **Turnier-Passwort ändern**: nur Admins oder wer das Turnier angelegt hat (`is_owner`). Helfer mit Turnier-ID + Passwort sehen die Knöpfe nicht; `my_rights(tid)` liefert die Rechte für die Oberfläche.
+- `counter_visit` prüft auf dem Server zusätzlich Punktzahl 0–180, Seite a/b, 1–3 Darts.
+- Fehlversuche beim Turnier-Passwort: Gerät nach 8, Turnier erst nach 60 in 10 Min. gesperrt (angemeldete Geräte nie betroffen; neues Passwort hebt die Sperre auf).
+- **Supabase wachhalten**: `.github/workflows/supabase-wachhalten.yml` fragt zweimal pro Woche die Datenbank ab (Free-Projekte pausieren nach 7 Tagen ohne Nutzung) und hält den Zeitplan selbst aktiv.
+
 ## Last bei vielen Zuschauern (Supabase Free)
 
 Supabase Free erlaubt für Echtzeit höchstens 200 gleichzeitige Verbindungen und 100 Nachrichten/s; das Datenvolumen ist auf 5 GB/Monat begrenzt. Deshalb:

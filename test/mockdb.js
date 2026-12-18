@@ -20,7 +20,8 @@ function rowsFor(tid) {
       reset_key: m.reset_match, conditional: m.conditional, status, board_id: status === 'queued' || status === 'live' ? x.board_id : null,
       first_starter: x.first || null, sets_to_win: x.sets_to_win ?? null, legs_to_win: x.legs_to_win ?? null, sets_a: x.sa || 0, sets_b: x.sb || 0, legs_a: x.la || 0, legs_b: x.lb || 0,
       legs_total_a: x.la || 0, legs_total_b: x.lb || 0, winner: m.winner || null, loser: m.loser || null,
-      result_source: m.status === 'bye' ? 'bye' : x.src || null, finished_at: x.fin || null};
+      result_source: m.status === 'bye' ? 'bye' : x.src || null, finished_at: x.fin || null,
+      queued_at: status === 'queued' || status === 'live' ? x.qat || null : null, started_at: x.live ? x.sat || null : null};
   });
 }
 
@@ -34,7 +35,7 @@ function assign(tid) {
   for (const b of D.boards.filter(b => b.tournament_id === tid && b.active).sort((a, b) => a.number - b.number)) {
     if (busy.has(b.id)) continue;
     const m = ready.shift(); if (!m) break;
-    T.extra[m.key].board_id = b.id;
+    T.extra[m.key].board_id = b.id; T.extra[m.key].qat = window.__QAT__ || new Date().toISOString();
   }
 }
 
@@ -65,6 +66,7 @@ window.__DART_DB__ = {
     const t = await this.saveTournament({name, event_date: date || null, format});
     D.tournaments.find(x => x.id === t.id)._pw = password;
     if (this._role() !== 'admin') sessionStorage.setItem('access', JSON.stringify([...this._access(), t.id]));
+    if (this._role() !== 'admin') sessionStorage.setItem('owned', JSON.stringify([...JSON.parse(sessionStorage.getItem('owned') || '[]'), t.id]));
     return t.id;
   },
   async setTournamentPassword(tid, pw) { D.tournaments.find(x => x.id === tid)._pw = pw; },
@@ -96,6 +98,10 @@ window.__DART_DB__ = {
   },
 
   async listTournaments() { return D.tournaments; },
+  async getLogo(tid) { return (D.logos || {})[tid] || null; },
+  async saveLogo(tid, data) { (D.logos ||= {})[tid] = data; },
+  async deleteLogo(tid) { if (D.logos) delete D.logos[tid]; },
+  async myRights(tid) { const r = this._role(); return {manage: true, owner: r === 'admin' || JSON.parse(sessionStorage.getItem('owned') || '[]').includes(tid), admin: r === 'admin'}; },
   async getTournament(id) { return {...D.tournaments.find(t => t.id === id)}; },
   async saveTournament(t) {
     if (t.id && D.tournaments.some(x => x.id === t.id)) { const o = D.tournaments.find(x => x.id === t.id); Object.assign(o, t); return {...o}; }

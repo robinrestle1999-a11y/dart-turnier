@@ -149,6 +149,14 @@ begin
     perform public.counter_finish(tok, mid);
     raise exception 'FAIL: Spiel ohne Sieger beendet';
   exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
+  -- 011: Plausibilität auf dem Server
+  begin perform public.counter_visit(tok, jsonb_build_object('id', gen_random_uuid(), 'match_id', mid, 'seq_no', 2, 'side', 'b', 'score', 200));
+    raise exception 'FAIL: 200 Punkte angenommen'; exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
+  begin perform public.counter_visit(tok, jsonb_build_object('id', gen_random_uuid(), 'match_id', mid, 'seq_no', 2, 'side', 'x', 'score', 20));
+    raise exception 'FAIL: falsche Seite angenommen'; exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
+  begin perform public.counter_visit(tok, jsonb_build_object('id', gen_random_uuid(), 'match_id', mid, 'seq_no', 2, 'side', 'b', 'score', 20, 'darts', 4));
+    raise exception 'FAIL: 4 Darts angenommen'; exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
+  perform test.ok(true, 'Server lehnt unplausible Aufnahmen ab');
   -- Rücknahme
   perform public.counter_visit(tok, jsonb_build_object('id', '11111111-1111-1111-1111-111111111111', 'match_id', mid, 'seq_no', 2, 'side', 'b', 'score', 100));
   perform public.counter_undo(tok, mid, '11111111-1111-1111-1111-111111111111');
@@ -311,6 +319,14 @@ select test.ok(public.can_manage((select id from nt)), 'wer das Passwort ändert
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000f', false);
 select test.ok(not public.can_manage((select id from nt)), 'nach Passwortwechsel ist der Helfer ausgesperrt');
 select test.ok((public.unlock_tournament_by_code((select code from public.tournaments where id = (select id from nt)), 'neuesPasswort')) ->> 'ok' = 'true', 'mit neuem Passwort wieder drin');
+-- 011: Helfer dürfen weder Passwort ändern noch das Turnier löschen
+select test.expect_fail($$select public.set_tournament_password((select id from nt), 'helferPasswort')$$, 'Nur Admins');
+select test.ok((public.my_rights((select id from nt)) ->> 'owner') = 'false' and (public.my_rights((select id from nt)) ->> 'manage') = 'true', 'my_rights: Helfer verwaltet, ist aber nicht Besitzer');
+delete from public.tournaments where id = (select id from nt);
+select test.ok(exists (select 1 from public.tournaments where id = (select id from nt)), 'Helfer kann das Turnier nicht löschen');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000d', false);
+select test.ok((public.my_rights((select id from nt)) ->> 'owner') = 'true', 'my_rights: wer angelegt hat, ist Besitzer');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000f', false);
 reset role;
 set role anon;
 select test.expect_fail($$select * from public.tournament_secrets$$, 'permission');

@@ -10,6 +10,7 @@ import {liveCard} from './ui/live-card.js';
 import {renderBracket, viewFromDb} from './ui/bracket-view.js';
 import {setupFullscreen} from './ui/fullscreen.js';
 import {setupHelp} from './ui/help.js';
+import {themeKeeper} from './ui/theme.js';
 setupHelp({context: () => 'live', position: 'bottom'});
 setupFullscreen({auto: false});
 
@@ -19,7 +20,7 @@ let TID = params.get('t');
 let tab = params.get('tab') || 'live';
 let boardFilter = params.get('board') ? +params.get('board') : null;
 let statKey = 'average';
-let L;
+let L, keepTheme = () => {};
 
 async function start() {
   if (!isConfigured()) return msg('Nicht eingerichtet', 'Die App ist noch nicht mit der Datenbank verbunden.');
@@ -28,10 +29,11 @@ async function start() {
     if (!TID) return msg('Turnier nicht gefunden', 'Kein öffentliches Turnier mit dieser ID.');
   }
   if (!TID) return msg('Kein Turnier gewählt', 'Bitte den QR-Code für Besucher scannen oder auf der Startseite die Turnier-ID eingeben.');
-  try { L = await createLive(TID, render, {realtime: false}); const db = await api(); watchConnection({ping: () => db.ping(), onBack: () => L.reload()}); }
+  try { L = await createLive(TID, render, {realtime: false}); const db = await api(); watchConnection({ping: () => db.ping(), onBack: () => L.reload()}); keepTheme = themeKeeper(() => db.getLogo(TID)); }
   catch (e) { return msg('Turnier nicht gefunden', /JSON object|0 rows|PGRST116/i.test(String(e.message)) ? 'Dieses Turnier gibt es nicht oder es ist nicht öffentlich.' : errText(e)); }
   render();
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') L.reload(); });
+  // Abruf-Modus holt beim Zurückholen selbst die Änderungen; nur im Echtzeit-Modus komplett neu laden
+  if (L.mode !== 'poll') document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') L.reload(); });
 }
 
 function msg(title, text) {
@@ -45,6 +47,7 @@ function setUrl() {
 
 function render() {
   const S = L.S, t = S.t;
+  keepTheme(t.theme);
   const scrollY = window.scrollY;
   const tabs = [['live', 'Live'], ['baum', 'Turnierbaum'], ['statistik', 'Statistik'], ['ergebnisse', 'Ergebnisse']];
   app.innerHTML = `<header class="lv-head"><div class="row"><div class="logo sm"></div><div><b>${esc(t.name)}</b><div class="small mut">${fmtDate(t.event_date)}${t.status === 'running' ? ' · <span class="live-dot">live</span>' : t.status === 'finished' ? ' · beendet' : ''}</div></div></div>

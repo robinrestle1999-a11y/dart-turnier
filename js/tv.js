@@ -11,6 +11,7 @@
    ========================================================================= */
 import {isConfigured, errText, api} from './db.js';
 import {esc, appUrl, qrSvg} from './ui/common.js';
+import {themeKeeper} from './ui/theme.js';
 import {createLive, rankings, standings, entryName, roundOf, liveState, walkons} from './live-data.js';
 import {checkout} from './engine/x01.js';
 import {formatLabel} from './engine/bracket.js';
@@ -25,7 +26,7 @@ const params = new URLSearchParams(location.search);
 let TID = params.get('t');
 const FORCE = params.get('mode');
 const SEC = Math.max(6, +(params.get('sec') || 15));
-let L, qr = '', tick = 0, lastMode = null;
+let L, qr = '', tick = 0, lastMode = null, keepTheme = () => {};
 const drawShow = createDrawShow();
 
 async function start() {
@@ -33,7 +34,7 @@ async function start() {
   if (!TID && params.get('id')) { try { TID = await (await api()).publicTournamentId(params.get('id')); } catch { TID = null; } }
   if (!TID) return msg('Hallen-Bildschirm: Link aus der Turnierleitung öffnen (Turnier › Hallen-Bildschirm).');
   try { L = await createLive(TID, () => paint(false)); } catch (e) { return msg(errText(e)); }
-  { const db = await api(); watchConnection({ping: () => db.ping(), onBack: () => L.reload(), variant: 'conn-tv'}); }
+  { const db = await api(); watchConnection({ping: () => db.ping(), onBack: () => L.reload(), variant: 'conn-tv'}); keepTheme = themeKeeper(() => db.getLogo(TID)); }
   try { qr = await qrSvg(appUrl('live.html', {t: TID}), 4); } catch { qr = ''; }
   paint(true);
   setInterval(() => { tick++; paint(true); }, SEC * 1000);
@@ -48,10 +49,11 @@ const screen = () => FORCE ? {mode: FORCE} : (L.S.t.screen || {mode: 'auto'});
 
 function paint(rotate) {
   const S = L.S, sc = screen();
+  keepTheme(S.t.theme);
   if (sc.mode !== lastMode) { tick = 0; if (lastMode === 'draw') drawShow.stop(); lastMode = sc.mode; }
   if (sc.mode === 'draw') {
     const head = `<header class="h-head"><div class="logo"></div><h1>${esc(S.t.name)}</h1><div class="spacer"></div><b id="clock">${clock()}</b></header>`;
-    if (!S.matches.length) { app.innerHTML = `<div class="h">${head}<main class="h-main"><div class="h-big">Auslosung<small>gleich geht's los …</small></div></main></div>`; return; }
+    if (!S.matches.length) { app.innerHTML = `<div class="h">${head}<main class="h-main">${waitScreen(S, 'Auslosung')}</main></div>`; return; }
     drawShow.update(app, S, sc, head, qr ? `<aside class="h-qr">${qr}<span>Live am Handy</span></aside>` : '');
     return;
   }
@@ -61,10 +63,21 @@ function paint(rotate) {
   app.innerHTML = `<div class="h ${rotate ? 'fade' : ''}">
     <header class="h-head"><div class="logo"></div><h1>${esc(S.t.name)}</h1><div class="spacer"></div><b id="clock">${clock()}</b></header>
     <main class="h-main">${body}</main>
-    ${qr && sc.mode !== 'stage' ? `<aside class="h-qr">${qr}<span>Live am Handy</span></aside>` : ''}
+    ${qr && sc.mode !== 'stage' && S.matches.length ? `<aside class="h-qr">${qr}<span>Live am Handy</span></aside>` : ''}
   </div>`;
   const tree = document.getElementById('htree'); if (tree) fit(tree);
   watchVisits(S, sc);
+}
+
+/* ---------- Warten auf den Turnierbaum ---------- */
+function waitScreen(S, title) {
+  const act = S.entries.filter(e => !e.withdrawn), ci = act.filter(e => e.checked_in).length;
+  const info = act.length ? `${act.length} Startplätze angemeldet${ci ? ` · ${ci} eingecheckt` : ''}` : 'Noch keine Startplätze angemeldet';
+  return `<div class="h-wait">
+    <div class="h-big">${esc(title)}<small>${S.t.status === 'draft' || S.t.status === 'checkin' ? 'Check-in läuft – die Auslosung folgt.' : 'Die Auslosung folgt in Kürze.'}</small></div>
+    ${qr ? `<div class="h-wait-qr">${qr}<span>Live am Handy verfolgen</span></div>` : ''}
+    <p class="h-wait-info">${esc(info)} · noch kein Turnierbaum</p>
+  </div>`;
 }
 
 /* ---------- Letzter Wurf: Einblendung ---------- */
@@ -167,7 +180,7 @@ function callList(S, max) {
 
 /* ---------- Turnierbetrieb (geteilt) ---------- */
 function auto(S) {
-  if (!S.matches.length) return `<div class="h-big">Gleich geht's los!<small>Die Auslosung steht noch aus.</small></div>`;
+  if (!S.matches.length) return waitScreen(S, 'Gleich geht\'s los!');
   const live = S.matches.filter(m => m.status === 'live').sort((a, b) => (bno(S, a.board_id) || 0) - (bno(S, b.board_id) || 0));
   const pages = Math.ceil(live.length / 4);
   const active = new Set(S.matches.filter(m => ['ready', 'queued', 'live'].includes(m.status)).map(m => m.round_id));

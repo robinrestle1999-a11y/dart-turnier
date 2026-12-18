@@ -76,6 +76,7 @@ with sync_playwright() as p:
     page.wait_for_selector('text=Mit dem wievielten Dart?'); page.click('[data-darts="3"]')
     page.wait_for_selector('text=Spiel beendet')
     ok('Spielende 2:0', 'Anna gewinnt' in page.inner_text('.modal') and '2:0' in page.inner_text('.modal'))
+    ok('Spielstatistik am Spielende', page.locator('.c-mstats td').count() >= 14 and 'Höchstes Finish' in page.inner_text('.c-mstats'))
     page.screenshot(path=f'{OUT}/c5_ende.png')
     page.click('#confirm')
     page.wait_for_selector('text=Wer wirft an?', timeout=8000)

@@ -1,7 +1,7 @@
 /* Counter: große Ziele, gut lesbar aus 2 m Entfernung, Tablet quer und Handy hoch */
 body.counter{user-select:none;-webkit-user-select:none;touch-action:manipulation;overscroll-behavior:none}
 .c-head{display:flex;align-items:center;gap:10px;padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--line)}
-.c-warn{background:#4a3a0a;color:#ffe08a;padding:8px 14px;font-size:14px}
+.c-warn{background:#4a3a0a;background:color-mix(in srgb,var(--accent) 26%,var(--bg));color:#ffe08a;color:var(--accent);padding:8px 14px;font-size:14px}
 .c-wait{min-height:calc(100vh - 52px)}
 .c-vs{display:flex;flex-direction:column;gap:6px;font-size:30px;margin:6px 0}
 .c-vs span{font-size:14px;color:var(--mut);font-weight:400}
@@ -81,3 +81,13 @@ body:has(.help-btn.top) .c-head{padding-right:220px}
 @media (max-width:560px){body:has(.help-btn.top) .c-head{padding-right:96px}}
 .c-head b{white-space:nowrap}
 .c-head>span.mut{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+
+/* Spielstatistik am Spielende */
+.c-mstats{width:100%;border-collapse:collapse;font-size:15px;margin:4px 0}
+.c-mstats th,.c-mstats td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:center;text-transform:none;letter-spacing:0}
+.c-mstats thead th{font-family:var(--head);font-size:15px;color:var(--ink);max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.c-mstats tbody th{font-weight:400;color:var(--mut);font-size:13px}
+.c-mstats td{font-family:var(--head);font-weight:700;font-size:18px;font-variant-numeric:tabular-nums}
+.c-mstats td.top{color:var(--ok)}
+.c-last{margin-top:18px;text-align:left;padding:10px 14px}
+.c-last summary{cursor:pointer;font-size:14px}

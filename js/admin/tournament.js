@@ -10,6 +10,7 @@ import {drawTarget} from '../tv-draw.js';
 import {downloadPackage} from '../notfall/package.js';   // fest geladen: Paket geht auch, wenn das Netz schon weg ist
 import {generateBracket, drawOrder, initState, defaultFormats, formatLabel} from '../engine/bracket.js';
 import {renderBracket, viewFromDb, viewFromEngine, matchLabel} from '../ui/bracket-view.js';
+import {PALETTES, DEFAULT_PALETTE, themeVars, shrinkImage} from '../ui/theme.js';
 
 const TABS = [
   ['einstellungen', 'Einstellungen'], ['startplaetze', 'Startplätze'], ['scheiben', 'Scheiben & QR'],
@@ -23,7 +24,10 @@ export async function renderTournament(main, ctx, tid, tab) {
   const load = async () => {
     [S.t, S.entries, S.players, S.boards, S.rounds, S.matches] = await Promise.all([
       db.getTournament(tid), db.listEntries(tid), db.listPlayers(), db.listBoards(tid), db.listRounds(tid), db.listMatches(tid)]);
+    if (!S.rights) S.rights = await (db.myRights ? db.myRights(tid).catch(() => null) : null);
   };
+  // Löschen / Passwort ändern: nur Admins oder wer das Turnier angelegt hat
+  const isOwner = () => !S.rights || !!S.rights.owner || !!(ctx.me && ctx.me.admin);
   try { await load(); } catch (e) { main.innerHTML = `<div class="card err">${esc(errText(e))}</div>`; return; }
 
   const hasBracket = () => S.matches.length > 0;
@@ -47,6 +51,71 @@ export async function renderTournament(main, ctx, tid, tab) {
     const sec = main.querySelector('#sec');
     ({einstellungen: secSettings, startplaetze: secEntries, scheiben: secBoards, baum: secBracket, spielbetrieb: secPlay, halle: secScreen, notfall: secNotfall}[tab] || secEntries)(sec);
   };
+
+  /* ================= Darstellung ================= */
+  let design = null;                      // Entwurf {palette, brand, logo}, logoData für die Vorschau
+  function designCard(t) {
+    const th = t.theme || {};
+    design = {palette: PALETTES[th.palette] ? th.palette : DEFAULT_PALETTE, brand: th.brand || null, logo: th.logo || null, logoData: design && design.logo === (th.logo || null) ? design.logoData : undefined};
+    return `<div class="card stack" id="design" style="margin-top:16px">
+      <h2>Darstellung</h2>
+      <p class="small mut">Gilt für Hallen-Bildschirm, Live-Ansicht und Counter dieses Turniers. Änderungen erscheinen dort nach wenigen Sekunden.</p>
+      <div class="pal-grid">${Object.entries(PALETTES).map(([k, p]) => `<button type="button" class="pal" data-pal="${k}" style="--pb:${p.bg};--pp:${p.panel};--pbr:${p.brand};--pa:${p.accent};--pi:${p.ink}">
+        <span class="sw"><i></i><i></i><i></i></span><span>${esc(p.label)}</span></button>`).join('')}</div>
+      <div class="row"><label class="check" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="ownBrand"> Eigene Vereinsfarbe</label>
+        <input type="color" id="brandCol" aria-label="Vereinsfarbe"></div>
+      <div class="row" style="align-items:flex-start;gap:16px">
+        <div class="design-prev" id="dprev"></div>
+        <div class="stack" style="flex:1;min-width:220px">
+          <b>Logo</b>
+          <p class="small mut" style="margin:0">Ersetzt die Dartscheibe oben links. Am besten PNG oder SVG mit transparentem Hintergrund; wird automatisch verkleinert.</p>
+          <input type="file" id="logoFile" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden>
+          <div class="row"><button type="button" class="btn" id="logoUp">Logo hochladen …</button><button type="button" class="btn ghost" id="logoDel">Logo entfernen</button></div>
+        </div>
+      </div>
+      <div class="row"><button type="button" class="btn primary" id="saveDesign">Darstellung speichern</button><span class="small mut" id="dstate"></span></div>
+    </div>`;
+  }
+  function bindDesign(sec) {
+    const box = sec.querySelector('#design'); if (!box) return;
+    const own = box.querySelector('#ownBrand'), col = box.querySelector('#brandCol'), prev = box.querySelector('#dprev');
+    const paint = () => {
+      box.querySelectorAll('[data-pal]').forEach(b => b.classList.toggle('on', b.dataset.pal === design.palette));
+      own.checked = !!design.brand; col.disabled = !design.brand; col.value = design.brand || PALETTES[design.palette].brand;
+      const {vars} = themeVars({palette: design.palette, brand: design.brand});
+      prev.setAttribute('style', Object.entries(vars).map(([k, v]) => `${k}:${v}`).join(';'));
+      const logo = design.logoData ? `<div class="logo dp-logo" style="background:url('${design.logoData}') center/contain no-repeat;border-radius:4px"></div>` : '<div class="logo dp-logo"></div>';
+      prev.innerHTML = `<div class="dp-head">${logo}<b>${esc(S.t.name)}</b><span class="dp-clock">19:42</span></div>
+        <div class="dp-card"><div class="dp-row"><span class="dp-bno">3</span><b>Anna</b><span class="dp-rest">141</span></div>
+        <div class="dp-row on"><span class="dp-bno">3</span><b>Ben</b><span class="dp-rest">32</span></div></div>
+        <div class="dp-chips"><span class="dp-btn">Weiter</span><span class="dp-live"><i class="ldot"></i>LIVE</span><span class="dp-ok">Check 32</span></div>`;
+      box.querySelector('#logoDel').disabled = !design.logo;
+    };
+    box.querySelectorAll('[data-pal]').forEach(b => b.onclick = () => { design.palette = b.dataset.pal; if (design.brand && !own.checked) design.brand = null; paint(); });
+    own.onchange = () => { design.brand = own.checked ? col.value : null; paint(); };
+    col.oninput = () => { design.brand = col.value; paint(); };
+    const save = async (msg = 'Darstellung gespeichert') => {
+      const theme = {palette: design.palette, ...(design.brand ? {brand: design.brand} : {}), ...(design.logo ? {logo: design.logo} : {})};
+      S.t = await db.saveTournament({id: tid, theme}); toast(msg);
+    };
+    box.querySelector('#saveDesign').onclick = async () => { try { await save(); } catch (e) { toast(errText(e)); } };
+    const file = box.querySelector('#logoFile');
+    box.querySelector('#logoUp').onclick = () => file.click();
+    file.onchange = async () => {
+      const f = file.files && file.files[0]; file.value = ''; if (!f) return;
+      try {
+        const data = await shrinkImage(f);
+        await db.saveLogo(tid, data);
+        design.logoData = data; design.logo = Date.now().toString(36);
+        await save('Logo gespeichert'); paint();
+      } catch (e) { toast(errText(e)); }
+    };
+    box.querySelector('#logoDel').onclick = async () => {
+      try { await db.deleteLogo(tid); design.logo = null; design.logoData = null; await save('Logo entfernt'); paint(); } catch (e) { toast(errText(e)); }
+    };
+    paint();
+    if (design.logo && design.logoData === undefined) db.getLogo(tid).then(d => { design.logoData = d; paint(); }).catch(() => {});
+  }
 
   /* ================= Einstellungen ================= */
   function secSettings(sec) {
@@ -74,21 +143,22 @@ export async function renderTournament(main, ctx, tid, tab) {
       ${running ? `<p class="small mut">Spielregeln sind gesperrt, solange das Turnier läuft.</p>` : ''}
       <div class="row"><button class="btn primary">Speichern</button></div>
     </form>
+    ${designCard(t)}
     <form class="card stack" id="pwf" style="margin-top:16px">
       <h2>Zugang für Helfer</h2>
       <p>Turnier-ID: <b class="code-big">${esc(fmtCode(t.code))}</b></p>
       <p class="small mut">Mit Turnier-ID und Passwort öffnen Helfer das Turnier ohne eigenes Konto (Turnierleitung → „Turnier öffnen“).
         Beim Ändern werden alle anderen Geräte sofort ausgesperrt und brauchen das neue Passwort.
         Status: <b id="pwstate">…</b></p>
-      <div class="row"><input name="p" type="text" autocomplete="off" minlength="6" placeholder="neues Passwort (mind. 6 Zeichen)" style="flex:1;min-width:200px">
-        <button class="btn">Passwort setzen</button></div>
+      ${isOwner() ? `<div class="row"><input name="p" type="text" autocomplete="off" minlength="6" placeholder="neues Passwort (mind. 6 Zeichen)" style="flex:1;min-width:200px">
+        <button class="btn">Passwort setzen</button></div>` : `<p class="small mut">Das Passwort ändern können nur Admins oder wer das Turnier angelegt hat.</p>`}
     </form>
-    <div class="card stack danger-zone" style="margin-top:16px">
+    ${isOwner() ? `<div class="card stack danger-zone" style="margin-top:16px">
       <h2>Turnier löschen</h2>
       <p class="small mut">Löscht das Turnier mit allen Startplätzen, Scheiben, Spielen, Aufnahmen und den nur für dieses Turnier angelegten Spielern.
         Spieler aus der gemeinsamen Datenbank bleiben erhalten. Das lässt sich nicht rückgängig machen.</p>
       <div><button type="button" class="btn danger" id="del">Turnier löschen …</button></div>
-    </div>`;
+    </div>` : ''}`;
     const f = sec.querySelector('#sf');
     f.format.onchange = () => { S.t = {...S.t, format: f.format.value}; secSettings(sec); };
     f.onsubmit = async e => {
@@ -101,15 +171,18 @@ export async function renderTournament(main, ctx, tid, tab) {
       if (!running) Object.assign(patch, {start_score: +f.start_score.value, out_mode: f.out_mode.value});
       try { S.t = await db.saveTournament(patch); toast('Gespeichert'); draw(); } catch (err) { toast(errText(err)); }
     };
+    bindDesign(sec);
     db.tournamentHasPassword(t.id).then(has => { const el = sec.querySelector('#pwstate'); if (el) el.textContent = has ? 'vergeben' : 'noch keins – ohne Passwort kann nur ein Admin das Turnier öffnen'; }).catch(() => {});
     const pwf = sec.querySelector('#pwf');
     pwf.onsubmit = async e => {
       e.preventDefault();
+      if (!pwf.p) return;
       if (pwf.p.value.length < 6) { toast('Das Passwort braucht mindestens 6 Zeichen.'); return; }
       if (!await confirmDialog('Turnier-Passwort ändern', 'Alle anderen Geräte, die dieses Turnier geöffnet haben, werden ausgesperrt und brauchen das neue Passwort.', 'Ändern')) return;
       try { await db.setTournamentPassword(t.id, pwf.p.value); pwf.p.value = ''; toast('Passwort gespeichert'); secSettings(sec); } catch (err) { toast(errText(err)); }
     };
-    sec.querySelector('#del').onclick = async () => {
+    const delBtn = sec.querySelector('#del');
+    if (delBtn) delBtn.onclick = async () => {
       const r = await modal({
         title: 'Turnier endgültig löschen',
         body: `<p>Zur Bestätigung bitte den Namen des Turniers eintippen:</p><p><b>${esc(t.name)}</b></p><input name="n" autocomplete="off">`,
@@ -441,6 +514,7 @@ export async function renderTournament(main, ctx, tid, tab) {
           <div class="row"><b>Scheibe ${b.number}</b>${b.name ? `<span class="mut small">${esc(b.name)}</span>` : ''}<div class="spacer"></div>
             <span class="badge">${m ? (m.status === 'live' ? 'läuft' : 'aufgerufen') : 'frei'}</span></div>
           ${m ? `<div>${vs(m)}</div><div class="small mut">${esc(rmap[m.round_id]?.name || '')} · ${matchLabel(m.key)}${m.status === 'live' ? ' · ' + score(m) : ''}</div>
+            <div class="small since" data-since="${esc(m.status === 'live' ? m.started_at || '' : m.queued_at || '')}" data-kind="${m.status}"></div>
             <div class="row"><button class="btn small" data-res="${m.id}">Ergebnis eintragen</button>
             ${m.status === 'queued' ? `<button class="btn ghost small" data-unq="${m.id}">Von Scheibe nehmen</button>` : ''}</div>`
           : `<div class="mut small">${waiting.some(m => !mPause(m).length) ? 'wartet auf Zuweisung' : waiting.length ? 'nur Spiele mit pausierten Spielern warten' : 'kein spielbereites Spiel'}</div>`}
@@ -493,6 +567,20 @@ export async function renderTournament(main, ctx, tid, tab) {
       try { await db.pauseEntry(f.e.value, until); await refresh(); toast('Pausiert'); } catch (e) { toast(errText(e)); }
     };
     // Abgelaufene Pausen: Scheiben automatisch neu belegen, solange diese Seite offen ist
+    // Wartezeit seit Aufruf / Spieldauer: alle 20 s aktualisieren, ab 5 Min. ohne Start rot markieren
+    const ticks = () => {
+      if (!document.body.contains(sec)) return clearInterval(secPlay.clock);
+      sec.querySelectorAll('.since[data-since]').forEach(el => {
+        const t0 = Date.parse(el.dataset.since); if (!t0) { el.textContent = ''; return; }
+        const min = Math.max(0, Math.floor((Date.now() - t0) / 60000)), card = el.closest('.board-card');
+        if (el.dataset.kind === 'live') { el.textContent = `läuft seit ${min} Min.`; el.className = 'small since mut'; return; }
+        const late = min >= 5;
+        el.textContent = `aufgerufen vor ${min < 1 ? 'weniger als 1' : min} Min.${late ? ' – noch nicht gestartet. Spieler ausrufen?' : ''}`;
+        el.className = 'small since ' + (late ? 'late' : 'mut');
+        if (card) card.classList.toggle('late', late);
+      });
+    };
+    clearInterval(secPlay.clock); ticks(); secPlay.clock = setInterval(ticks, 20000);
     clearTimeout(secPlay.timer);
     const nextEnd = paused.length ? Math.min(...paused.map(e => pausedUntil(e.id))) : 0;
     if (nextEnd && nextEnd - Date.now() < 864e5) secPlay.timer = setTimeout(async () => {
