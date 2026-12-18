@@ -4,7 +4,7 @@
    ========================================================================= */
 export const PALETTES = {
   klassik: {label: 'Klassik (Grün)', bg: '#0F1412', panel: '#18201D', panel2: '#202A26', line: '#2E3A35', ink: '#EEF3F0', mut: '#9AA9A2', brand: '#1F8A4C', accent: '#E8B931', ok: '#3DD68C', bad: '#E5484D'},
-  rot: {label: 'FV Fulgenstadt (Schwarz-Rot-Weiß)', bg: '#0A0A0A', panel: '#161616', panel2: '#212121', line: '#383838', ink: '#FFFFFF', mut: '#B4B4B4', brand: '#D3121C', accent: '#FFFFFF', ok: '#3DD68C', bad: '#FF4D4F'},
+  rot: {label: 'FV Fulgenstadt (Schwarz-Rot-Weiß)', bg: '#0F1412', panel: '#18201D', panel2: '#202A26', line: '#2E3A35', ink: '#F4F6F5', mut: '#A3AFA9', brand: '#D3121C', accent: '#FFFFFF', ok: '#3DD68C', bad: '#FF4D4F'},
   blau: {label: 'Nachtblau', bg: '#0A111E', panel: '#121B2C', panel2: '#1A263D', line: '#2A3B5B', ink: '#EEF2FA', mut: '#9DABC6', brand: '#2F6FD6', accent: '#5CC8F5', ok: '#3DD68C', bad: '#FF5C6C'},
   gold: {label: 'Schwarz-Gold', bg: '#0B0B0B', panel: '#161616', panel2: '#202020', line: '#353535', ink: '#F5F1E8', mut: '#ABA397', brand: '#9C7A23', accent: '#E6C35C', ok: '#8FD18B', bad: '#E5484D'},
   pub: {label: 'Pub (Holz & Kupfer)', bg: '#15100C', panel: '#211913', panel2: '#2C2219', line: '#433426', ink: '#F6EDE2', mut: '#BAA994', brand: '#B5651D', accent: '#F0B65A', ok: '#7FD08A', bad: '#FF6B61'},

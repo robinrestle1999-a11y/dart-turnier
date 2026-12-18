@@ -10,7 +10,7 @@ import {drawTarget} from '../tv-draw.js';
 import {downloadPackage} from '../notfall/package.js';   // fest geladen: Paket geht auch, wenn das Netz schon weg ist
 import {generateBracket, drawOrder, initState, defaultFormats, formatLabel} from '../engine/bracket.js';
 import {renderBracket, viewFromDb, viewFromEngine, matchLabel} from '../ui/bracket-view.js';
-import {PALETTES, DEFAULT_PALETTE, themeVars, shrinkImage} from '../ui/theme.js';
+import {PALETTES, DEFAULT_PALETTE, themeVars, shrinkImage, themeKeeper, applyTheme, setLogo} from '../ui/theme.js';
 
 const TABS = [
   ['einstellungen', 'Einstellungen'], ['startplaetze', 'Startplätze'], ['scheiben', 'Scheiben & QR'],
@@ -29,6 +29,9 @@ export async function renderTournament(main, ctx, tid, tab) {
   // Löschen / Passwort ändern: nur Admins oder wer das Turnier angelegt hat
   const isOwner = () => !S.rights || !!S.rights.owner || !!(ctx.me && ctx.me.admin);
   try { await load(); } catch (e) { main.innerHTML = `<div class="card err">${esc(errText(e))}</div>`; return; }
+  // Vereinsfarben + Logo des Turniers auch in der Turnierleitung (beim Verlassen zurück auf Standard)
+  const keepTheme = themeKeeper(() => db.getLogo(tid));
+  keepTheme(S.t.theme);
 
   const hasBracket = () => S.matches.length > 0;
   const started = () => S.matches.some(m => ['live', 'done'].includes(m.status) && m.result_source !== 'bye');
@@ -59,7 +62,7 @@ export async function renderTournament(main, ctx, tid, tab) {
     design = {palette: PALETTES[th.palette] ? th.palette : DEFAULT_PALETTE, brand: th.brand || null, logo: th.logo || null, logoData: design && design.logo === (th.logo || null) ? design.logoData : undefined};
     return `<div class="card stack" id="design" style="margin-top:16px">
       <h2>Darstellung</h2>
-      <p class="small mut">Gilt für Hallen-Bildschirm, Live-Ansicht und Counter dieses Turniers. Änderungen erscheinen dort nach wenigen Sekunden.</p>
+      <p class="small mut">Gilt für Hallen-Bildschirm, Live-Ansicht, Counter und diese Turnierleitung. Änderungen erscheinen dort nach wenigen Sekunden.</p>
       <div class="pal-grid">${Object.entries(PALETTES).map(([k, p]) => `<button type="button" class="pal" data-pal="${k}" style="--pb:${p.bg};--pp:${p.panel};--pbr:${p.brand};--pa:${p.accent};--pi:${p.ink}">
         <span class="sw"><i></i><i></i><i></i></span><span>${esc(p.label)}</span></button>`).join('')}</div>
       <div class="row"><label class="check" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="ownBrand"> Eigene Vereinsfarbe</label>
@@ -96,7 +99,7 @@ export async function renderTournament(main, ctx, tid, tab) {
     col.oninput = () => { design.brand = col.value; paint(); };
     const save = async (msg = 'Darstellung gespeichert') => {
       const theme = {palette: design.palette, ...(design.brand ? {brand: design.brand} : {}), ...(design.logo ? {logo: design.logo} : {})};
-      S.t = await db.saveTournament({id: tid, theme}); toast(msg);
+      S.t = await db.saveTournament({id: tid, theme}); keepTheme(S.t.theme); toast(msg);
     };
     box.querySelector('#saveDesign').onclick = async () => { try { await save(); } catch (e) { toast(errText(e)); } };
     const file = box.querySelector('#logoFile');
@@ -790,12 +793,12 @@ export async function renderTournament(main, ctx, tid, tab) {
   }
 
   let timer = null;
-  const refresh = async () => { await load(); draw(); };
+  const refresh = async () => { await load(); keepTheme(S.t.theme); draw(); };
   const unsub = db.subscribeTournament(tid, () => { clearTimeout(timer); timer = setTimeout(() => { if (!document.querySelector('.modal-back')) refresh(); }, 400); });
   // Verbindung wieder da (Hinweis kommt aus admin.js) → neu laden
   const back = () => { if (!document.querySelector('.modal-back')) refresh().catch(() => {}); };
   addEventListener('dart:reconnected', back);
-  ctx.setCleanup(() => { clearTimeout(timer); unsub && unsub(); removeEventListener('dart:reconnected', back); });
+  ctx.setCleanup(() => { clearTimeout(timer); unsub && unsub(); removeEventListener('dart:reconnected', back); applyTheme({}); setLogo(null); });
 
   draw();
 }
