@@ -136,6 +136,13 @@ export const TOPICS = [
   <li><b>Ergebnis eintragen</b>: wenn an einer Scheibe nicht per Counter gezählt wurde (z. B. Tablet leer) – einfach das Endergebnis in Legs/Sets eintragen.</li>
   <li><b>Warteschlange</b>: Spiele, die bereitstehen, aber noch keine Scheibe haben. Über „Ergebnis“ auch hier direkt eintragbar.</li>
 </ul>
+<h4>Runden erst nach Freigabe (z. B. Walk-on im Halbfinale/Finale)</h4>
+<p>Unter <b>Auslosung & Baum › Spielformat je Runde</b> bei der Runde <b>„Erst nach Freigabe“ 🔒</b> anhaken. Spiele dieser Runde werden dann <b>nicht automatisch</b> aufgerufen, auch wenn beide Gegner feststehen – sie erscheinen im Spielbetrieb unter <b>„Wartet auf Freigabe“</b>.</p>
+<ul>
+  <li><b>Auf die Bühne (TV)</b>: der Hallen-Bildschirm zeigt das Spiel groß mit den Walk-on-Songs der Spieler.</li>
+  <li><b>Freigeben …</b>: wählen, ob das Spiel an die <b>nächste freie Scheibe</b> geht oder direkt an eure <b>Hauptscheibe</b> (z. B. Scheibe 4). Ist dort nur ein Spiel aufgerufen, geht dieses zurück in die Warteschlange; läuft dort gerade ein Spiel, ist die Scheibe gesperrt.</li>
+  <li>Alle anderen Runden laufen währenddessen normal weiter. „Von Scheibe nehmen“ macht die Freigabe wieder rückgängig.</li>
+</ul>
 <h4>Pause (z. B. Arzttermin)</h4>
 <p>Muss jemand zwischendurch weg: unter <b>Pausen › Startplatz pausieren</b> wählen, bis wann (oder „bis ich ihn zurückmelde“). Seine Spiele werden so lange <b>nicht aufgerufen</b>, die Scheiben bekommen die nächsten Spiele – nichts blockiert. Ein schon aufgerufenes, noch nicht begonnenes Spiel wird automatisch von der Scheibe genommen. Ist er zurück (Zeit abgelaufen oder „Ist zurück“), kommt sein Spiel als Nächstes dran.</p>
 <p class="mut">Hinweis: Im Doppel-K.O. hängen spätere Runden an seinen Ergebnissen – eine lange Pause kann daher irgendwann doch zum Warten führen.</p>

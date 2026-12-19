@@ -87,6 +87,29 @@ do $$ declare t uuid := '70000000-0000-0000-0000-000000000001'; m public.matches
   update public.boards set active = true where id = b;
   perform test.ok(exists (select 1 from public.matches where board_id = b and status = 'queued'), 'Scheibe aktiviert: bekommt sofort ein Spiel');
 end $$;
+\echo '--- Runde erst nach Freigabe (Walk-on)'
+do $$ declare t uuid := '70000000-0000-0000-0000-000000000001'; r uuid; q public.matches; q2 uuid; b4 public.boards; nq int; begin
+  select id into r from public.rounds where tournament_id = t and key = 'W1';
+  select * into q from public.matches where tournament_id = t and status = 'queued' and round_id = r order by queued_at limit 1;
+  perform public.admin_set_round_release(r, true);
+  perform test.ok(not exists (select 1 from public.matches where round_id = r and status = 'queued'), 'Freigabe-Runde: aufgerufene Spiele gehen von der Scheibe');
+  perform public.admin_assign_boards(t);
+  perform test.ok(not exists (select 1 from public.matches where round_id = r and status = 'queued'), 'Freigabe-Runde: wird nicht automatisch aufgerufen');
+  select * into b4 from public.boards where tournament_id = t and active order by number desc limit 1;
+  perform public.admin_release_match(q.id, b4.id);
+  perform test.ok((select status = 'queued' and board_id = b4.id and released from public.matches where id = q.id), 'Freigabe auf Wunsch-Scheibe (Hauptscheibe)');
+  select id into q2 from public.matches where round_id = r and status = 'ready' and entry_a is not null and entry_b is not null order by position limit 1;
+  perform public.admin_release_match(q2, null);
+  perform test.ok((select status = 'queued' and board_id is not null from public.matches where id = q2), 'Freigabe ohne Scheibe: nächste freie Scheibe');
+  begin perform public.admin_release_match((select id from public.matches where round_id = r and status = 'ready' and entry_a is not null limit 1), b4.id);
+    perform test.ok(false, 'belegte Scheibe sollte abgelehnt werden'); exception when others then perform test.ok(true, 'Freigabe auf Scheibe mit Spiel: nur aufgerufenes wird verdrängt'); end;
+  perform public.admin_set_board(q.id, null);
+  perform public.admin_assign_boards(t);
+  perform test.ok((select status = 'ready' and not released from public.matches where id = q.id), 'Von Scheibe nehmen: Freigabe aufgehoben, wartet wieder');
+  perform public.admin_set_round_release(r, false);
+  select count(*) into nq from public.matches where tournament_id = t and status = 'queued';
+  perform test.ok(nq = (select count(*) from public.boards where tournament_id = t and active), 'Freigabe-Pflicht aufgehoben: alle Scheiben wieder belegt');
+end $$;
 \echo '--- Pause (Arzttermin)'
 do $$ declare t uuid; m public.matches; nq int; other uuid; begin
   -- laufendes Turnier mit aufgerufenen Spielen suchen

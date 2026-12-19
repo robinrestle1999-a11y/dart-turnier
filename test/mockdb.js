@@ -21,7 +21,7 @@ function rowsFor(tid) {
       first_starter: x.first || null, sets_to_win: x.sets_to_win ?? null, legs_to_win: x.legs_to_win ?? null, sets_a: x.sa || 0, sets_b: x.sb || 0, legs_a: x.la || 0, legs_b: x.lb || 0,
       legs_total_a: x.la || 0, legs_total_b: x.lb || 0, winner: m.winner || null, loser: m.loser || null,
       result_source: m.status === 'bye' ? 'bye' : x.src || null, finished_at: x.fin || null,
-      queued_at: status === 'queued' || status === 'live' ? x.qat || null : null, started_at: x.live ? x.sat || null : null};
+      queued_at: status === 'queued' || status === 'live' ? x.qat || null : null, started_at: x.live ? x.sat || null : null, released: !!x.rel};
   });
 }
 
@@ -31,7 +31,8 @@ function assign(tid) {
   const busy = new Set(rows.filter(r => ['queued', 'live'].includes(r.status)).map(r => r.board_id));
   const sched = Object.fromEntries(T.rounds.map(r => [r.id, r.sched]));
   const paused = id => { const e = D.entries.find(x => x.id === id); return !!(e && e.paused_until && new Date(e.paused_until) > new Date()); };
-  const ready = rows.filter(r => r.status === 'ready' && !paused(r.entry_a) && !paused(r.entry_b)).sort((a, b) => sched[a.round_id] - sched[b.round_id] || a.position - b.position);
+  const hold = Object.fromEntries(T.rounds.map(r => [r.id, !!r.needs_release]));
+  const ready = rows.filter(r => r.status === 'ready' && !paused(r.entry_a) && !paused(r.entry_b) && (!hold[r.round_id] || r.released)).sort((a, b) => sched[a.round_id] - sched[b.round_id] || a.position - b.position);
   for (const b of D.boards.filter(b => b.tournament_id === tid && b.active).sort((a, b) => a.number - b.number)) {
     if (busy.has(b.id)) continue;
     const m = ready.shift(); if (!m) break;
@@ -141,6 +142,28 @@ window.__DART_DB__ = {
         sets_to_win: formats[r.key].sets, legs_to_win: formats[r.key].legs}))};
   },
   async discardBracket(tid) { delete D.T[tid]; },
+  async setRoundRelease(rid, on) {
+    for (const [tid, T] of Object.entries(D.T)) {
+      const r = T.rounds.find(x => x.id === rid); if (!r) continue;
+      r.needs_release = on;
+      if (on) for (const m of rowsFor(tid)) if (m.round_id === rid && m.status === 'queued' && !m.released) delete T.extra[m.key].board_id;
+      assign(tid);
+    }
+  },
+  async releaseMatch(mid, boardId) {
+    for (const [tid, T] of Object.entries(D.T)) {
+      const rows = rowsFor(tid), m = rows.find(x => x.id === mid); if (!m) continue;
+      if (!['ready', 'queued'].includes(m.status)) throw new Error('Nur wartende Spiele können freigegeben werden.');
+      const x = T.extra[m.key]; x.rel = true;
+      if (boardId) {
+        const b = D.boards.find(y => y.id === boardId);
+        if (rows.some(o => o.board_id === boardId && o.status === 'live' && o.id !== mid)) throw new Error(`Auf Scheibe ${b.number} läuft gerade ein Spiel – bitte danach freigeben oder eine andere Scheibe wählen.`);
+        for (const o of rows) if (o.board_id === boardId && o.status === 'queued' && o.id !== mid) delete T.extra[o.key].board_id;
+        x.board_id = boardId; x.qat = new Date().toISOString();
+      }
+      assign(tid);
+    }
+  },
   async setRoundFormat(rid, sets, legs) {
     for (const T of Object.values(D.T)) { const r = T.rounds.find(x => x.id === rid); if (r) { r.sets_to_win = sets; r.legs_to_win = legs; } }
     return 0;
@@ -153,7 +176,7 @@ window.__DART_DB__ = {
     if (D.tournaments.find(t => t.id === e.tournament_id).status === 'running') assign(e.tournament_id);
   },
   async setMatchBoard(mid, boardId) {
-    for (const T of Object.values(D.T)) for (const [k, x] of Object.entries(T.extra)) if (x.id === mid) x.board_id = boardId;
+    for (const T of Object.values(D.T)) for (const [k, x] of Object.entries(T.extra)) if (x.id === mid) { x.board_id = boardId; x.rel = !!boardId; }
   },
   async setResult(mid, side, sa, sb, la, lb, wo) {
     for (const [tid, T] of Object.entries(D.T)) for (const [k, x] of Object.entries(T.extra)) if (x.id === mid) {

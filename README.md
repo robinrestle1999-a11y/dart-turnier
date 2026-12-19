@@ -153,6 +153,10 @@ Turnierleitung › Hallen-Bildschirm › **Auslosungs-Show**: zeigt die festgesc
 
 Knopf **„? Hilfe“** unten rechts (am Counter oben rechts) auf Startseite, Turnierleitung, Counter und Live-Ansicht. Öffnet direkt das Thema zur aktuellen Seite; 16 Themen von „Was kann das Tool?“ bis „Wenn etwas nicht klappt“, mit Suche und „Weiter“ zum Durchlesen. Texte stehen in `js/ui/help-content.js`.
 
+## Runden erst nach Freigabe (Migration 012)
+
+`rounds.needs_release` hält Spiele einer Runde aus der automatischen Scheibenverteilung (`_assign_boards`), bis `admin_release_match(match, board?)` sie freigibt – optional direkt auf eine Wunsch-Scheibe (ein dort nur aufgerufenes Spiel geht zurück in die Warteschlange, eine laufende Scheibe wird abgelehnt). Einstellen in *Auslosung & Baum › Spielformat je Runde*, Freigeben im *Spielbetrieb › Wartet auf Freigabe* (dort auch „Auf die Bühne (TV)“ für den Walk-on). `admin_set_board(…, null)` und das Zurücksetzen eines Spiels auf „offen“ heben die Freigabe wieder auf.
+
 ## Spielzusammenfassung
 
 Klick auf ein beendetes/laufendes Spiel im Turnierbaum oder in den Ergebnissen (Live-Ansicht und Turnierleitung) öffnet `js/ui/match-summary.js`: Average, erste 9, höchste Aufnahme, 180/140+/100+, höchstes Finish, bestes Leg, Checkout-Quote (nur wenn Darts aufs Doppel erfasst werden), Leg-Verlauf. Berechnung über `computeStats` aus den gespeicherten Aufnahmen; Spiele mit Ergebnis von Hand haben keine Wurfdaten.

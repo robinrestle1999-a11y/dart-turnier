@@ -446,14 +446,15 @@ export async function renderTournament(main, ctx, tid, tab) {
     const legOpts = cur => Array.from({length: 9}, (_, i) => i + 1).map(n => `<option value="${n}" ${n === cur ? 'selected' : ''}>${n} (Best of ${2 * n - 1})</option>`).join('');
     const setOpts = cur => [0, 1, 2, 3, 4, 5].map(n => `<option value="${n}" ${n === cur ? 'selected' : ''}>${n ? `${n} (Best of ${2 * n - 1})` : 'ohne Sets'}</option>`).join('');
     return `<div class="card stack" style="margin-top:16px"><h2>Spielformat je Runde</h2>
-      <table class="tbl"><thead><tr><th>Runde</th><th>Sets zum Sieg</th><th>Legs zum Sieg ${'(je Set)'}</th><th class="hide-sm">Ergibt</th>${roundIds ? '<th></th>' : ''}</tr></thead><tbody>
+      <table class="tbl"><thead><tr><th>Runde</th><th>Sets zum Sieg</th><th>Legs zum Sieg ${'(je Set)'}</th><th class="hide-sm">Ergibt</th>${roundIds ? '<th title="Spiele dieser Runde werden nicht automatisch aufgerufen">Erst nach Freigabe</th><th></th>' : ''}</tr></thead><tbody>
       ${rounds.map(r => { const f = formats[r.key]; return `<tr><td><b>${esc(r.name)}</b></td>
         <td><select data-fs="${r.key}" ${editable ? '' : 'disabled'}>${setOpts(f.sets)}</select></td>
         <td><select data-fl="${r.key}" ${editable ? '' : 'disabled'}>${legOpts(f.legs)}</select></td>
         <td class="hide-sm small mut">${esc(formatLabel(f))}</td>
-        ${roundIds ? `<td><button class="btn small" data-fsave="${r.key}" hidden>Übernehmen</button></td>` : ''}</tr>`; }).join('')}
+        ${roundIds ? `<td><label class="check" style="flex-direction:row;gap:6px;align-items:center"><input type="checkbox" data-rel="${r.id}" ${r.needs_release ? 'checked' : ''}> 🔒</label></td>
+          <td><button class="btn small" data-fsave="${r.key}" hidden>Übernehmen</button></td>` : ''}</tr>`; }).join('')}
       </tbody></table>
-      <p class="small mut">„Legs zum Sieg“ = so viele Legs braucht man (first to). Mit Sets gilt die Zahl je Set.</p></div>`;
+      <p class="small mut">„Legs zum Sieg“ = so viele Legs braucht man (first to). Mit Sets gilt die Zahl je Set.${roundIds ? ' <b>„Erst nach Freigabe“</b>: Spiele dieser Runde werden nicht automatisch einer Scheibe zugewiesen – z. B. für Walk-ons im Halbfinale/Finale. Freigeben im Spielbetrieb, auf Wunsch direkt auf eure Hauptscheibe.' : ''}</p></div>`;
   }
 
   function bracketExisting(sec) {
@@ -481,6 +482,13 @@ export async function renderTournament(main, ctx, tid, tab) {
         bracketExisting(sec);
       } catch (e) { toast(errText(e)); }
     });
+    sec.querySelectorAll('[data-rel]').forEach(cb => cb.onchange = async () => {
+      try {
+        await db.setRoundRelease(cb.dataset.rel, cb.checked);
+        await load(); const r = S.rounds.find(x => x.id === cb.dataset.rel);
+        toast(cb.checked ? `${r?.name || 'Runde'}: startet erst nach Freigabe` : `${r?.name || 'Runde'}: wird wieder automatisch aufgerufen`);
+      } catch (e) { cb.checked = !cb.checked; toast(errText(e)); }
+    });
     const disc = sec.querySelector('#discard');
     if (disc) disc.onclick = async () => {
       if (!await confirmDialog('Baum verwerfen', 'Alle Spiele werden gelöscht, die Auslosung kann neu gemacht werden.', 'Verwerfen', true)) return;
@@ -501,7 +509,11 @@ export async function renderTournament(main, ctx, tid, tab) {
     const vs = m => `<b>${esc(nm[m.entry_a] || '?')}</b> <span class="mut">gegen</span> <b>${esc(nm[m.entry_b] || '?')}</b>`;
     if (!hasBracket()) { sec.innerHTML = `<div class="card mut">Noch kein Turnierbaum – zuerst unter „Auslosung & Baum“ auslosen.</div>`; return; }
     const onBoard = Object.fromEntries(S.matches.filter(m => ['queued', 'live'].includes(m.status) && m.board_id).map(m => [m.board_id, m]));
-    const waiting = S.matches.filter(m => m.status === 'ready' || (m.status === 'queued' && !m.board_id))
+    // Runden „erst nach Freigabe“ (Walk-on): bereite Spiele warten, bis die Turnierleitung sie freigibt
+    const isHeld = m => m.status === 'ready' && !m.released && !!rmap[m.round_id]?.needs_release;
+    const held = S.matches.filter(isHeld).sort((a, b) => (rmap[a.round_id]?.sched ?? 0) - (rmap[b.round_id]?.sched ?? 0) || a.position - b.position);
+    const holdRounds = S.rounds.filter(r => r.needs_release);
+    const waiting = S.matches.filter(m => (m.status === 'ready' && !isHeld(m)) || (m.status === 'queued' && !m.board_id))
       .sort((a, b) => (rmap[a.round_id]?.sched ?? 0) - (rmap[b.round_id]?.sched ?? 0) || a.position - b.position);
     const allDone = S.matches.filter(m => m.status === 'done').sort((a, b) => (b.finished_at || '').localeCompare(a.finished_at || ''));
     const done = S.showAllDone ? allDone : allDone.slice(0, 12);
@@ -532,8 +544,15 @@ export async function renderTournament(main, ctx, tid, tab) {
             <div class="small since" data-since="${esc(m.status === 'live' ? m.started_at || '' : m.queued_at || '')}" data-kind="${m.status}"></div>
             <div class="row"><button class="btn small" data-res="${m.id}">Ergebnis eintragen</button>
             ${m.status === 'queued' ? `<button class="btn ghost small" data-unq="${m.id}">Von Scheibe nehmen</button>` : ''}</div>`
-          : `<div class="mut small">${waiting.some(m => !mPause(m).length) ? 'wartet auf Zuweisung' : waiting.length ? 'nur Spiele mit pausierten Spielern warten' : 'kein spielbereites Spiel'}</div>`}
+          : `<div class="mut small">${waiting.some(m => !mPause(m).length) ? 'wartet auf Zuweisung' : waiting.length ? 'nur Spiele mit pausierten Spielern warten' : held.length ? 'nur Spiele, die auf Freigabe warten' : 'kein spielbereites Spiel'}</div>`}
         </div></div>`; }).join('')}</div>
+      ${holdRounds.length && S.t.status !== 'finished' ? `<div class="card stack hold-card" style="margin-top:16px"><div class="row"><h2 style="margin:0">🔒 Wartet auf Freigabe (${held.length})</h2><div class="spacer"></div>
+          <a class="small" href="#/turnier/${tid}/baum">Runden einstellen</a></div>
+        ${held.length ? `<table class="tbl"><tbody>${held.map(m => `<tr><td>${vs(m)}<div class="small mut">${esc(rmap[m.round_id]?.name || '')} · ${matchLabel(m.key)}</div></td>
+          <td class="act"><div class="row" style="justify-content:flex-end">
+            <button class="btn ghost small" data-stage="${m.id}" title="Hallen-Bildschirm zeigt das Spiel groß mit Walk-on-Songs">Auf die Bühne (TV)</button>
+            <button class="btn primary small" data-release="${m.id}">Freigeben …</button></div></td></tr>`).join('')}</tbody></table>`
+          : `<p class="small mut">${esc(holdRounds.map(r => r.name).join(', '))} ${holdRounds.length > 1 ? 'starten' : 'startet'} erst nach Freigabe. Sobald die Gegner feststehen, erscheinen die Spiele hier.</p>`}</div>` : ''}
       <div class="card stack" style="margin-top:16px"><div class="row"><h2 style="margin:0">Pausen</h2><div class="spacer"></div>
           <button class="btn small" id="pauseAdd" ${S.t.status === 'finished' ? 'disabled' : ''}>Startplatz pausieren …</button></div>
         ${paused.length ? `<table class="tbl"><tbody>${paused.map(e => `<tr><td><b>${esc(e.name)}</b> <span class="badge pause">Pause ${untilText(pausedUntil(e.id))}</span></td>
@@ -554,6 +573,33 @@ export async function renderTournament(main, ctx, tid, tab) {
         : '<p class="mut small">Noch keine Ergebnisse.</p>'}</div>`;
     const ad = sec.querySelector('#allDone'); if (ad) ad.onclick = () => { S.showAllDone = !S.showAllDone; secPlay(sec); };
 
+    sec.querySelectorAll('[data-stage]').forEach(b => b.onclick = async () => {
+      try { S.t = await db.saveTournament({id: tid, screen: {mode: 'stage', match: b.dataset.stage}}); toast('Hallen-Bildschirm zeigt das Spiel auf der Bühne'); } catch (e) { toast(errText(e)); }
+    });
+    sec.querySelectorAll('[data-release]').forEach(b => b.onclick = async () => {
+      const m = S.matches.find(x => x.id === b.dataset.release); if (!m) return;
+      const act = S.boards.filter(x => x.active).sort((a, c) => a.number - c.number);
+      const opt = bo => {
+        const o = onBoard[bo.id];
+        const info = !o ? 'frei' : o.status === 'live' ? `läuft: ${nm[o.entry_a] || '?'} – ${nm[o.entry_b] || '?'}` : `aufgerufen: ${nm[o.entry_a] || '?'} – ${nm[o.entry_b] || '?'} (geht zurück in die Warteschlange)`;
+        return `<label class="check rel-opt ${o && o.status === 'live' ? 'off' : ''}"><input type="radio" name="b" value="${bo.id}" ${o && o.status === 'live' ? 'disabled' : ''}> <b>Scheibe ${bo.number}</b>${bo.name ? ' ' + esc(bo.name) : ''} <span class="small mut">– ${esc(info)}</span></label>`;
+      };
+      const r = await modal({
+        title: 'Spiel freigeben',
+        body: `<p><b>${esc(nm[m.entry_a] || '?')}</b> gegen <b>${esc(nm[m.entry_b] || '?')}</b><br><span class="small mut">${esc(rmap[m.round_id]?.name || '')}</span></p>
+          <div class="stack" style="gap:6px"><label class="check rel-opt"><input type="radio" name="b" value="" checked> <b>Nächste freie Scheibe</b> <span class="small mut">– automatisch</span></label>
+          ${act.map(opt).join('')}</div>
+          <p class="small mut">Danach erscheint das Spiel im Counter der Scheibe und als Aufruf auf dem Hallen-Bildschirm.</p>`,
+        buttons: [{label: 'Abbrechen', value: null}, {label: 'Freigeben', value: 'ok', primary: true}],
+      });
+      if (!r) return;
+      const board = r.form.b.value || null;
+      try {
+        await db.releaseMatch(m.id, board); await refresh();
+        const now = S.matches.find(x => x.id === m.id), bn = now && now.board_id ? S.boards.find(x => x.id === now.board_id)?.number : null;
+        toast(bn ? `Freigegeben – Scheibe ${bn}` : 'Freigegeben – kommt an die nächste freie Scheibe');
+      } catch (e) { toast(errText(e)); }
+    });
     sec.querySelectorAll('[data-back]').forEach(b => b.onclick = async () => {
       try { await db.pauseEntry(b.dataset.back, null); await refresh(); toast('Zurückgemeldet – sein Spiel kommt als Nächstes dran'); } catch (e) { toast(errText(e)); }
     });

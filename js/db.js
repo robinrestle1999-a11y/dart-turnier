@@ -172,6 +172,8 @@ export async function api() {
     async assignBoards(tid) { return rpc('admin_assign_boards', {p_tournament: tid}); },
     /** Startplatz pausieren bis Zeitpunkt (ISO) oder 'infinity'; null = zurück */
     async pauseEntry(eid, until) { return rpc('admin_pause_entry', {p_entry: eid, p_until: until}); },
+    async setRoundRelease(roundId, on) { return rpc('admin_set_round_release', {p_round: roundId, p_on: on}); },
+    async releaseMatch(mid, boardId = null) { return rpc('admin_release_match', {p_match: mid, p_board: boardId}); },
     async setMatchBoard(mid, boardId) { return rpc('admin_set_board', {p_match: mid, p_board: boardId}); },
     async reopenMatch(mid) { return rpc('admin_reopen_match', {p_match: mid}); },
     async setResult(mid, side, setsA, setsB, legsA, legsB, walkover) {
