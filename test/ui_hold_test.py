@@ -47,8 +47,6 @@ with sync_playwright() as p:
     rel=[m for m in ms if m['key'].startswith('W2-') and m['board_id']==b4['id']]
     ok('Freigegeben auf Scheibe 4', len(rel)==1 and rel[0]['status']=='queued')
     ok('anderes Halbfinale wartet weiter', pg.locator('[data-release]').count()==1)
-    pg.locator('[data-stage]').first.click(); pg.wait_for_timeout(300)
-    ok('Bühne zeigt das wartende Spiel', pg.evaluate(f"window.__DART_DB__.getTournament('{tid}')")['screen']['mode']=='stage')
     b.close()
 ok('keine JS-Fehler', not errs); print(errs[:3]); print('FAILS', fails)
 raise SystemExit(1 if fails else 0)

@@ -550,7 +550,6 @@ export async function renderTournament(main, ctx, tid, tab) {
           <a class="small" href="#/turnier/${tid}/baum">Runden einstellen</a></div>
         ${held.length ? `<table class="tbl"><tbody>${held.map(m => `<tr><td>${vs(m)}<div class="small mut">${esc(rmap[m.round_id]?.name || '')} · ${matchLabel(m.key)}</div></td>
           <td class="act"><div class="row" style="justify-content:flex-end">
-            <button class="btn ghost small" data-stage="${m.id}" title="Hallen-Bildschirm zeigt das Spiel groß mit Walk-on-Songs">Auf die Bühne (TV)</button>
             <button class="btn primary small" data-release="${m.id}">Freigeben …</button></div></td></tr>`).join('')}</tbody></table>`
           : `<p class="small mut">${esc(holdRounds.map(r => r.name).join(', '))} ${holdRounds.length > 1 ? 'starten' : 'startet'} erst nach Freigabe. Sobald die Gegner feststehen, erscheinen die Spiele hier.</p>`}</div>` : ''}
       <div class="card stack" style="margin-top:16px"><div class="row"><h2 style="margin:0">Pausen</h2><div class="spacer"></div>
@@ -573,9 +572,6 @@ export async function renderTournament(main, ctx, tid, tab) {
         : '<p class="mut small">Noch keine Ergebnisse.</p>'}</div>`;
     const ad = sec.querySelector('#allDone'); if (ad) ad.onclick = () => { S.showAllDone = !S.showAllDone; secPlay(sec); };
 
-    sec.querySelectorAll('[data-stage]').forEach(b => b.onclick = async () => {
-      try { S.t = await db.saveTournament({id: tid, screen: {mode: 'stage', match: b.dataset.stage}}); toast('Hallen-Bildschirm zeigt das Spiel auf der Bühne'); } catch (e) { toast(errText(e)); }
-    });
     sec.querySelectorAll('[data-release]').forEach(b => b.onclick = async () => {
       const m = S.matches.find(x => x.id === b.dataset.release); if (!m) return;
       const act = S.boards.filter(x => x.active).sort((a, c) => a.number - c.number);

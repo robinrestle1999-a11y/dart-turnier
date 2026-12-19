@@ -155,7 +155,7 @@ Knopf **„? Hilfe“** unten rechts (am Counter oben rechts) auf Startseite, Tu
 
 ## Runden erst nach Freigabe (Migration 012)
 
-`rounds.needs_release` hält Spiele einer Runde aus der automatischen Scheibenverteilung (`_assign_boards`), bis `admin_release_match(match, board?)` sie freigibt – optional direkt auf eine Wunsch-Scheibe (ein dort nur aufgerufenes Spiel geht zurück in die Warteschlange, eine laufende Scheibe wird abgelehnt). Einstellen in *Auslosung & Baum › Spielformat je Runde*, Freigeben im *Spielbetrieb › Wartet auf Freigabe* (dort auch „Auf die Bühne (TV)“ für den Walk-on). `admin_set_board(…, null)` und das Zurücksetzen eines Spiels auf „offen“ heben die Freigabe wieder auf.
+`rounds.needs_release` hält Spiele einer Runde aus der automatischen Scheibenverteilung (`_assign_boards`), bis `admin_release_match(match, board?)` sie freigibt – optional direkt auf eine Wunsch-Scheibe (ein dort nur aufgerufenes Spiel geht zurück in die Warteschlange, eine laufende Scheibe wird abgelehnt). Einstellen in *Auslosung & Baum › Spielformat je Runde*, Freigeben im *Spielbetrieb › Wartet auf Freigabe*. `admin_set_board(…, null)` und das Zurücksetzen eines Spiels auf „offen“ heben die Freigabe wieder auf.
 
 ## Spielzusammenfassung
 

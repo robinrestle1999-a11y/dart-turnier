@@ -139,7 +139,7 @@ export const TOPICS = [
 <h4>Runden erst nach Freigabe (z. B. Walk-on im Halbfinale/Finale)</h4>
 <p>Unter <b>Auslosung & Baum › Spielformat je Runde</b> bei der Runde <b>„Erst nach Freigabe“ 🔒</b> anhaken. Spiele dieser Runde werden dann <b>nicht automatisch</b> aufgerufen, auch wenn beide Gegner feststehen – sie erscheinen im Spielbetrieb unter <b>„Wartet auf Freigabe“</b>.</p>
 <ul>
-  <li><b>Auf die Bühne (TV)</b>: der Hallen-Bildschirm zeigt das Spiel groß mit den Walk-on-Songs der Spieler.</li>
+  <li>Für den Walk-on den Hallen-Bildschirm unter <b>Hallen-Bildschirm › Bühne / Finale</b> auf das Spiel umschalten – dort erscheinen beide Namen groß mit ihren Walk-on-Songs.</li>
   <li><b>Freigeben …</b>: wählen, ob das Spiel an die <b>nächste freie Scheibe</b> geht oder direkt an eure <b>Hauptscheibe</b> (z. B. Scheibe 4). Ist dort nur ein Spiel aufgerufen, geht dieses zurück in die Warteschlange; läuft dort gerade ein Spiel, ist die Scheibe gesperrt.</li>
   <li>Alle anderen Runden laufen währenddessen normal weiter. „Von Scheibe nehmen“ macht die Freigabe wieder rückgängig.</li>
 </ul>
