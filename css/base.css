@@ -91,8 +91,8 @@ th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)
 /* ---------- Turnierbaum ---------- */
 .bracket{display:flex;flex-direction:column;gap:22px;min-width:min-content}
 .br-section h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:0 0 10px}
-.br-cols{display:flex;gap:14px;align-items:stretch}
-.br-col{display:flex;flex-direction:column;width:210px;flex:none}
+.br-cols{display:flex;gap:30px;align-items:stretch;position:relative}
+.br-col{display:flex;flex-direction:column;width:210px;flex:none;position:relative}
 .br-head{display:flex;flex-direction:column;margin-bottom:8px;font-size:13px}
 .br-head span{color:var(--mut);font-size:12px}
 .br-matches{display:flex;flex-direction:column;justify-content:space-around;gap:10px;flex:1}
@@ -296,3 +296,9 @@ input[type=color]{width:56px;height:40px;padding:3px;cursor:pointer}input[type=c
 .flow-sec input{width:4.2em;text-align:right}
 .flow-mv{display:flex;gap:2px}
 @media (max-width:560px){.flow-row{grid-template-columns:1fr auto}.flow-mv{grid-column:2;grid-row:1}.flow-sec{grid-column:1/-1;padding-left:28px}}
+
+/* Verbindungslinien im Turnierbaum */
+.br-lines{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
+.br-lines path{fill:none;stroke-width:1.5;stroke-linejoin:round}
+.br-lines path.open{stroke:color-mix(in srgb,var(--mut) 45%,transparent)}
+.br-lines path.done{stroke:color-mix(in srgb,var(--ok) 70%,transparent)}

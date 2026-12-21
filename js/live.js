@@ -7,7 +7,7 @@ import {watchConnection} from './ui/connection.js';
 import {esc, fmtDate} from './ui/common.js';
 import {createLive, boardsView, rankings, totals, standings, entryName, roundOf} from './live-data.js';
 import {liveCard} from './ui/live-card.js';
-import {renderBracket, viewFromDb, matchLabel} from './ui/bracket-view.js';
+import {renderBracket, viewFromDb, matchLabel, drawBracketLines} from './ui/bracket-view.js';
 import {setupFullscreen} from './ui/fullscreen.js';
 import {setupHelp} from './ui/help.js';
 import {themeKeeper} from './ui/theme.js';
@@ -62,6 +62,7 @@ function render() {
   app.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; setUrl(); render(); window.scrollTo(0, 0); });
   app.querySelectorAll('[data-board]').forEach(b => b.onclick = () => { boardFilter = b.dataset.board ? +b.dataset.board : null; setUrl(); render(); });
   app.querySelectorAll('[data-stat]').forEach(b => b.onclick = () => { statKey = b.dataset.stat; render(); });
+  if (app.querySelector('.bracket')) drawBracketLines(app);
   app.querySelectorAll('[data-tview]').forEach(b => b.onclick = () => { treeView = b.dataset.tview; render(); });
   app.querySelectorAll('[data-tbr]').forEach(b => b.onclick = () => { treeBr = b.dataset.tbr; treeRound = null; render(); });
   app.querySelectorAll('[data-tround]').forEach(b => b.onclick = () => { treeRound = b.dataset.tround; render(); });
@@ -169,14 +170,14 @@ function secTree(S) {
 
 /* ---------- Statistik ---------- */
 function secStats(S) {
-  const R = rankings(S), T = totals(S);
+  const R = rankings(S, {all: true}), T = totals(S);
   const keys = Object.keys(R).filter(k => k !== 'checkoutRate' || R[k].items.length);
   const key = R[statKey] ? statKey : 'average', cur = R[key];
   return `<div class="kpis"><div class="kpi"><b>${T.done}</b><span>Spiele</span></div><div class="kpi"><b>${T.n180}</b><span>180er</span></div>
       <div class="kpi"><b>${T.avg ? T.avg.toFixed(1) : '–'}</b><span>Ø Turnier</span></div><div class="kpi"><b>${T.visits}</b><span>Aufnahmen</span></div></div>
     <div class="chips">${keys.map(k => `<button class="${k === key ? 'on' : ''}" data-stat="${k}">${esc(R[k].title)}</button>`).join('')}</div>
     <div class="card"><h3 style="margin-top:0">${esc(cur.title)}${cur.note ? ` <span class="small mut">(${esc(cur.note)})</span>` : ''}</h3>
-      ${cur.items.length ? `<ol class="rank">${cur.items.map(x => `<li><span>${esc(x.name)}</span><b>${cur.fmt(x[key])}</b></li>`).join('')}</ol>`
+      ${cur.items.length ? `<ol class="rank">${cur.items.map((x, i) => `${x.low && !cur.items[i - 1]?.low ? `<li class="rank-sep">${esc(cur.note ? 'noch nicht gewertet (' + cur.note.replace(/^ab/, 'unter') + ')' : 'noch nicht gewertet')}</li>` : ''}<li class="${x.low ? 'low' : ''}"><span>${esc(x.name)}</span><b>${x[key] == null ? '–' : cur.fmt(x[key])}</b></li>`).join('')}</ol>`
         : '<p class="mut">Noch keine Daten.</p>'}</div>
     <p class="small mut" style="padding:0 4px">Statistik je Startplatz (Teams zählen gemeinsam). Spiele, deren Ergebnis von Hand eingetragen wurde, fließen nicht ein.</p>`;
 }

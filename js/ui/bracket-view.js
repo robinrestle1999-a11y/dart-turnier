@@ -44,14 +44,14 @@ export function viewFromDb(rounds, matches, names, boards = {}) {
         win: m.winner && m.winner === id};
     };
     return {key: m.key, round_key: rk[m.round_id], position: m.position, status: m.status, board: boards[m.board_id] || null,
-      conditional: m.conditional, a: slot('a'), b: slot('b')};
+      conditional: m.conditional, to: m.winner_to_key || null, a: slot('a'), b: slot('b')};
   });
 }
 
 /** Wandelt eine Vorschau aus js/engine/bracket.js (initState) in Anzeige-Objekte */
 export function viewFromEngine(state, names) {
   const hint = s => s.from ? `${s.from.kind === 'winner_to' ? 'Sieger' : 'Verlierer'} ${matchLabel(s.from.match)}` : null;
-  return state.matches.map(m => ({key: m.key, round_key: m.round_key, position: m.position, status: m.status, conditional: m.conditional,
+  return state.matches.map(m => ({key: m.key, round_key: m.round_key, position: m.position, status: m.status, conditional: m.conditional, to: m.winner_to?.match || null,
     a: {name: m.a.entry ? names[m.a.entry] : null, bye: m.a.bye, hint: hint(m.a), seed: m.a.seed},
     b: {name: m.b.entry ? names[m.b.entry] : null, bye: m.b.bye, hint: hint(m.b), seed: m.b.seed}}));
 }
@@ -86,10 +86,43 @@ export function renderBracket(rounds, views, {hideByes = true, clickable = false
         const f = formats ? formats[r.key] : {sets: r.sets_to_win ?? r.sets ?? 0, legs: r.legs_to_win ?? r.legs ?? 2};
         return `<div class="br-col"><div class="br-head"><b>${esc(r.name)}</b><span>${f ? esc(formatLabel(f)) : ''}</span></div>
           <div class="br-matches">${shown.map(m => `
-            <div class="br-match st-${m.status} ${m.conditional ? 'cond' : ''}" ${clickable ? `data-match="${esc(m.key)}" tabindex="0"` : ''}>
+            <div class="br-match st-${m.status} ${m.conditional ? 'cond' : ''}" data-key="${esc(m.key)}"${m.to ? ` data-to="${esc(m.to)}"` : ''} ${clickable ? `data-match="${esc(m.key)}" tabindex="0"` : ''}>
               <div class="br-meta"><span>${esc(matchLabel(m.key))}</span><span>${m.board ? 'Scheibe ' + m.board + ' · ' : ''}${m.status === 'live' ? '<b class="br-live"><i class="ldot"></i>LIVE</b>' : STATUS[m.status] || ''}</span></div>
               ${slotHtml(m.a, showSeeds)}${slotHtml(m.b, showSeeds)}
             </div>`).join('')}</div></div>`;
       }).join('')}</div>
     </section>`).join('')}</div>`;
+}
+
+/**
+ * Verbindungslinien im Baum: vom Spiel zum Spiel, in das der Sieger kommt – innerhalb eines Abschnitts
+ * (Winner-, Loser-Bracket). Nach dem Einfügen des HTML aufrufen; berücksichtigt CSS-zoom.
+ */
+export function drawBracketLines(root = document) {
+  root.querySelectorAll('.br-cols').forEach(cols => {
+    cols.querySelector(':scope > svg.br-lines')?.remove();
+    const W = cols.offsetWidth, H = cols.offsetHeight;
+    if (!W) return;                                     // (noch) nicht sichtbar
+    const cr = cols.getBoundingClientRect(), k = cr.width / W || 1;
+    const els = Object.fromEntries([...cols.querySelectorAll('.br-match[data-key]')].map(e => [e.dataset.key, e]));
+    let done = '', open = '';
+    for (const e of Object.values(els)) {
+      const t = e.dataset.to && els[e.dataset.to];
+      if (!t) continue;
+      const a = e.getBoundingClientRect(), b = t.getBoundingClientRect();
+      const x1 = (a.right - cr.left) / k, y1 = (a.top + a.height / 2 - cr.top) / k;
+      const x2 = (b.left - cr.left) / k, y2 = (b.top + b.height / 2 - cr.top) / k;
+      if (x2 <= x1) continue;
+      const xm = Math.round((x1 + x2) / 2), path = `M${x1.toFixed(1)} ${y1.toFixed(1)}H${xm}V${y2.toFixed(1)}H${x2.toFixed(1)}`;
+      if (e.classList.contains('st-done') || e.classList.contains('st-bye')) done += path; else open += path;
+    }
+    if (!done && !open) return;
+    cols.insertAdjacentHTML('afterbegin', `<svg class="br-lines" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">
+      <path class="open" d="${open}"/><path class="done" d="${done}"/></svg>`);
+  });
+}
+// bei Größenänderung des Fensters alle Bäume neu verbinden
+if (typeof window !== 'undefined' && !window.__brLines) {
+  window.__brLines = true;
+  let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => drawBracketLines(document), 150); });
 }

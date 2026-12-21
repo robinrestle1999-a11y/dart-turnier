@@ -151,13 +151,24 @@ export function boardsView(S) {
 /** Ranglisten, die der Hallen-Bildschirm ohne eigene Auswahl zeigt */
 export const DEFAULT_RANKS = ['average', 'n180', 'finishes'];
 
-export function rankings(S) {
+/**
+ * all = true (Live-Ansicht am Handy): jede Liste mit allen Startplätzen, die schon geworfen haben –
+ * auch mit 0; wer beim Average noch unter der Mindestzahl Aufnahmen liegt, steht markiert (low) am Ende.
+ * Sonst (TV, Export): die besten 10 mit Wert.
+ */
+export function rankings(S, {all = false} = {}) {
   const visits = S.visits.map(v => ({...v, entry: v.entry_id, match: v.match_id}));
   const stats = computeStats(visits).filter(s => s.entry);
   const minDarts = 30;   // Average erst ab 10 Aufnahmen werten
   const named = stats.map(s => ({...s, name: entryName(S, s.entry)}));
-  const top = (key, desc = true, filter = () => true) => named.filter(filter).filter(s => s[key] !== null && s[key] !== 0)
-    .sort((a, b) => desc ? b[key] - a[key] : a[key] - b[key]).slice(0, 10);
+  // am Handy auch die Startplätze, die noch gar nicht geworfen haben (ohne Werte, „–“)
+  if (all) for (const e of S.entries || []) if (!named.some(s => s.entry === e.id)) named.push({entry: e.id, name: entryName(S, e.id), darts: 0});
+  const sortBy = (key, desc) => (a, b) => (a[key] == null) - (b[key] == null) || (desc ? b[key] - a[key] : a[key] - b[key]) || a.name.localeCompare(b.name, 'de');
+  const top = (key, desc = true, filter = () => true) => {
+    if (!all) return named.filter(filter).filter(s => s[key] !== null && s[key] !== 0).sort(sortBy(key, desc)).slice(0, 10);
+    const ok = named.filter(filter), rest = named.filter(s => !filter(s)).map(s => ({...s, low: true}));
+    return [...ok.sort(sortBy(key, desc)), ...rest.sort(sortBy(key, desc))];
+  };
   return {
     average: {title: '3-Dart-Average', unit: '', items: top('average', true, s => s.darts >= minDarts), fmt: x => x.toFixed(2), note: `ab ${minDarts / 3} Aufnahmen`},
     bestMatchAverage: {title: 'Bester Average in einem Spiel', items: top('bestMatchAverage'), fmt: x => x.toFixed(2)},
@@ -166,7 +177,7 @@ export function rankings(S) {
     // einzelne Checkouts – derselbe Spieler darf mehrfach vorkommen
     finishes: {title: 'Höchste Finishes', items: S.visits.filter(v => v.checkout && !v.bust && v.entry_id)
       .map(v => ({entry: v.entry_id, name: entryName(S, v.entry_id), finishes: v.score, at: v.created_at || ''}))
-      .sort((a, b) => b.finishes - a.finishes || String(a.at).localeCompare(String(b.at))).slice(0, 10), fmt: x => x},
+      .sort((a, b) => b.finishes - a.finishes || String(a.at).localeCompare(String(b.at))).slice(0, all ? 50 : 10), fmt: x => x},
     n180: {title: '180er', items: top('n180'), fmt: x => x},
     n140: {title: '140+ Aufnahmen', items: top('n140'), fmt: x => x, note: '140–179'},
     n100: {title: '100+ Aufnahmen', items: top('n100'), fmt: x => x, note: '100–139'},

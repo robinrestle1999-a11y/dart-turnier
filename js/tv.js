@@ -223,9 +223,10 @@ function auto(S, sc) {
     else if (cur.k === 'all') left = allCompact(S, live);
     else if (cur.k === 'board') left = boardSlide(S, cur.m, cur.i, boards.length);
     else {
-      const part = live.slice(cur.i * 4, cur.i * 4 + 4);
+      // Kachelgröße richtet sich nach der vollsten Seite – auf der letzten Seite mit nur 1 Spiel bleibt sie gleich groß
+      const part = live.slice(cur.i * 4, cur.i * 4 + 4), n = Math.min(4, live.length);
       left = `<h2 class="h-title">Laufende Spiele${pages > 1 ? ` <small>${cur.i + 1}/${pages}</small>` : ''}</h2>
-        <div class="h-grid n${part.length} ${part.length > 2 ? 'compact' : ''}">${part.map(m => matchCard(S, m)).join('')}</div>`;
+        <div class="h-grid n${n} ${n > 2 ? 'compact' : ''}">${part.map(m => matchCard(S, m)).join('')}</div>`;
     }
   }
   return `<div class="h-split"><section class="h-left">${left}</section>

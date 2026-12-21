@@ -9,7 +9,7 @@ import {editPlayer, playerLabel} from './players.js';
 import {drawTarget} from '../tv-draw.js';
 import {downloadPackage} from '../notfall/package.js';   // fest geladen: Paket geht auch, wenn das Netz schon weg ist
 import {generateBracket, drawOrder, initState, defaultFormats, formatLabel} from '../engine/bracket.js';
-import {renderBracket, viewFromDb, viewFromEngine, matchLabel} from '../ui/bracket-view.js';
+import {renderBracket, viewFromDb, viewFromEngine, matchLabel, drawBracketLines} from '../ui/bracket-view.js';
 import {openSummary} from '../ui/match-summary.js';
 import {DEFAULT_RANKS} from '../live-data.js';
 import {FLOW_OPTS, normFlow, MIN_SEC, MAX_SEC} from '../ui/screen-flow.js';
@@ -427,6 +427,7 @@ export async function renderTournament(main, ctx, tid, tab) {
       </div>
       ${formatTable(bracket.rounds, formats, true)}
       <div class="card" style="margin-top:16px;overflow:auto">${renderBracket(bracket.rounds, viewFromEngine(state, names()), {formats, showSeeds: true, hideByes: false})}</div>`;
+    requestAnimationFrame(() => drawBracketLines(sec));
     sec.querySelector('#redraw').onclick = doDraw;
     sec.querySelector('#cancel').onclick = () => { S.preview = null; secBracket(sec); };
     sec.querySelectorAll('[data-fs],[data-fl]').forEach(sel => sel.onchange = () => {
@@ -471,6 +472,7 @@ export async function renderTournament(main, ctx, tid, tab) {
       </div>
       ${formatTable(S.rounds, formats, true, true)}
       <div class="card" style="margin-top:16px;overflow:auto">${renderBracket(S.rounds, viewFromDb(S.rounds, S.matches, names(), boards), {clickable: true})}</div>`;
+    requestAnimationFrame(() => drawBracketLines(sec));
     sec.querySelectorAll('[data-fs],[data-fl]').forEach(sel => sel.onchange = () => {
       const k = sel.dataset.fs || sel.dataset.fl; sec.querySelector(`[data-fsave="${k}"]`).hidden = false;
     });
