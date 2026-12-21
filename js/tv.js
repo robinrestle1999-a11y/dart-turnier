@@ -326,17 +326,17 @@ function stage(S, sc) {
 /* ---------- Ranglisten ---------- */
 function stats(S) {
   const R = rankings(S);
-  const cards = [['average', R.average], ['highestFinish', R.highestFinish], ['n180', R.n180], ['highest', R.highest]].filter(([, c]) => c.items.length);
+  const cards = [['average', R.average], ['finishes', R.finishes], ['n180', R.n180], ['n140', R.n140], ['n100', R.n100], ['highest', R.highest]].filter(([, c]) => c.items.length);
   if (!cards.length) return `<div class="h-big">Ranglisten<small>erscheinen, sobald gespielt wird</small></div>`;
-  return `<div class="h-ranks">${cards.map(([k, c]) => `<section><h3>${esc(c.title)}</h3><ol>${c.items.slice(0, 5).map((x, i) =>
+  return `<div class="h-ranks n${cards.length}">${cards.map(([k, c]) => `<section><h3>${esc(c.title)}</h3><ol>${c.items.slice(0, 5).map((x, i) =>
     `<li class="${i === 0 ? 'first' : ''}"><span>${esc(x.name)}</span><b>${c.fmt(x[k])}</b></li>`).join('')}</ol></section>`).join('')}</div>`;
 }
 
 /** Ranglisten kompakt für die Wechselfolie im Turnierbetrieb (6 Listen, je Top 4) */
 function ranksCompact(S) {
   const R = rankings(S);
-  const cards = [['average', R.average], ['highestFinish', R.highestFinish], ['n180', R.n180],
-    ['highest', R.highest], ['bestMatchAverage', R.bestMatchAverage], ['bestLeg', R.bestLeg]].filter(([, c]) => c.items.length);
+  const cards = [['average', R.average], ['finishes', R.finishes], ['n180', R.n180],
+    ['n140', R.n140], ['n100', R.n100], ['bestLeg', R.bestLeg]].filter(([, c]) => c.items.length);
   if (!cards.length) return '';
   return `<h2 class="h-title">Ranglisten</h2><div class="h-ranks compact n${cards.length}">${cards.map(([k, c]) => `<section><h3>${esc(c.title)}</h3><ol>${c.items.slice(0, 4).map((x, i) =>
     `<li class="${i === 0 ? 'first' : ''}"><span>${esc(x.name)}</span><b>${c.fmt(x[k])}</b></li>`).join('')}</ol></section>`).join('')}</div>`;

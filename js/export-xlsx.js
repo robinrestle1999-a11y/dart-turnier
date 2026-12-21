@@ -79,7 +79,7 @@ export async function exportXlsx(db, tid) {
   /* Ranglisten */
   S.visits = visits;
   const R = rankings(S), rankRows = [];
-  for (const k of ['average', 'first9', 'bestMatchAverage', 'highest', 'highestFinish', 'n180', 'n140', 'bestLeg', 'checkoutRate']) {
+  for (const k of ['average', 'first9', 'bestMatchAverage', 'highest', 'finishes', 'n180', 'n140', 'n100', 'bestLeg', 'checkoutRate']) {
     const c = R[k]; if (!c) continue;
     rankRows.push([c.title + (c.note ? ` (${c.note})` : '')]);
     c.items.forEach((x, i) => rankRows.push([i + 1, x.name, c.fmt(x[k])]));

@@ -160,9 +160,13 @@ export function rankings(S) {
     bestMatchAverage: {title: 'Bester Average in einem Spiel', items: top('bestMatchAverage'), fmt: x => x.toFixed(2)},
     first9: {title: 'First-9-Average', items: top('first9', true, s => s.darts >= minDarts), fmt: x => x.toFixed(2)},
     highest: {title: 'Höchste Aufnahme', items: top('highest'), fmt: x => x},
-    highestFinish: {title: 'Höchstes Finish', items: top('highestFinish'), fmt: x => x},
+    // einzelne Checkouts – derselbe Spieler darf mehrfach vorkommen
+    finishes: {title: 'Höchste Finishes', items: S.visits.filter(v => v.checkout && !v.bust && v.entry_id)
+      .map(v => ({entry: v.entry_id, name: entryName(S, v.entry_id), finishes: v.score, at: v.created_at || ''}))
+      .sort((a, b) => b.finishes - a.finishes || String(a.at).localeCompare(String(b.at))).slice(0, 10), fmt: x => x},
     n180: {title: '180er', items: top('n180'), fmt: x => x},
-    n140: {title: '140+', items: top('n140'), fmt: x => x},
+    n140: {title: '140+ Aufnahmen', items: top('n140'), fmt: x => x, note: '140–179'},
+    n100: {title: '100+ Aufnahmen', items: top('n100'), fmt: x => x, note: '100–139'},
     bestLeg: {title: 'Bestes Leg (Darts)', items: top('bestLeg', false), fmt: x => x + ' Darts'},
     checkoutRate: {title: 'Checkout-Quote', items: top('checkoutRate'), fmt: x => x.toFixed(1) + ' %'},
   };
