@@ -78,6 +78,18 @@ with sync_playwright() as p:
     ok('Turnierbetrieb 2: alle Spiele kompakt', any(t.startswith('Alle laufenden Spiele') for t in titles))
     ok('Turnierbetrieb 2: Ranglisten', any(t.startswith('Ranglisten') for t in titles))
     ok('Turnierbetrieb 2: „An die Scheibe“ durchgehend', pg.locator('.h-right .h-title:has-text("An die Scheibe")').count() == 1)
+    # Abfolge aus der Turnierleitung: nur „Alle kompakt“ (5 s) und „Letzte Ergebnisse“ (8 s), eigene Dauer je Ansicht
+    pg = newpage(1920, 1080); pg.goto(f'http://127.0.0.1:{port}/test/live_ui.html?t=T1&page=tv&flow=all:5,results:8'); pg.wait_for_selector('.h-split')
+    seq = []
+    import time; t0 = time.time()
+    while time.time() - t0 < 24:
+        tt = pg.inner_text('.h-left .h-title').split('\n')[0]
+        if not seq or seq[-1][0] != tt: seq.append((tt, round(time.time() - t0, 1)))
+        pg.wait_for_timeout(250)
+    names_seen = [x[0] for x in seq]
+    ok('Turnierbetrieb: nur gewählte Ansichten', set(n.split(' ')[0] for n in names_seen) <= {'Alle', 'Zuletzt'} and len(set(names_seen)) == 2)
+    dur = [round(seq[i + 1][1] - seq[i][1]) for i in range(len(seq) - 1)]
+    ok(f'Turnierbetrieb: Dauer je Ansicht ({seq})', any(names_seen[i].startswith('Zuletzt') and 7 <= dur[i] <= 9 for i in range(len(dur))) and any(names_seen[i].startswith('Alle') and 4 <= dur[i] <= 6 for i in range(len(dur))))
     for mode, sel, name in [('queue', '.h-split.q', 'h3_warteschlange'), ('stage', '.h-stage', 'h4_buehne'), ('stats', '.h-ranks', 'h5_ranglisten')]:
         pg = newpage(1920, 1080); pg.goto(base + '&mode=' + mode); pg.wait_for_selector(sel); pg.wait_for_timeout(500)
         pg.screenshot(path=f'{OUT}/{name}.png'); ok('Halle: ' + mode, True)

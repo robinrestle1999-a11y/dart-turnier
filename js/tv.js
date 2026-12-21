@@ -1,13 +1,13 @@
 /* =========================================================================
    Hallen-Bildschirm (großer TV an der Wand): tv.html?t=<Turnier> bzw. ?id=<Turnier-ID>
    Was angezeigt wird, steuert die Turnierleitung (Turnier › Hallen-Bildschirm):
-     auto     Turnierbetrieb 1 – links alle laufenden Spiele (im Wechsel mit Ranglisten), rechts Aufrufe
-     auto2    Turnierbetrieb 2 – links Scheibe für Scheibe groß, dann alle Spiele kompakt, dann Ranglisten; rechts Aufrufe
+     auto     Turnierbetrieb – links die gewählten Ansichten im Wechsel (screen.flow: Reihenfolge, an/aus, Sekunden), rechts Aufrufe
+     auto2    (alt) wie auto mit der Abfolge Scheibe für Scheibe → alle kompakt → Ranglisten
      queue    Warteschlange – wer an welche Scheibe muss, wer gleich dran ist
      stage    Bühne – ein Spiel groß mit direktem Vergleich (z. B. Finale)
      stats    Ranglisten
      message  Ansage (freier Text)
-   Optional: &mode=… erzwingt eine Ansicht am Gerät (ohne Fernsteuerung), &sec=15 Wechselzeit.
+   Optional: &mode=… erzwingt eine Ansicht am Gerät (ohne Fernsteuerung), &sec=15 gleiche Wechselzeit für alle Folien (zum Testen).
    Ausgelegt auf ca. 80" in 5–15 m Entfernung: wenig Inhalt, sehr große Schrift.
    ========================================================================= */
 import {isConfigured, errText, api} from './db.js';
@@ -18,6 +18,7 @@ import {checkout} from './engine/x01.js';
 import {formatLabel} from './engine/bracket.js';
 import {setupFullscreen} from './ui/fullscreen.js';
 import {createDrawShow} from './tv-draw.js';
+import {normFlow} from './ui/screen-flow.js';
 import {watchConnection} from './ui/connection.js';
 setupFullscreen({hideIdle: 4000});
 
@@ -25,8 +26,9 @@ const app = document.getElementById('app');
 const params = new URLSearchParams(location.search);
 let TID = params.get('t');
 const FORCE = params.get('mode');
-const SEC = Math.max(6, +(params.get('sec') || 15));
-let L, qr = '', tick = 0, lastMode = null, keepTheme = () => {};
+const SEC_PARAM = params.get('sec') ? Math.max(3, +params.get('sec')) : null;   // nur zum Testen: alle Folien gleich lang
+const SEC = SEC_PARAM || 15;
+let L, qr = '', tick = 0, lastMode = null, keepTheme = () => {}, slideSec = null, slideTimer = null;
 const drawShow = createDrawShow();
 
 async function start() {
@@ -37,7 +39,6 @@ async function start() {
   { const db = await api(); watchConnection({ping: () => db.ping(), onBack: () => L.reload(), variant: 'conn-tv'}); keepTheme = themeKeeper(() => db.getLogo(TID)); }
   try { qr = await qrSvg(appUrl('live.html', {t: TID}), 4); } catch { qr = ''; }
   paint(true);
-  setInterval(() => { tick++; paint(true); }, SEC * 1000);
   setInterval(() => { const c = document.getElementById('clock'); if (c) c.textContent = clock(); }, 10000);
   document.addEventListener('keydown', e => { if (e.key === 'f') document.documentElement.requestFullscreen?.(); });
   app.addEventListener('dblclick', () => document.documentElement.requestFullscreen?.());
@@ -49,17 +50,19 @@ const screen = () => FORCE ? {mode: FORCE} : (L.S.t.screen || {mode: 'auto'});
 
 function paint(rotate) {
   const S = L.S, sc = screen();
+  slideSec = null;
   keepTheme(S.t.theme);
   if (sc.mode !== lastMode) { tick = 0; if (lastMode === 'draw') drawShow.stop(); lastMode = sc.mode; }
   if (sc.mode === 'draw') {
     const head = `<header class="h-head"><div class="logo"></div><h1>${esc(S.t.name)}</h1><div class="spacer"></div><b id="clock">${clock()}</b></header>`;
     if (!S.matches.length) { app.innerHTML = `<div class="h">${head}<main class="h-main">${waitScreen(S, 'Auslosung')}</main></div>`; return; }
     drawShow.update(app, S, sc, head, qr ? `<aside class="h-qr">${qr}<span>Live am Handy</span></aside>` : '');
+    if (rotate || !slideTimer) next();
     return;
   }
   let body;
   if (S.t.status === 'finished' && (sc.mode === 'auto' || sc.mode === 'auto2')) body = podium(S);
-  else body = ({queue, stage, stats, message, auto2}[sc.mode] || auto)(S, sc);
+  else body = ({queue, stage, stats, message}[sc.mode] || auto)(S, sc);
   app.innerHTML = `<div class="h ${rotate ? 'fade' : ''}">
     <header class="h-head"><div class="logo"></div><h1>${esc(S.t.name)}</h1><div class="spacer"></div><b id="clock">${clock()}</b></header>
     <main class="h-main">${body}</main>
@@ -67,6 +70,12 @@ function paint(rotate) {
   </div>`;
   const tree = document.getElementById('htree'); if (tree) fit(tree);
   watchVisits(S, sc);
+  if (rotate || !slideTimer) next();
+}
+/** Nächste Folie: Dauer je Ansicht aus der Abfolge (Turnierbetrieb), sonst Standard */
+function next() {
+  clearTimeout(slideTimer);
+  slideTimer = setTimeout(() => { tick++; paint(true); }, (SEC_PARAM || slideSec || SEC) * 1000);
 }
 
 /* ---------- Warten auf den Turnierbaum ---------- */
@@ -178,49 +187,46 @@ function callList(S, max) {
     ${!c.length && !w.length ? '<div class="h-empty">Keine wartenden Spiele</div>' : ''}${pauseLine(S)}</div>`;
 }
 
-/* ---------- Turnierbetrieb (geteilt) ---------- */
-function auto(S) {
+/* ---------- Turnierbetrieb: Abfolge und Dauer je Ansicht in der Turnierleitung einstellbar ---------- */
+function auto(S, sc) {
   if (!S.matches.length) return waitScreen(S, 'Gleich geht\'s los!');
-  const live = S.matches.filter(m => m.status === 'live').sort((a, b) => (bno(S, a.board_id) || 0) - (bno(S, b.board_id) || 0));
-  const pages = Math.max(1, Math.ceil(live.length / 4));
-  const ranks = ranksCompact(S);
-  // Laufende Spiele haben Vorrang: zwei Durchgänge laufende Spiele, dann einmal die Ranglisten.
-  // Den Turnierbaum gibt es für Zuschauer in der Live-Ansicht am Handy (QR-Code rechts).
-  const livePages = Array.from({length: pages}, (_, i) => ({k: 'live', i}));
-  const slides = ranks ? [...livePages, ...livePages, {k: 'ranks'}] : livePages;
-  const cur = slides[tick % slides.length];
-  let left;
-  if (cur.k === 'ranks') left = ranks;
-  else if (!live.length) left = noLive(S);
-  else {
-    const part = live.slice(cur.i * 4, cur.i * 4 + 4);
-    left = `<h2 class="h-title">Laufende Spiele${pages > 1 ? ` <small>${cur.i + 1}/${pages}</small>` : ''}</h2>
-      <div class="h-grid n${part.length} ${part.length > 2 ? 'compact' : ''}">${part.map(m => matchCard(S, m)).join('')}</div>`;
-  }
-  return `<div class="h-split"><section class="h-left">${left}</section>
-    <section class="h-right"><h2 class="h-title">An die Scheibe</h2>${callList(S, 5)}</section></div>`;
-}
-
-/* ---------- Turnierbetrieb 2: Scheibe für Scheibe → alle kompakt → Ranglisten ---------- */
-function auto2(S) {
-  if (!S.matches.length) return waitScreen(S, 'Gleich geht\'s los!');
+  const byBoard = (a, b) => (bno(S, a.board_id) || 0) - (bno(S, b.board_id) || 0);
+  const live = S.matches.filter(m => m.status === 'live').sort(byBoard);
   // je Scheibe ein Spiel: das laufende, sonst das aufgerufene
   const per = new Map();
   for (const m of S.matches.filter(x => x.board_id && ['live', 'queued'].includes(x.status))) {
     const o = per.get(m.board_id);
     if (!o || (o.status !== 'live' && m.status === 'live')) per.set(m.board_id, m);
   }
-  const boards = [...per.values()].sort((a, b) => (bno(S, a.board_id) || 0) - (bno(S, b.board_id) || 0));
-  const live = boards.filter(m => m.status === 'live');
-  const ranks = ranksCompact(S);
-  const slides = [...boards.map((m, i) => ({k: 'board', m, i})), ...(live.length ? [{k: 'all'}] : []), ...(ranks ? [{k: 'ranks'}] : [])];
+  const boards = [...per.values()].sort(byBoard);
+  const ranks = ranksCompact(S), res = lastResults(S);
+  const pages = Math.ceil(live.length / 4);
+  const slides = [];
+  for (const f of normFlow(sc).filter(x => x.on)) {
+    if (f.k === 'live') for (let i = 0; i < pages; i++) slides.push({k: 'live', i, sec: f.sec});
+    if (f.k === 'boards') boards.forEach((m, i) => slides.push({k: 'board', m, i, sec: f.sec}));
+    if (f.k === 'all' && live.length) slides.push({k: 'all', sec: f.sec});
+    if (f.k === 'ranks' && ranks) slides.push({k: 'ranks', sec: f.sec});
+    if (f.k === 'results' && res) slides.push({k: 'results', sec: f.sec});
+  }
+  // Spiel-Ansichten gewählt, aber gerade läuft nichts: stattdessen kurz „Gerade läuft kein Spiel“
+  const gameOn = normFlow(sc).find(x => x.on && ['live', 'boards', 'all'].includes(x.k));
+  if (gameOn && !slides.some(x => ['live', 'board', 'all'].includes(x.k))) slides.unshift({k: 'none', sec: gameOn.sec});
   let left;
   if (!slides.length) left = noLive(S);
   else {
     const cur = slides[tick % slides.length];
-    if (cur.k === 'ranks') left = ranks;
+    slideSec = cur.sec;
+    if (cur.k === 'none') left = noLive(S);
+    else if (cur.k === 'ranks') left = ranks;
+    else if (cur.k === 'results') left = `<h2 class="h-title">Zuletzt beendet</h2>${res}`;
     else if (cur.k === 'all') left = allCompact(S, live);
-    else left = boardSlide(S, cur.m, cur.i, boards.length);
+    else if (cur.k === 'board') left = boardSlide(S, cur.m, cur.i, boards.length);
+    else {
+      const part = live.slice(cur.i * 4, cur.i * 4 + 4);
+      left = `<h2 class="h-title">Laufende Spiele${pages > 1 ? ` <small>${cur.i + 1}/${pages}</small>` : ''}</h2>
+        <div class="h-grid n${part.length} ${part.length > 2 ? 'compact' : ''}">${part.map(m => matchCard(S, m)).join('')}</div>`;
+    }
   }
   return `<div class="h-split"><section class="h-left">${left}</section>
     <section class="h-right"><h2 class="h-title">An die Scheibe</h2>${callList(S, 5)}</section></div>`;
@@ -264,19 +270,25 @@ function allCompact(S, live) {
     <div class="h-comp ${live.length > 6 ? 'many' : ''}">${live.map(row).join('')}</div>`;
 }
 
-/** Gerade läuft nichts: kurzer Hinweis + die zuletzt beendeten Spiele */
-function noLive(S) {
+/** Die zuletzt beendeten Spiele (bis zu 6) – leer, wenn noch keins beendet ist */
+function lastResults(S) {
   const done = S.matches.filter(m => m.status === 'done' && m.result_source !== 'bye' && m.entry_a && m.entry_b)
     .sort((a, b) => String(b.finished_at || '').localeCompare(String(a.finished_at || ''))).slice(0, 6);
-  const fin = S.t.status === 'finished';
+  if (!done.length) return '';
   const res = m => {
     const sets = (m.sets_a || m.sets_b) > 0, x = sets ? [m.sets_a, m.sets_b] : [m.legs_total_a ?? m.legs_a, m.legs_total_b ?? m.legs_b];
     const w = s => (m.winner && m.winner === m['entry_' + s] ? 'win' : 'lose');
     return `<div class="h-res"><span class="h-rn a ${w('a')}">${esc(entryName(S, m.entry_a))}</span><b class="h-rs">${m.result_source === 'walkover' ? '' : x[0]}</b><i>${m.result_source === 'walkover' ? 'kampflos' : ':'}</i><b class="h-rs">${m.result_source === 'walkover' ? '' : x[1]}</b><span class="h-rn b ${w('b')}">${esc(entryName(S, m.entry_b))}</span><small>${esc(roundOf(S, m).name || '')}</small></div>`;
   };
+  return `<div class="h-results">${done.map(res).join('')}</div>`;
+}
+
+/** Gerade läuft nichts: kurzer Hinweis + die zuletzt beendeten Spiele */
+function noLive(S) {
+  const fin = S.t.status === 'finished', res = lastResults(S);
   return `<h2 class="h-title">${fin ? 'Turnier beendet' : 'Gerade läuft kein Spiel'}</h2>
     ${fin ? '' : '<p class="h-note">Gleich geht\'s weiter – die nächsten Aufrufe stehen rechts.</p>'}
-    ${done.length ? `<h3 class="h-sub">Zuletzt beendet</h3><div class="h-results">${done.map(res).join('')}</div>` : ''}`;
+    ${res ? `<h3 class="h-sub">Zuletzt beendet</h3>${res}` : ''}`;
 }
 function fit(box) {
   const inner = box.firstElementChild; if (!inner) return;

@@ -12,6 +12,7 @@ import {generateBracket, drawOrder, initState, defaultFormats, formatLabel} from
 import {renderBracket, viewFromDb, viewFromEngine, matchLabel} from '../ui/bracket-view.js';
 import {openSummary} from '../ui/match-summary.js';
 import {DEFAULT_RANKS} from '../live-data.js';
+import {FLOW_OPTS, normFlow, MIN_SEC, MAX_SEC} from '../ui/screen-flow.js';
 import {PALETTES, DEFAULT_PALETTE, themeVars, shrinkImage, themeKeeper, applyTheme, setLogo} from '../ui/theme.js';
 
 const TABS = [
@@ -660,6 +661,8 @@ export async function renderTournament(main, ctx, tid, tab) {
     const RANK_OPTS = [['average', '3-Dart-Average'], ['n180', '180er'], ['finishes', 'Höchste Finishes'], ['n140', '140+ Aufnahmen'], ['n100', '100+ Aufnahmen'],
       ['highest', 'Höchste Aufnahme'], ['bestLeg', 'Bestes Leg'], ['bestMatchAverage', 'Bester Average in einem Spiel'], ['first9', 'First-9-Average'], ['checkoutRate', 'Checkout-Quote']];
     const ranksSel = Array.isArray(sc.ranks) && sc.ranks.length ? sc.ranks : DEFAULT_RANKS;
+    let flow = normFlow(sc);
+    const isAuto = sc.mode === 'auto' || sc.mode === 'auto2' || !sc.mode;
     const url = appUrl('tv.html', {t: tid});
     const nm = names(), rm = Object.fromEntries(S.rounds.map(r => [r.id, r]));
     const ST = {live: 'läuft', queued: 'aufgerufen', ready: 'wartet', done: 'beendet'};
@@ -667,8 +670,7 @@ export async function renderTournament(main, ctx, tid, tab) {
       .sort((a, b) => ['live', 'queued', 'ready', 'done'].indexOf(a.status) - ['live', 'queued', 'ready', 'done'].indexOf(b.status) || (rm[b.round_id]?.sort ?? 0) - (rm[a.round_id]?.sort ?? 0));
     const MODES = [
       ['draw', 'Auslosungs-Show', 'Paarungen der 1. Runde einzeln aus dem Lostopf ziehen – mit Spannung'],
-      ['auto', 'Turnierbetrieb 1', 'Alle laufenden Spiele gleichzeitig mit Restpunkten (bis zu 4 auf einmal), zwischendurch die Ranglisten; rechts durchgehend „An die Scheibe“'],
-      ['auto2', 'Turnierbetrieb 2', 'Scheibe für Scheibe groß mit Restpunkten, Leg-Verlauf und Vergleich, danach alle laufenden Spiele kompakt (nur Legs/Sets), dann die Ranglisten; rechts durchgehend „An die Scheibe“'],
+      ['auto', 'Turnierbetrieb', 'Die unten gewählten Ansichten im Wechsel, jede so lange wie eingestellt; rechts durchgehend „An die Scheibe“'],
       ['queue', 'Warteschlange', 'Nur: wer an welche Scheibe muss und wer gleich dran ist'],
       ['stage', 'Bühne / Finale', 'Ein Spiel groß mit Live-Score und direktem Vergleich'],
       ['stats', 'Ranglisten', 'Average, Finish, 180er, höchste Aufnahme'],
@@ -681,19 +683,62 @@ export async function renderTournament(main, ctx, tid, tab) {
       </div>
       <div class="card stack" style="margin-top:16px">
         <h2>Was soll der Bildschirm zeigen?</h2>
-        <div class="screen-modes">${MODES.map(([k, l, d]) => `<button class="screen-btn ${sc.mode === k ? 'on' : ''}" data-mode="${k}"><b>${l}</b><span>${d}</span></button>`).join('')}</div>
+        <div class="screen-modes">${MODES.map(([k, l, d]) => `<button class="screen-btn ${(k === 'auto' ? isAuto : sc.mode === k) ? 'on' : ''}" data-mode="${k}"><b>${l}</b><span>${d}</span></button>`).join('')}</div>
         <div id="modeopts"></div>
       </div>
       <div class="card stack" style="margin-top:16px">
+        <h2>Turnierbetrieb: Ansichten und Anzeigedauer</h2>
+        <p class="small mut">Häkchen = wird gezeigt, Reihenfolge mit den Pfeilen, Sekunden = wie lange die Ansicht stehen bleibt. Ansichten ohne Inhalt (z. B. noch keine Ranglisten) werden übersprungen. „An die Scheibe“ steht immer rechts.</p>
+        <div class="flow-list">${flow.map((f, i) => `<div class="flow-row ${f.on ? '' : 'off'}">
+          <label class="check"><input type="checkbox" data-fon="${i}" ${f.on ? 'checked' : ''}> <span><b>${esc(FLOW_OPTS[f.k].label)}</b><small class="mut">${esc(FLOW_OPTS[f.k].desc)}</small></span></label>
+          <span class="flow-sec"><input type="number" min="${MIN_SEC}" max="${MAX_SEC}" step="1" value="${f.sec}" data-fsec="${i}" aria-label="Sekunden ${esc(FLOW_OPTS[f.k].label)}"> s${FLOW_OPTS[f.k].per ? ` <small class="mut">${FLOW_OPTS[f.k].per}</small>` : ''}</span>
+          <span class="flow-mv"><button class="btn ghost small" data-fup="${i}" ${i ? '' : 'disabled'} aria-label="nach oben">↑</button><button class="btn ghost small" data-fdn="${i}" ${i < flow.length - 1 ? '' : 'disabled'} aria-label="nach unten">↓</button></span>
+        </div>`).join('')}</div>
+        <p class="small mut" id="flowSum"></p>
+      </div>
+      <div class="card stack" style="margin-top:16px">
         <h2>Ranglisten auf dem Bildschirm</h2>
-        <p class="small mut">Welche Listen zeigen „Turnierbetrieb 1/2“ (Wechselfolie) und „Ranglisten“? Weniger ist auf Entfernung besser lesbar – empfohlen sind 2–4.</p>
+        <p class="small mut">Welche Listen zeigen der Turnierbetrieb (Ansicht „Ranglisten“) und die Ansicht „Ranglisten“? Weniger ist auf Entfernung besser lesbar – empfohlen sind 2–3.</p>
         <div class="rank-pick">${RANK_OPTS.map(([k, l]) => `<label class="check rel-opt"><input type="checkbox" data-rank="${k}" ${ranksSel.includes(k) ? 'checked' : ''}> ${esc(l)}</label>`).join('')}</div>
       </div>`;
     const opts = sec.querySelector('#modeopts');
     // Auswahl der Ranglisten bleibt beim Umschalten der Ansicht erhalten
+    // Auswahl der Ranglisten und die Abfolge bleiben beim Umschalten der Ansicht erhalten
     const save = async screen => {
-      try { S.t = await db.saveTournament({id: tid, screen: {...screen, ranks: ranksSel}}); toast('Bildschirm umgeschaltet'); secScreen(sec); } catch (e) { toast(errText(e)); }
+      try { S.t = await db.saveTournament({id: tid, screen: {...screen, ranks: ranksSel, flow}}); toast('Bildschirm umgeschaltet'); secScreen(sec); } catch (e) { toast(errText(e)); }
     };
+    const flowSum = () => {
+      const on = flow.filter(f => f.on);
+      sec.querySelector('#flowSum').textContent = on.length ? `Ablauf: ${on.map(f => `${FLOW_OPTS[f.k].label} (${f.sec} s${FLOW_OPTS[f.k].per ? ' ' + FLOW_OPTS[f.k].per : ''})`).join(' → ')} → wieder von vorn.` : '';
+    };
+    flowSum();
+    let flowT;
+    const saveFlow = (redraw, now) => {
+      flowSum(); clearTimeout(flowT);
+      const go = async () => {
+        try {
+          const cur = S.t.screen || {mode: 'auto'};
+          // altes „Turnierbetrieb 2“ wird beim ersten Anpassen zum normalen Turnierbetrieb mit dieser Abfolge
+          S.t = await db.saveTournament({id: tid, screen: {...cur, mode: cur.mode === 'auto2' ? 'auto' : cur.mode, flow}});
+          toast('Ablauf gespeichert'); if (redraw) secScreen(sec);
+        } catch (e) { toast(errText(e)); }
+      };
+      if (now) go(); else flowT = setTimeout(go, 600);
+    };
+    sec.querySelectorAll('[data-fon]').forEach(cb => cb.onchange = () => {
+      const i = +cb.dataset.fon;
+      if (!cb.checked && flow.filter(f => f.on).length === 1) { cb.checked = true; return toast('Mindestens eine Ansicht auswählen'); }
+      flow = flow.map((f, j) => j === i ? {...f, on: cb.checked} : f); cb.closest('.flow-row').classList.toggle('off', !cb.checked); saveFlow(false, true);
+    });
+    sec.querySelectorAll('[data-fsec]').forEach(inp => inp.oninput = () => {
+      const v = Math.round(+inp.value);
+      if (!(v >= MIN_SEC && v <= MAX_SEC)) return;
+      flow = flow.map((f, j) => j === +inp.dataset.fsec ? {...f, sec: v} : f); saveFlow(false);
+    });
+    sec.querySelectorAll('[data-fsec]').forEach(inp => inp.onchange = () => { const v = Math.min(MAX_SEC, Math.max(MIN_SEC, Math.round(+inp.value) || 15)); inp.value = v; flow = flow.map((f, j) => j === +inp.dataset.fsec ? {...f, sec: v} : f); saveFlow(false, true); });
+    const move = (i, d) => { const f = [...flow]; [f[i], f[i + d]] = [f[i + d], f[i]]; flow = f; saveFlow(true, true); };
+    sec.querySelectorAll('[data-fup]').forEach(b => b.onclick = () => move(+b.dataset.fup, -1));
+    sec.querySelectorAll('[data-fdn]').forEach(b => b.onclick = () => move(+b.dataset.fdn, 1));
     sec.querySelectorAll('[data-rank]').forEach(cb => cb.onchange = async () => {
       const sel = [...sec.querySelectorAll('[data-rank]:checked')].map(x => x.dataset.rank);
       if (!sel.length) { cb.checked = true; return toast('Mindestens eine Rangliste auswählen'); }

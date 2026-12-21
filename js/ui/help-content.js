@@ -180,12 +180,19 @@ export const TOPICS = [
 <h4>Ansichten</h4>
 <ul>
   <li><b>Auslosungs-Show</b>: die erste Runde wird Paarung für Paarung „aus dem Lostopf gezogen“ – Namen rattern wie am Spielautomaten durch, bleiben stehen und wandern in die Übersicht. Per Knopf „Nächste Paarung ziehen“ (gut zum Moderieren) oder „Automatisch ablaufen lassen“ (eine Paarung alle 10 s). Gezeigt wird die festgeschriebene Auslosung – also vorher auslosen und festschreiben, danach das Turnier starten.</li>
-  <li><b>Turnierbetrieb 1</b> (Standard): links alle laufenden Spiele gleichzeitig mit Restpunkten (bis zu 4 auf einmal, Namen immer ganz lesbar), zwischendurch die Ranglisten (Top 4); läuft gerade nichts, die zuletzt beendeten Spiele. Rechts durchgehend „An die Scheibe“. Nach Turnierende das Siegertreppchen.</li>
-  <li><b>Turnierbetrieb 2</b>: links Scheibe für Scheibe groß – Restpunkte, Verlauf des Legs und direkter Vergleich (bei aufgerufenen Spielen „Bitte an Scheibe …“), danach alle laufenden Spiele kompakt (nur Legs/Sets), dann die Ranglisten. Rechts durchgehend „An die Scheibe“. Gut, wenn der Bildschirm weit weg hängt.</li>
+  <li><b>Turnierbetrieb</b> (Standard): links laufen die Ansichten im Wechsel, die du unter <b>„Turnierbetrieb: Ansichten und Anzeigedauer“</b> auswählst – je mit Häkchen, Reihenfolge (Pfeile) und Sekunden:
+    <ul>
+      <li><b>Laufende Spiele</b>: bis zu 4 Spiele gleichzeitig mit Restpunkten (Sekunden je Seite)</li>
+      <li><b>Scheibe für Scheibe</b>: ein Spiel groß mit Restpunkten, Leg-Verlauf und Vergleich; bei aufgerufenen Spielen „Bitte an Scheibe …“ (Sekunden je Scheibe)</li>
+      <li><b>Alle Spiele kompakt</b>: alle laufenden Spiele in einer Liste, nur Legs/Sets</li>
+      <li><b>Ranglisten</b>: die unter „Ranglisten auf dem Bildschirm“ gewählten Listen</li>
+      <li><b>Letzte Ergebnisse</b>: die zuletzt beendeten Spiele</li>
+    </ul>
+    Standard: Laufende Spiele 20 s, Ranglisten 15 s. Ansichten ohne Inhalt werden übersprungen; läuft gerade kein Spiel, steht dort „Gerade läuft kein Spiel“ mit den letzten Ergebnissen. Änderungen wirken sofort am TV. Rechts durchgehend „An die Scheibe“, nach Turnierende das Siegertreppchen.</li>
   <li>Den <b>Turnierbaum</b> sehen Zuschauer in der Live-Ansicht am Handy (QR-Code am Bildschirm bzw. Turnier-ID).</li>
   <li><b>Warteschlange</b>: groß, wer als Nächstes dran ist.</li>
   <li><b>Bühne</b>: ein Spiel ganz groß mit Statistik-Vergleich – ideal fürs Finale. Vor dem Spiel mit Walk-on-Songs.</li>
-  <li><b>Ranglisten</b>: standardmäßig Average, 180er und Höchste Finishes (die besten Checkouts – ein Spieler kann mehrfach vorkommen). Welche Listen erscheinen, wählst du darunter unter <b>„Ranglisten auf dem Bildschirm“</b> (gilt auch für die Wechselfolie im Turnierbetrieb).</li>
+  <li><b>Ranglisten</b>: standardmäßig Average, 180er und Höchste Finishes (die besten Checkouts – ein Spieler kann mehrfach vorkommen). Welche Listen erscheinen, wählst du darunter unter <b>„Ranglisten auf dem Bildschirm“</b> (gilt auch für die Ansicht „Ranglisten“ im Turnierbetrieb).</li>
   <li><b>Ansage</b>: eigener Text, z. B. „Pause bis 20:30“ oder „Siegerehrung in 5 Minuten“.</li>
 </ul>
 <h4>Einblendungen</h4>

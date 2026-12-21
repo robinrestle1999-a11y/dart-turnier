@@ -54,6 +54,8 @@ if (qp.get('logo')) {
   g.fillStyle = '#fff'; g.font = 'bold 44px sans-serif'; g.textAlign = 'center'; g.fillText('FCV 1926', 120, 58);
   await db.saveLogo(TID, c.toDataURL('image/png'));
 }
+// &flow=boards:3,ranks:4 → Turnierbetrieb mit genau dieser Abfolge (Sekunden je Ansicht)
+if (qp.get('flow')) await db.saveTournament({id: TID, screen: {mode: 'auto', flow: qp.get('flow').split(',').map(x => { const [k, sec] = x.split(':'); return {k, on: true, sec: +sec}; })}});
 if (qp.get('msg')) await db.saveTournament({id: TID, screen: {mode: 'message', text: qp.get('msg')}});
 const page = qp.get('page') || 'live';
 document.body.className = page === 'tv' ? 'tv-page' : 'live-page';

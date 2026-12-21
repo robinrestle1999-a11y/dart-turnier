@@ -284,3 +284,15 @@ input[type=color]{width:56px;height:40px;padding:3px;cursor:pointer}input[type=c
 .rel-opt{flex-direction:row!important;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--line);border-radius:8px}
 .rel-opt.off{opacity:.5}
 .rank-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px}
+
+/* Turnierbetrieb: Ansichten und Anzeigedauer */
+.flow-list{display:flex;flex-direction:column;gap:6px}
+.flow-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--panel2)}
+.flow-row.off{opacity:.55}
+.flow-row label.check{display:flex;gap:10px;align-items:flex-start;margin:0}
+.flow-row label.check span{display:flex;flex-direction:column}
+.flow-row label.check small{font-size:12px}
+.flow-sec{display:flex;align-items:center;gap:4px;white-space:nowrap;min-width:150px}
+.flow-sec input{width:4.2em;text-align:right}
+.flow-mv{display:flex;gap:2px}
+@media (max-width:560px){.flow-row{grid-template-columns:1fr auto}.flow-mv{grid-column:2;grid-row:1}.flow-sec{grid-column:1/-1;padding-left:28px}}
