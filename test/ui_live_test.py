@@ -59,6 +59,20 @@ with sync_playwright() as p:
     ok('Spielzusammenfassung aus der Runden-Ansicht', pg.locator('.ms-head').count() == 1)
     pg.click('.modal button:has-text("Schließen")')
 
+    # Mein Spieler
+    pg.click('[data-tab="spieler"]'); pg.wait_for_selector('[data-my]')
+    pg.select_option('[data-my]', label='Chris'); pg.wait_for_selector('.my-head')
+    nx = pg.inner_text('.my-next')
+    ok('Mein Spieler: nächstes Spiel läuft, Gegner', 'Läuft gerade' in nx and 'Die Doppelpacker' in nx)
+    ok('Mein Spieler: Wege bei Sieg/Niederlage mit möglichem Gegner', 'Bei Sieg' in nx and 'Gabi' in nx and 'Bei Niederlage' in nx and 'Ines' in nx)
+    ok('Mein Spieler: alle Spiele, eigener Name markiert', pg.locator('.rm-list .rm-row.hit').count() >= 1)
+    pg.locator('[data-opp]').first.click(); pg.wait_for_selector('.my-cmp')
+    ok('Mein Spieler: Gegner-Statistik im Vergleich', pg.locator('.my-cmp tbody tr').count() == 9)
+    pg.click('.modal button:has-text("Schließen")')
+    pg.reload(); pg.wait_for_selector('.my-head')
+    ok('Mein Spieler: Auswahl bleibt gespeichert', pg.inner_text('.my-head b') == 'Chris')
+    pg.click('[data-tab="statistik"]'); pg.wait_for_selector('.rank')
+    ok('Statistik am Handy: alle Startplätze', pg.locator('.rank li:not(.rank-sep)').count() == 12)
     base = f'http://127.0.0.1:{port}/test/live_ui.html?t=T1&page=tv'
     tv = newpage(1920, 1080)
     tv.goto(base + '&sec=6'); tv.wait_for_selector('.h-split'); tv.wait_for_timeout(500)

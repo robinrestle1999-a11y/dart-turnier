@@ -210,3 +210,7 @@ Das Startbildschirm-Symbol öffnet immer die zuletzt auf diesem Gerät genutzte 
 ## Turnierbaum am Handy
 
 Die Live-Ansicht zeigt den Turnierbaum standardmäßig als **Runden-Ansicht** (Bracket- und Runden-Chips, Spielkarten untereinander, Hinweis auf den nächsten Gegner, Spielersuche). Der **Gesamtbaum** bleibt umschaltbar und lässt sich per Regler verkleinern (CSS `zoom`).
+
+## Mein Spieler (Live-Ansicht)
+
+Reiter „Mein Spieler“: Auswahl wird im `localStorage` (`dart-my:<Turnier>`, als `id|Name`) gemerkt. Zeigt nächstes Spiel, mögliche Gegner (rekursiv über die zuführenden Spiele, `slotCandidates`), bei laufendem Spiel die Wege bei Sieg/Niederlage, Gegner-Vergleich im Dialog, eigene Statistik mit Ranglistenplatz und alle Spiele. Die Statistik am Handy listet alle Startplätze (`rankings(S, {all: true})`).

@@ -205,8 +205,9 @@ export const TOPICS = [
 <p>Zuschauer scannen den QR-Code auf dem Hallen-Bildschirm oder geben auf der Startseite die Turnier-ID ein.</p>
 <ul>
   <li><b>Live</b>: laufende Spiele mit Stand, aufgerufene Spiele</li>
+  <li><b>Mein Spieler</b>: einmal den eigenen Spieler bzw. das Team wählen (bleibt auf dem Handy gespeichert). Dann: nächstes Spiel mit Scheibe und Gegner – steht der Gegner noch nicht fest, die möglichen Gegner; läuft das Spiel, wohin es bei Sieg bzw. Niederlage weitergeht und gegen wen. Gegner antippen zeigt seine Statistik im direkten Vergleich und bisherige Duelle. Darunter die eigene Statistik mit Platz in der Rangliste und alle eigenen Spiele.</li>
   <li><b>Turnierbaum</b>: standardmäßig <b>Runden</b> – oben Winner-/Loser-Bracket/Finale und die Runde wählen (die laufende Runde ist vorausgewählt), darunter die Spiele groß untereinander mit Stand und Scheibe. Unter jedem offenen Spiel steht, gegen wen Sieger bzw. Verlierer als Nächstes spielt. Das Suchfeld zeigt alle Spiele eines Spielers. <b>Gesamtbaum</b> zeigt den kompletten Baum, mit dem Regler „Größe“ verkleinerbar.</li>
-  <li><b>Statistik</b>: Ranglisten</li>
+  <li><b>Statistik</b>: Ranglisten mit allen Startplätzen (wer beim Average noch zu wenige Aufnahmen hat, steht darunter „noch nicht gewertet“)</li>
   <li><b>Ergebnisse</b>: alle beendeten Spiele</li>
 </ul>
 <p>Voraussetzung: In den Turnier-Einstellungen ist <b>„Für Besucher sichtbar“</b> eingeschaltet. Zuschauer können nichts ändern.</p>
