@@ -1,7 +1,7 @@
 /* =========================================================================
    Hallen-Bildschirm (großer TV an der Wand): tv.html?t=<Turnier> bzw. ?id=<Turnier-ID>
    Was angezeigt wird, steuert die Turnierleitung (Turnier › Hallen-Bildschirm):
-     auto     Turnierbetrieb – links im Wechsel laufende Spiele / aktuelle Runden, rechts Aufrufe
+     auto     Turnierbetrieb – links laufende Spiele (im Wechsel mit Ranglisten), rechts Aufrufe
      queue    Warteschlange – wer an welche Scheibe muss, wer gleich dran ist
      stage    Bühne – ein Spiel groß mit direktem Vergleich (z. B. Finale)
      stats    Ranglisten
@@ -15,7 +15,6 @@ import {themeKeeper} from './ui/theme.js';
 import {createLive, rankings, standings, entryName, roundOf, liveState, walkons} from './live-data.js';
 import {checkout} from './engine/x01.js';
 import {formatLabel} from './engine/bracket.js';
-import {renderBracket, viewFromDb} from './ui/bracket-view.js';
 import {setupFullscreen} from './ui/fullscreen.js';
 import {createDrawShow} from './tv-draw.js';
 import {watchConnection} from './ui/connection.js';
@@ -182,75 +181,38 @@ function callList(S, max) {
 function auto(S) {
   if (!S.matches.length) return waitScreen(S, 'Gleich geht\'s los!');
   const live = S.matches.filter(m => m.status === 'live').sort((a, b) => (bno(S, a.board_id) || 0) - (bno(S, b.board_id) || 0));
-  const pages = Math.ceil(live.length / 4);
-  const active = new Set(S.matches.filter(m => ['ready', 'queued', 'live'].includes(m.status)).map(m => m.round_id));
-  const brs = ['W', 'L', 'GF', 'P3'].filter(b => S.rounds.some(r => r.bracket === b && active.has(r.id)));
-  const slides = [...Array.from({length: pages}, (_, i) => ({k: 'live', i})), ...(brs.length ? brs : ['W']).map(b => ({k: 'tree', b}))];
+  const pages = Math.max(1, Math.ceil(live.length / 4));
   const ranks = ranksCompact(S);
-  if (ranks) slides.push({k: 'ranks'});
+  // Laufende Spiele haben Vorrang: zwei Durchgänge laufende Spiele, dann einmal die Ranglisten.
+  // Den Turnierbaum gibt es für Zuschauer in der Live-Ansicht am Handy (QR-Code rechts).
+  const livePages = Array.from({length: pages}, (_, i) => ({k: 'live', i}));
+  const slides = ranks ? [...livePages, ...livePages, {k: 'ranks'}] : livePages;
   const cur = slides[tick % slides.length];
   let left;
-  if (cur.k === 'live') {
+  if (cur.k === 'ranks') left = ranks;
+  else if (!live.length) left = noLive(S);
+  else {
     const part = live.slice(cur.i * 4, cur.i * 4 + 4);
     left = `<h2 class="h-title">Laufende Spiele${pages > 1 ? ` <small>${cur.i + 1}/${pages}</small>` : ''}</h2>
       <div class="h-grid n${part.length} ${part.length > 2 ? 'compact' : ''}">${part.map(m => matchCard(S, m)).join('')}</div>`;
-  } else if (cur.k === 'ranks') left = ranks;
-  else left = treeNow(S, cur.b);
+  }
   return `<div class="h-split"><section class="h-left">${left}</section>
     <section class="h-right"><h2 class="h-title">An die Scheibe</h2>${callList(S, 5)}</section></div>`;
 }
 
-/** Aktuelle Runden eines Bereichs als gut lesbare Paarungsliste (statt kleinem Baum) */
-const BR = {W: 'Winner-Bracket', L: 'Loser-Bracket', GF: 'Finale', P3: 'Spiel um Platz 3'};
-const ACTIVE = ['ready', 'queued', 'live'];
-function treeNow(S, br) {
-  const inBr = S.rounds.filter(r => r.bracket === br).sort((a, b) => a.sort - b.sort);
-  const isActive = r => S.matches.some(m => m.round_id === r.id && ACTIVE.includes(m.status));
-  let first = inBr.findIndex(isActive);
-  if (first < 0) first = Math.max(0, inBr.length - 1);
-  const cnt = r => S.matches.filter(m => m.round_id === r.id && m.status !== 'bye').length;
-  // erste aktive Runde, dazu die nächste, solange insgesamt höchstens 16 Paarungen
-  const rs = [inBr[first]]; if (inBr[first + 1] && cnt(inBr[first]) + cnt(inBr[first + 1]) <= 16) rs.push(inBr[first + 1]);
-  const ids = new Set(rs.map(r => r.id));
-  const names = Object.fromEntries(S.entries.map(e => [e.id, e.name]));
-  const boards = Object.fromEntries(S.boards.map(b => [b.id, b.number]));
-  const view = viewFromDb(S.rounds, S.matches, names, boards).filter(v => S.matches.some(m => m.key === v.key && ids.has(m.round_id)));
-  const isDouble = S.rounds.some(r => r.bracket === 'L');
-  const side = (sl, done, k) => {
-    const txt = sl.name ? esc(sl.name) : sl.bye ? 'Freilos' : esc(sl.hint || 'offen');
-    return `<span class="rl-n ${k} ${sl.name ? '' : 'ph'} ${done ? (sl.win ? 'win' : 'lose') : ''}">${txt}</span>`;
+/** Gerade läuft nichts: kurzer Hinweis + die zuletzt beendeten Spiele */
+function noLive(S) {
+  const done = S.matches.filter(m => m.status === 'done' && m.result_source !== 'bye' && m.entry_a && m.entry_b)
+    .sort((a, b) => String(b.finished_at || '').localeCompare(String(a.finished_at || ''))).slice(0, 6);
+  const fin = S.t.status === 'finished';
+  const res = m => {
+    const sets = (m.sets_a || m.sets_b) > 0, x = sets ? [m.sets_a, m.sets_b] : [m.legs_total_a ?? m.legs_a, m.legs_total_b ?? m.legs_b];
+    const w = s => (m.winner && m.winner === m['entry_' + s] ? 'win' : 'lose');
+    return `<div class="h-res"><span class="h-rn a ${w('a')}">${esc(entryName(S, m.entry_a))}</span><b class="h-rs">${m.result_source === 'walkover' ? '' : x[0]}</b><i>${m.result_source === 'walkover' ? 'kampflos' : ':'}</i><b class="h-rs">${m.result_source === 'walkover' ? '' : x[1]}</b><span class="h-rn b ${w('b')}">${esc(entryName(S, m.entry_b))}</span><small>${esc(roundOf(S, m).name || '')}</small></div>`;
   };
-  const stat = v => v.status === 'live' ? `<span class="rl-st on"><em>Scheibe</em> ${v.board || '–'}</span>`
-    : v.status === 'queued' ? `<span class="rl-st call" title="aufgerufen">→ <em>Scheibe</em> ${v.board || '–'}</span>`
-    : v.status === 'ready' ? '<span class="rl-st">wartet</span>' : v.status === 'done' ? '<span class="rl-st done">✓</span>' : '<span class="rl-st"></span>';
-  const row = v => {
-    const done = v.status === 'done', sc = v.a.score != null && (done || v.status === 'live');
-    return `<div class="rl-row st-${v.status}">${side(v.a, done, 'a')}<b class="rl-s sa">${sc ? v.a.score : ''}</b>
-      <i class="rl-x">${sc ? ':' : '–'}</i><b class="rl-s sb">${sc ? v.b.score : ''}</b><span class="rl-lv">${v.status === 'live' ? '<i class="ldot"></i>LIVE' : ''}</span>${side(v.b, done, 'b')}${stat(v)}</div>`;
-  };
-  /** Set-Spiele: Spieler untereinander, Spalten Sets | Legs (im laufenden Set) – wie auf der Spielkarte */
-  const rowSets = v => {
-    const m = S.matches.find(x => x.key === v.key), done = v.status === 'done', live = v.status === 'live';
-    let sa = '', sb = '', la = '', lb = '';
-    if (live) { const {st} = liveState(S, m); [sa, sb, la, lb] = [st.sets.a, st.sets.b, st.legs.a, st.legs.b]; }
-    else if (done) {
-      [sa, sb] = [m.sets_a, m.sets_b];
-      // vor einer Formatänderung ohne Sets gespielt → Legs zeigen
-      if (!(m.sets_a || m.sets_b)) { [sa, sb, la, lb] = ['', '', m.legs_total_a, m.legs_total_b]; }
-    }
-    return `<div class="rl-row st-${v.status}">${side(v.a, done, 'a')}<b class="rl-s sa">${sa}</b><b class="rl-l la">${la}</b>
-      ${side(v.b, done, 'b')}<b class="rl-s sb">${sb}</b><b class="rl-l lb">${lb}</b>
-      <span class="rl-lv">${live ? '<i class="ldot"></i>LIVE' : ''}</span>${stat(v)}</div>`;
-  };
-  const inRound = r => view.filter(v => S.matches.find(m => m.key === v.key).round_id === r.id && v.status !== 'bye').sort((a, b) => a.position - b.position);
-  // zweizeilige Paarungen: einspaltig passen etwa 6 aufs Bild, sonst alle Runden der Folie zweispaltig
-  const total = rs.reduce((n, r) => n + inRound(r).length, 0), twoAll = total > 6;
-  const sections = rs.map(r => {
-    const vs = inRound(r);
-    return `<div class="rl-sec"><h3>${esc(r.name)} <small>${esc(formatLabel({sets: r.sets_to_win, legs: r.legs_to_win}))}</small></h3>
-      <div class="rl-list ${twoAll || vs.length > 4 ? 'two' : ''} ${r.sets_to_win > 0 ? 'sets' : ''}">${vs.map(r.sets_to_win > 0 ? rowSets : row).join('')}</div></div>`;
-  }).join('');
-  return `<h2 class="h-title">${isDouble ? BR[br] : 'Turnierbaum'} – aktuelle Runden</h2><div class="rl">${sections}</div>`;
+  return `<h2 class="h-title">${fin ? 'Turnier beendet' : 'Gerade läuft kein Spiel'}</h2>
+    ${fin ? '' : '<p class="h-note">Gleich geht\'s weiter – die nächsten Aufrufe stehen rechts.</p>'}
+    ${done.length ? `<h3 class="h-sub">Zuletzt beendet</h3><div class="h-results">${done.map(res).join('')}</div>` : ''}`;
 }
 function fit(box) {
   const inner = box.firstElementChild; if (!inner) return;

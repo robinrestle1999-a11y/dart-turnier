@@ -180,7 +180,7 @@ export const TOPICS = [
 <h4>Ansichten</h4>
 <ul>
   <li><b>Auslosungs-Show</b>: die erste Runde wird Paarung für Paarung „aus dem Lostopf gezogen“ – Namen rattern wie am Spielautomaten durch, bleiben stehen und wandern in die Übersicht. Per Knopf „Nächste Paarung ziehen“ (gut zum Moderieren) oder „Automatisch ablaufen lassen“ (eine Paarung alle 10 s). Gezeigt wird die festgeschriebene Auslosung – also vorher auslosen und festschreiben, danach das Turnier starten.</li>
-  <li><b>Automatisch</b> (Standard): links im Wechsel laufende Spiele (untereinander, Namen immer ganz lesbar), die aktuellen Runden als gut lesbare Paarungsliste und – sobald gespielt wurde – die Ranglisten (Top 4), rechts „An die Scheibe“ mit den aufgerufenen Spielen. Nach Turnierende das Siegertreppchen.</li>
+  <li><b>Automatisch</b> (Standard): links die laufenden Spiele (untereinander, Namen immer ganz lesbar), zwischendurch – sobald gespielt wurde – die Ranglisten (Top 4); läuft gerade nichts, die zuletzt beendeten Spiele. Rechts durchgehend „An die Scheibe“ mit den aufgerufenen Spielen. Den Turnierbaum sehen Zuschauer in der Live-Ansicht am Handy (QR-Code am Bildschirm bzw. Turnier-ID). Nach Turnierende das Siegertreppchen.</li>
   <li><b>Warteschlange</b>: groß, wer als Nächstes dran ist.</li>
   <li><b>Bühne</b>: ein Spiel ganz groß mit Statistik-Vergleich – ideal fürs Finale. Vor dem Spiel mit Walk-on-Songs.</li>
   <li><b>Ranglisten</b>: Höchste Aufnahme, Höchstes Finish, Average, 180er …</li>

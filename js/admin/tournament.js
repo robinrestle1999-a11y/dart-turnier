@@ -663,7 +663,7 @@ export async function renderTournament(main, ctx, tid, tab) {
       .sort((a, b) => ['live', 'queued', 'ready', 'done'].indexOf(a.status) - ['live', 'queued', 'ready', 'done'].indexOf(b.status) || (rm[b.round_id]?.sort ?? 0) - (rm[a.round_id]?.sort ?? 0));
     const MODES = [
       ['draw', 'Auslosungs-Show', 'Paarungen der 1. Runde einzeln aus dem Lostopf ziehen – mit Spannung'],
-      ['auto', 'Turnierbetrieb', 'Links laufende Spiele und aktuelle Runden im Wechsel, rechts die Aufrufe'],
+      ['auto', 'Turnierbetrieb', 'Links die laufenden Spiele (zwischendurch die Ranglisten), rechts durchgehend „An die Scheibe“'],
       ['queue', 'Warteschlange', 'Nur: wer an welche Scheibe muss und wer gleich dran ist'],
       ['stage', 'Bühne / Finale', 'Ein Spiel groß mit Live-Score und direktem Vergleich'],
       ['stats', 'Ranglisten', 'Average, Finish, 180er, höchste Aufnahme'],

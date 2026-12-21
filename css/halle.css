@@ -317,3 +317,14 @@ body.tv-page{overflow:hidden;cursor:none;background:#0a0e0c;background:var(--bg)
 .h-wait-qr{background:#fff;color:#111;border-radius:2vh;padding:2vh;display:flex;flex-direction:column;align-items:center;gap:1vh;font-size:2.6vh;font-weight:700;width:34vh;text-align:center}
 .h-wait-qr svg{width:100%;height:auto}
 .h-wait-info{grid-column:1/-1;margin:0;color:var(--mut2);font-size:2.4vh}
+
+/* ---------- Turnierbetrieb: gerade kein laufendes Spiel ---------- */
+.h-note{font-size:3vh;color:var(--mut);margin:0 0 2vh}
+.h-results{display:flex;flex-direction:column;gap:1vh}
+/* feste Spalten: Name | Ergebnis | : | Ergebnis | Name – Zahlen stehen immer exakt untereinander */
+.h-res{display:grid;grid-template-columns:1fr 5vh 3vh 5vh 1fr 22vh;align-items:center;gap:.8vw;padding:1.1vh 1.2vw;border-radius:1.2vh;background:var(--panel);border:1px solid var(--line);font-size:3.2vh}
+.h-rn{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h-rn.b{text-align:right}.h-rn.win{color:var(--ok)}.h-rn.lose{color:var(--mut);font-weight:500}
+.h-rs{font-family:var(--head);font-size:1.2em;text-align:center;font-variant-numeric:tabular-nums}
+.h-res i{font-style:normal;text-align:center;color:var(--mut2)}
+.h-res small{color:var(--mut2);font-size:2.2vh;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
