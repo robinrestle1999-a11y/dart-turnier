@@ -341,7 +341,7 @@ function ranksCompact(S) {
   const R = rankings(S);
   const cards = rankSel(S).map(k => [k, R[k]]).filter(([, c]) => c && c.items.length);
   if (!cards.length) return '';
-  const n = cards.length <= 3 ? 5 : 4;
+  const n = cards.length <= 2 ? 6 : 4;
   return `<h2 class="h-title">Ranglisten</h2><div class="h-ranks compact n${cards.length}">${cards.map(([k, c]) => `<section><h3>${esc(c.title)}</h3><ol>${c.items.slice(0, n).map((x, i) =>
     `<li class="${i === 0 ? 'first' : ''}"><span>${esc(x.name)}</span><b>${c.fmt(x[k])}</b></li>`).join('')}</ol></section>`).join('')}</div>`;
 }

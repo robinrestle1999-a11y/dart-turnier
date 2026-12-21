@@ -7,7 +7,7 @@ import {watchConnection} from './ui/connection.js';
 import {esc, fmtDate} from './ui/common.js';
 import {createLive, boardsView, rankings, totals, standings, entryName, roundOf} from './live-data.js';
 import {liveCard} from './ui/live-card.js';
-import {renderBracket, viewFromDb} from './ui/bracket-view.js';
+import {renderBracket, viewFromDb, matchLabel} from './ui/bracket-view.js';
 import {setupFullscreen} from './ui/fullscreen.js';
 import {setupHelp} from './ui/help.js';
 import {themeKeeper} from './ui/theme.js';
@@ -21,6 +21,8 @@ let TID = params.get('t');
 let tab = params.get('tab') || 'live';
 let boardFilter = params.get('board') ? +params.get('board') : null;
 let statKey = 'average';
+// Turnierbaum am Handy: Runden-Ansicht (Standard) oder Gesamtbaum mit Zoom
+let treeView = 'runden', treeBr = null, treeRound = null, treeQ = '', treeZoom = 1, lastRoundShown = null, refocusQ = false;
 let L, keepTheme = () => {};
 
 async function start() {
@@ -50,6 +52,9 @@ function render() {
   const S = L.S, t = S.t;
   keepTheme(t.theme);
   const scrollY = window.scrollY;
+  refocusQ = !!(document.activeElement && document.activeElement.matches && document.activeElement.matches('[data-tq]'));
+  // Chip-Leiste der Runden behält ihre Position bei Aktualisierungen
+  const chipX = (app.querySelector('.chips.rounds') || {}).scrollLeft || 0;
   const tabs = [['live', 'Live'], ['baum', 'Turnierbaum'], ['statistik', 'Statistik'], ['ergebnisse', 'Ergebnisse']];
   app.innerHTML = `<header class="lv-head"><div class="row"><div class="logo sm"></div><div><b>${esc(t.name)}</b><div class="small mut">${fmtDate(t.event_date)}${t.status === 'running' ? ' · <span class="live-dot">live</span>' : t.status === 'finished' ? ' · beendet' : ''}</div></div></div>
       <nav class="lv-tabs">${tabs.map(([k, l]) => `<button class="${k === tab ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('')}</nav></header>
@@ -57,6 +62,20 @@ function render() {
   app.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; setUrl(); render(); window.scrollTo(0, 0); });
   app.querySelectorAll('[data-board]').forEach(b => b.onclick = () => { boardFilter = b.dataset.board ? +b.dataset.board : null; setUrl(); render(); });
   app.querySelectorAll('[data-stat]').forEach(b => b.onclick = () => { statKey = b.dataset.stat; render(); });
+  app.querySelectorAll('[data-tview]').forEach(b => b.onclick = () => { treeView = b.dataset.tview; render(); });
+  app.querySelectorAll('[data-tbr]').forEach(b => b.onclick = () => { treeBr = b.dataset.tbr; treeRound = null; render(); });
+  app.querySelectorAll('[data-tround]').forEach(b => b.onclick = () => { treeRound = b.dataset.tround; render(); });
+  const tz = app.querySelector('[data-tzoom]');
+  if (tz) tz.oninput = () => { treeZoom = +tz.value / 100; const t = app.querySelector('.card.tree'); if (t) t.style.zoom = treeZoom; };
+  const tq = app.querySelector('[data-tq]');
+  if (tq) {
+    tq.oninput = () => { treeQ = tq.value; render(); };
+  }
+  // gewählte Runde in der Chip-Leiste sichtbar machen – nur wenn sie sich geändert hat (sonst springt die Seite)
+  const onRound = app.querySelector('.chips.rounds button.on');
+  if (onRound && onRound.dataset.tround !== lastRoundShown) { lastRoundShown = onRound.dataset.tround; const row = onRound.parentElement; row.scrollLeft = onRound.offsetLeft - (row.clientWidth - onRound.clientWidth) / 2; }
+  { const r = app.querySelector('.chips.rounds'); if (r && onRound && onRound.dataset.tround === lastRoundShown && r.scrollLeft === 0 && chipX) r.scrollLeft = chipX; }
+  if (refocusQ) { const n = app.querySelector('[data-tq]'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }
   // Spielzusammenfassung: Klick auf ein Spiel im Turnierbaum oder in den Ergebnissen
   app.querySelectorAll('[data-match],[data-sum]').forEach(el => el.onclick = () => {
     const m = el.dataset.sum ? S.matches.find(x => x.id === el.dataset.sum) : S.matches.find(x => x.key === el.dataset.match);
@@ -90,13 +109,62 @@ function resultLine(S, m) {
 }
 
 /* ---------- Turnierbaum ---------- */
+const BRN = {W: 'Winner-Bracket', L: 'Loser-Bracket', GF: 'Finale', P3: 'Platz 3'};
 function secTree(S) {
   if (!S.matches.length) return `<div class="card mut">Die Auslosung steht noch aus.</div>`;
   const names = Object.fromEntries(S.entries.map(e => [e.id, e.name]));
   const boards = Object.fromEntries(S.boards.map(b => [b.id, b.number]));
-  return `<div class="card tree">${renderBracket(S.rounds, viewFromDb(S.rounds, S.matches, names, boards), {clickable: true})}</div>
-    <p class="small mut" style="padding:0 4px">Tipp: Ein beendetes oder laufendes Spiel antippen – dann erscheint die Spielzusammenfassung.</p>
-    <p class="small mut" style="padding:0 4px">Seitlich wischen, um alle Runden zu sehen.</p>`;
+  const views = viewFromDb(S.rounds, S.matches, names, boards);
+  const switcher = `<div class="tv-switch"><button data-tview="runden" class="${treeView === 'runden' ? 'on' : ''}">Runden</button><button data-tview="baum" class="${treeView === 'baum' ? 'on' : ''}">Gesamtbaum</button></div>`;
+  if (treeView === 'baum') {
+    return `${switcher}<div class="tz-row"><span class="small mut">Größe</span><input type="range" min="35" max="100" step="5" value="${Math.round(treeZoom * 100)}" data-tzoom aria-label="Größe des Turnierbaums"></div>
+      <div class="card tree" style="zoom:${treeZoom}">${renderBracket(S.rounds, views, {clickable: true})}</div>
+      <p class="small mut" style="padding:0 4px">Seitlich wischen, um alle Runden zu sehen. Spiel antippen = Spielzusammenfassung.</p>`;
+  }
+  const vByKey = Object.fromEntries(views.map(v => [v.key, v]));
+  const mByKey = Object.fromEntries(S.matches.map(m => [m.key, m]));
+  const real = m => m.status !== 'bye' && m.status !== 'skipped';
+  const brs = ['W', 'L', 'GF', 'P3'].filter(b => S.rounds.some(r => r.bracket === b && S.matches.some(m => m.round_id === r.id && real(m))));
+  const active = r => S.matches.some(m => m.round_id === r.id && ['ready', 'queued', 'live'].includes(m.status));
+  const roundsOf = b => S.rounds.filter(r => r.bracket === b && S.matches.some(m => m.round_id === r.id && real(m))).sort((x, y) => x.sort - y.sort);
+  if (!brs.includes(treeBr)) treeBr = (brs.find(b => roundsOf(b).some(active)) || brs[0]);
+  const rs = roundsOf(treeBr);
+  if (!rs.some(r => r.id === treeRound)) treeRound = (rs.find(active) || rs.filter(r => S.matches.some(m => m.round_id === r.id && m.status === 'done')).pop() || rs[0] || {}).id;
+  const q = treeQ.trim().toLowerCase();
+  // Welche Spiele zeigen: bei Suche alle Spiele dieses Namens, sonst die gewählte Runde
+  const list = q
+    ? S.matches.filter(m => real(m) && [m.entry_a, m.entry_b].some(id => id && (names[id] || '').toLowerCase().includes(q)))
+        .sort((x, y) => (S.rounds.find(r => r.id === x.round_id)?.sched ?? 0) - (S.rounds.find(r => r.id === y.round_id)?.sched ?? 0))
+    : S.matches.filter(m => m.round_id === treeRound && real(m)).sort((x, y) => x.position - y.position);
+  const other = (m, slot) => { const v = vByKey[m.key]; if (!v) return ''; const o = slot === 'a' ? v.b : v.a; return o.name || o.hint || 'offen'; };
+  const next = m => {
+    if (m.status === 'done') return '';
+    const out = [];
+    if (m.winner_to_key && mByKey[m.winner_to_key]) out.push(`<span>Sieger → <b>${esc(matchLabel(m.winner_to_key))}</b> gegen ${esc(other(mByKey[m.winner_to_key], m.winner_to_slot))}</span>`);
+    if (m.loser_to_key && mByKey[m.loser_to_key]) out.push(`<span>Verlierer → <b>${esc(matchLabel(m.loser_to_key))}</b> gegen ${esc(other(mByKey[m.loser_to_key], m.loser_to_slot))}</span>`);
+    return out.length ? `<div class="rm-next">${out.join('')}</div>` : '';
+  };
+  const st = v => v.status === 'live' ? `<span class="rm-st live"><i class="ldot"></i>LIVE · Scheibe ${v.board || '–'}</span>`
+    : v.status === 'queued' ? `<span class="rm-st call">aufgerufen · Scheibe ${v.board || '–'}</span>`
+    : v.status === 'ready' ? '<span class="rm-st">wartet</span>' : v.status === 'done' ? '<span class="rm-st done">beendet</span>' : '<span class="rm-st">offen</span>';
+  const side = (v, s) => {
+    const x = v[s], sc = x.score != null && x.score !== '' ? x.score : (x.legs != null ? x.legs : '');
+    const hit = q && x.name && x.name.toLowerCase().includes(q);
+    return `<div class="rm-row ${x.win ? 'win' : v.status === 'done' ? 'lose' : ''} ${hit ? 'hit' : ''}"><span class="${x.name ? '' : 'ph'}">${esc(x.name || x.hint || 'offen')}</span>
+      <b>${sc}${x.setMode && x.legs != null && x.score !== '' ? `<small>${x.legs}</small>` : ''}</b></div>`;
+  };
+  const card = m => {
+    const v = vByKey[m.key]; if (!v) return '';
+    const rn = q ? `${esc(S.rounds.find(r => r.id === m.round_id)?.name || '')} · ` : '';
+    return `<div class="rm card ${v.status}" data-match="${esc(m.key)}"><div class="rm-head"><span>${rn}${esc(matchLabel(m.key))}</span>${st(v)}</div>
+      ${side(v, 'a')}${side(v, 'b')}${next(m)}</div>`;
+  };
+  return `${switcher}
+    <input class="tq" type="search" placeholder="Spieler suchen – zeigt alle seine Spiele" value="${esc(treeQ)}" data-tq>
+    ${q ? '' : `${brs.length > 1 ? `<div class="chips">${brs.map(b => `<button class="${b === treeBr ? 'on' : ''}" data-tbr="${b}">${BRN[b] || b}</button>`).join('')}</div>` : ''}
+    <div class="chips rounds">${rs.map(r => `<button class="${r.id === treeRound ? 'on' : ''} ${active(r) ? 'act' : ''}" data-tround="${r.id}">${esc(r.name)}</button>`).join('')}</div>`}
+    <div class="rm-list">${list.length ? list.map(card).join('') : `<div class="card mut">${q ? 'Kein Spiel mit diesem Namen.' : 'Keine Spiele in dieser Runde.'}</div>`}</div>
+    <p class="small mut" style="padding:0 4px">Spiel antippen = Spielzusammenfassung. Unter jedem offenen Spiel steht, gegen wen Sieger${S.rounds.some(r => r.bracket === 'L') ? ' bzw. Verlierer' : ''} als Nächstes spielt.</p>`;
 }
 
 /* ---------- Statistik ---------- */

@@ -206,3 +206,7 @@ Browser schalten aus Sicherheitsgründen nie von selbst in den Vollbildmodus –
 | Live-Ansicht (Besucher) | Nur per Knopf ⛶ unten rechts, damit Scrollen nicht stört. |
 
 Das Startbildschirm-Symbol öffnet immer die zuletzt auf diesem Gerät genutzte Ansicht (Counter, Halle oder Live).
+
+## Turnierbaum am Handy
+
+Die Live-Ansicht zeigt den Turnierbaum standardmäßig als **Runden-Ansicht** (Bracket- und Runden-Chips, Spielkarten untereinander, Hinweis auf den nächsten Gegner, Spielersuche). Der **Gesamtbaum** bleibt umschaltbar und lässt sich per Regler verkleinern (CSS `zoom`).

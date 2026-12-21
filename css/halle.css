@@ -378,3 +378,9 @@ body.tv-page{overflow:hidden;cursor:none;background:#0a0e0c;background:var(--bg)
 /* Alle laufenden Spiele: symmetrisch um den Spielstand, Scheibennummer links und rechts */
 .h-cr{grid-template-columns:6vh minmax(0,1fr) 7vh 2.5vh 7vh minmax(0,1fr) 6vh}
 .h-cr .h-crb{visibility:hidden}
+
+/* Ranglisten-Wechselfolie (linke Spalte): Listen untereinander, Namen ganz lesbar */
+.h-ranks.compact{grid-template-columns:minmax(0,1fr)!important}
+.h-ranks.compact.n4,.h-ranks.compact.n5,.h-ranks.compact.n6{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}
+.h-ranks.compact section ol{display:grid;grid-template-columns:repeat(var(--rc,1),minmax(0,1fr));column-gap:2vw}
+.h-ranks.compact.n1 section ol,.h-ranks.compact.n2 section ol,.h-ranks.compact.n3 section ol{--rc:2}

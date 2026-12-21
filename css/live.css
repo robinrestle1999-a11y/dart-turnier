@@ -119,3 +119,27 @@ body.tv-page{overflow:hidden;cursor:none}
 .pod .p1 b{font-size:5vh;color:var(--accent)}
 .pod .p2{min-height:26vh;justify-content:center}.pod .p3{min-height:20vh;justify-content:center}
 .tv-rest{list-style:none;display:flex;flex-wrap:wrap;gap:1vh 3vw;font-size:2.4vh;margin-top:4vh;padding:0;justify-content:center}
+
+/* Turnierbaum am Handy: Runden-Ansicht */
+.tv-switch{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px;margin-bottom:10px}
+.tv-switch button{flex:1;font:inherit;font-weight:600;font-size:14px;border:0;border-radius:8px;padding:8px;background:none;color:var(--mut);cursor:pointer}
+.tv-switch button.on{background:var(--brand);color:var(--brand-ink,#fff)}
+.tq{width:100%;box-sizing:border-box;margin-bottom:10px}
+.chips.rounds{margin:8px 0 10px}
+.chips.rounds button.act:not(.on){border-color:var(--ok)}
+.rm-list{display:flex;flex-direction:column;gap:8px}
+.rm{padding:0;overflow:hidden;cursor:pointer}
+.rm.live{border-color:var(--ok)}
+.rm.queued{border-color:var(--accent)}
+.rm-head{display:flex;justify-content:space-between;gap:8px;padding:6px 12px;background:var(--panel2);font-size:12.5px;color:var(--mut)}
+.rm-st{font-weight:600;white-space:nowrap}.rm-st.live{color:var(--bad)}.rm-st.call{color:var(--accent)}.rm-st.done{color:var(--mut)}
+.rm-row{display:flex;align-items:center;gap:8px;padding:8px 12px;border-top:1px solid var(--line);font-size:16px}
+.rm-row span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.rm-row span.ph{font-weight:400;font-style:italic;color:var(--mut)}
+.rm-row b{font-family:var(--head);font-size:18px;min-width:2.2em;text-align:right;font-variant-numeric:tabular-nums}
+.rm-row b small{font-size:12px;color:var(--mut);margin-left:4px}
+.rm-row.win span{color:var(--ok)}.rm-row.lose span{color:var(--mut);font-weight:500}
+.rm-row.hit{background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.rm-next{display:flex;flex-direction:column;gap:2px;padding:6px 12px 8px;border-top:1px dashed var(--line);font-size:12.5px;color:var(--mut)}
+.rm-next b{color:var(--ink);font-weight:600}
+.tz-row{display:flex;align-items:center;gap:10px;margin-bottom:8px}.tz-row input{flex:1}
