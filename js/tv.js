@@ -1,7 +1,8 @@
 /* =========================================================================
    Hallen-Bildschirm (großer TV an der Wand): tv.html?t=<Turnier> bzw. ?id=<Turnier-ID>
    Was angezeigt wird, steuert die Turnierleitung (Turnier › Hallen-Bildschirm):
-     auto     Turnierbetrieb – links laufende Spiele (im Wechsel mit Ranglisten), rechts Aufrufe
+     auto     Turnierbetrieb 1 – links alle laufenden Spiele (im Wechsel mit Ranglisten), rechts Aufrufe
+     auto2    Turnierbetrieb 2 – links Scheibe für Scheibe groß, dann alle Spiele kompakt, dann Ranglisten; rechts Aufrufe
      queue    Warteschlange – wer an welche Scheibe muss, wer gleich dran ist
      stage    Bühne – ein Spiel groß mit direktem Vergleich (z. B. Finale)
      stats    Ranglisten
@@ -57,8 +58,8 @@ function paint(rotate) {
     return;
   }
   let body;
-  if (S.t.status === 'finished' && sc.mode === 'auto') body = podium(S);
-  else body = ({queue, stage, stats, message}[sc.mode] || auto)(S, sc);
+  if (S.t.status === 'finished' && (sc.mode === 'auto' || sc.mode === 'auto2')) body = podium(S);
+  else body = ({queue, stage, stats, message, auto2}[sc.mode] || auto)(S, sc);
   app.innerHTML = `<div class="h ${rotate ? 'fade' : ''}">
     <header class="h-head"><div class="logo"></div><h1>${esc(S.t.name)}</h1><div class="spacer"></div><b id="clock">${clock()}</b></header>
     <main class="h-main">${body}</main>
@@ -88,7 +89,7 @@ function watchVisits(S, sc) {
   const fresh = S.visits.filter(v => !seen.has(v.id));
   fresh.forEach(v => seen.add(v.id));
   if (!primed) { primed = true; return; }          // beim Laden nichts einblenden
-  if (!fresh.length || S.t.status === 'finished' && sc.mode === 'auto') return;
+  if (!fresh.length || S.t.status === 'finished' && (sc.mode === 'auto' || sc.mode === 'auto2')) return;
   const sm = sc.mode === 'stage' ? stageMatch(S, sc) : null;
   const latest = arr => arr.sort((a, b) => a.seq_no - b.seq_no).pop();
   const own = sm && latest(fresh.filter(v => v.match_id === sm.id));
@@ -198,6 +199,68 @@ function auto(S) {
   }
   return `<div class="h-split"><section class="h-left">${left}</section>
     <section class="h-right"><h2 class="h-title">An die Scheibe</h2>${callList(S, 5)}</section></div>`;
+}
+
+/* ---------- Turnierbetrieb 2: Scheibe für Scheibe → alle kompakt → Ranglisten ---------- */
+function auto2(S) {
+  if (!S.matches.length) return waitScreen(S, 'Gleich geht\'s los!');
+  // je Scheibe ein Spiel: das laufende, sonst das aufgerufene
+  const per = new Map();
+  for (const m of S.matches.filter(x => x.board_id && ['live', 'queued'].includes(x.status))) {
+    const o = per.get(m.board_id);
+    if (!o || (o.status !== 'live' && m.status === 'live')) per.set(m.board_id, m);
+  }
+  const boards = [...per.values()].sort((a, b) => (bno(S, a.board_id) || 0) - (bno(S, b.board_id) || 0));
+  const live = boards.filter(m => m.status === 'live');
+  const ranks = ranksCompact(S);
+  const slides = [...boards.map((m, i) => ({k: 'board', m, i})), ...(live.length ? [{k: 'all'}] : []), ...(ranks ? [{k: 'ranks'}] : [])];
+  let left;
+  if (!slides.length) left = noLive(S);
+  else {
+    const cur = slides[tick % slides.length];
+    if (cur.k === 'ranks') left = ranks;
+    else if (cur.k === 'all') left = allCompact(S, live);
+    else left = boardSlide(S, cur.m, cur.i, boards.length);
+  }
+  return `<div class="h-split"><section class="h-left">${left}</section>
+    <section class="h-right"><h2 class="h-title">An die Scheibe</h2>${callList(S, 5)}</section></div>`;
+}
+
+/** Eine Scheibe groß: Spielstand mit Rest, Verlauf des Legs, direkter Vergleich – bzw. der Aufruf */
+function boardSlide(S, m, i, n) {
+  const title = `<h2 class="h-title">Scheibe ${bno(S, m.board_id) || '–'} <small>${i + 1}/${n}</small></h2>`;
+  if (m.status !== 'live') {
+    const r = roundOf(S, m);
+    return `${title}<div class="h-callbig"><div class="h-cbtag">Aufgerufen</div>
+      <div class="h-cbnames"><b>${esc(entryName(S, m.entry_a))}</b><em>gegen</em><b>${esc(entryName(S, m.entry_b))}</b></div>
+      <div class="h-cbinfo">${esc(r.name || '')} · ${fmtShort(S, m)}</div>
+      <div class="h-cbgo">Bitte an Scheibe ${bno(S, m.board_id) || '–'}</div></div>`;
+  }
+  const vs = S.byMatch[m.id] || [];
+  const stat = side => {
+    const x = vs.filter(v => v.side === side), d = x.reduce((a, v) => a + (v.darts || 3), 0), p = x.reduce((a, v) => a + (v.bust ? 0 : v.score), 0);
+    return {avg: d ? (p / d * 3).toFixed(1) : '–', n180: x.filter(v => !v.bust && v.score === 180).length,
+      fin: Math.max(0, ...x.filter(v => v.checkout && !v.bust).map(v => v.score))};
+  };
+  const a = stat('a'), b = stat('b');
+  const line = (label, x, y) => `<div class="h-cmp"><b>${x}</b><span>${label}</span><b>${y}</b></div>`;
+  return `${title}${matchCard(S, m, true)}${legHistory(S, m)}
+    <div class="h-cmps">${line('Average', a.avg, b.avg)}${line('180er', a.n180, b.n180)}${line('Höchstes Finish', a.fin || '–', b.fin || '–')}</div>`;
+}
+
+/** Alle laufenden Spiele kompakt: nur Legs bzw. Sets, ohne Restpunkte */
+function allCompact(S, live) {
+  const row = m => {
+    const {st, sets} = liveState(S, m);
+    const on = s => (!st.winner && st.toThrow === s ? 'on' : '');
+    const val = s => (sets ? `${st.sets[s]}<small>${st.legs[s]}</small>` : st.legs[s]);
+    return `<div class="h-cr"><b class="h-bno">${bno(S, m.board_id) || '–'}</b>
+      <span class="h-crn a ${on('a')}">${esc(entryName(S, m.entry_a))}</span><b class="h-crs">${val('a')}</b><i>:</i><b class="h-crs">${val('b')}</b>
+      <span class="h-crn b ${on('b')}">${esc(entryName(S, m.entry_b))}</span><small class="h-crr">${esc(roundOf(S, m).name || '')}</small></div>`;
+  };
+  const anySets = live.some(m => liveState(S, m).sets);
+  return `<h2 class="h-title">Alle laufenden Spiele <small>${anySets ? 'Sets (klein: Legs im Set)' : 'Legs'}</small></h2>
+    <div class="h-comp ${live.length > 6 ? 'many' : ''}">${live.map(row).join('')}</div>`;
 }
 
 /** Gerade läuft nichts: kurzer Hinweis + die zuletzt beendeten Spiele */

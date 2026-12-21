@@ -60,6 +60,14 @@ with sync_playwright() as p:
     ok('Halle Turnierbetrieb: kein Turnierbaum mehr im Wechsel', not seen_tree)
     ok('Halle Turnierbetrieb: „An die Scheibe“ durchgehend sichtbar', tv.locator('.h-right .h-title:has-text("An die Scheibe")').count() == 1)
     tv.screenshot(path=f'{OUT}/h2_wechsel.png')
+    pg = newpage(1920, 1080); pg.goto(base + '&mode=auto2&sec=6'); pg.wait_for_selector('.h-split'); pg.wait_for_timeout(400)
+    titles = []
+    for _ in range(7):
+        titles.append(pg.inner_text('.h-left .h-title').split('\n')[0]); pg.wait_for_timeout(6050)
+    ok('Turnierbetrieb 2: Scheibe für Scheibe', any(t.startswith('Scheibe') for t in titles))
+    ok('Turnierbetrieb 2: alle Spiele kompakt', any(t.startswith('Alle laufenden Spiele') for t in titles))
+    ok('Turnierbetrieb 2: Ranglisten', any(t.startswith('Ranglisten') for t in titles))
+    ok('Turnierbetrieb 2: „An die Scheibe“ durchgehend', pg.locator('.h-right .h-title:has-text("An die Scheibe")').count() == 1)
     for mode, sel, name in [('queue', '.h-split.q', 'h3_warteschlange'), ('stage', '.h-stage', 'h4_buehne'), ('stats', '.h-ranks', 'h5_ranglisten')]:
         pg = newpage(1920, 1080); pg.goto(base + '&mode=' + mode); pg.wait_for_selector(sel); pg.wait_for_timeout(500)
         pg.screenshot(path=f'{OUT}/{name}.png'); ok('Halle: ' + mode, True)

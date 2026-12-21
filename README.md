@@ -36,7 +36,7 @@ Es werden **keine E-Mails** verschickt. Admins legen neue Admins selbst an und s
 | Counter: Eingabe je Dart als Rechenhilfe (vor jedem Spiel wählbar, gesendet wird die Aufnahme) | ✅ |
 | Counter: Offline-Absicherung (lokal speichern, nachsenden, Neuladen ohne Netz), Bildschirm bleibt an, Hinweis bei zweitem Gerät | ✅ |
 | Live-Ansicht mobil: alle Scheiben / eine Scheibe, Turnierbaum, Statistik, Ergebnisse, Endstand | ✅ |
-| Hallen-Bildschirm (80", 5–15 m): Turnierbetrieb geteilt, Warteschlange, Bühne/Finale, Ranglisten, Ansage – ferngesteuert aus der Turnierleitung | ✅ |
+| Hallen-Bildschirm (80", 5–15 m): Turnierbetrieb 1 (alle Spiele) und 2 (Scheibe für Scheibe), Warteschlange, Bühne/Finale, Ranglisten, Ansage – ferngesteuert aus der Turnierleitung | ✅ |
 
 ## Aufbau
 
@@ -137,9 +137,9 @@ Beide laufen auch automatisch bei jedem Push (GitHub Actions).
 ## Hallen-Bildschirm
 
 Turnier › **Hallen-Bildschirm**: Link am Rechner/TV-Stick des Bildschirms einmal öffnen (Doppelklick = Vollbild).
-Danach schaltet die Turnierleitung von dort aus um: Turnierbetrieb, Warteschlange, Bühne/Finale (Spiel wählbar), Ranglisten, Ansage.
+Danach schaltet die Turnierleitung von dort aus um: Turnierbetrieb 1 (alle laufenden Spiele + Ranglisten), Turnierbetrieb 2 (Scheibe für Scheibe → alle kompakt → Ranglisten), Warteschlange, Bühne/Finale (Spiel wählbar), Ranglisten, Ansage.
 
-Optionen in der Adresse (ohne Fernsteuerung): `&mode=queue|stage|stats|auto`, `&sec=20` (Wechselzeit im Turnierbetrieb).
+Optionen in der Adresse (ohne Fernsteuerung): `&mode=queue|stage|stats|auto|auto2`, `&sec=20` (Wechselzeit im Turnierbetrieb).
 
 ### Auslosungs-Show
 Turnierleitung › Hallen-Bildschirm › **Auslosungs-Show**: zeigt die festgeschriebene erste Runde als Ziehung (Lostopf → Spielautomat → Übersicht, Freilose markiert, Konfetti am Ende). Steuerung: „Nächste Paarung ziehen“ oder Automatik (alle 10 s, zeitbasiert – Bildschirm und Turnierleitung rechnen denselben Stand). Neuladen zeigt bereits gezogene Paarungen sofort.

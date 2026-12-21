@@ -328,3 +328,36 @@ body.tv-page{overflow:hidden;cursor:none;background:#0a0e0c;background:var(--bg)
 .h-rs{font-family:var(--head);font-size:1.2em;text-align:center;font-variant-numeric:tabular-nums}
 .h-res i{font-style:normal;text-align:center;color:var(--mut2)}
 .h-res small{color:var(--mut2);font-size:2.2vh;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ---------- Turnierbetrieb 2 ---------- */
+.h-callbig{background:var(--panel);border:2px solid var(--accent);border-radius:2vh;padding:4vh 3vw;display:flex;flex-direction:column;align-items:center;gap:2.4vh;text-align:center}
+.h-cbtag{background:var(--accent);color:#111;font-weight:800;font-size:2.6vh;padding:.6vh 1.6vw;border-radius:99px;text-transform:uppercase;letter-spacing:.08em}
+.h-cbnames{display:flex;flex-direction:column;gap:1vh}
+.h-cbnames b{font-family:var(--head);font-size:7vh;line-height:1.05}
+.h-cbnames em{font-style:normal;color:var(--mut);font-size:3vh}
+.h-cbinfo{color:var(--mut);font-size:2.8vh}
+.h-cbgo{font-family:var(--head);font-size:4.2vh;color:var(--accent);font-weight:700}
+.h-left .h-card.big{margin-bottom:2vh}
+.h-comp{display:flex;flex-direction:column;gap:1.1vh}
+/* feste Spalten: Scheibe | Name | Stand | : | Stand | Name | Runde */
+.h-cr{display:grid;grid-template-columns:6vh 1fr 7vh 2.5vh 7vh 1fr 20vh;align-items:center;gap:.8vw;padding:1.2vh 1.2vw;border-radius:1.2vh;background:var(--panel);border:1px solid var(--line);font-size:3.4vh}
+.h-comp.many .h-cr{font-size:2.8vh;padding:.8vh 1vw}
+.h-cr .h-bno{text-align:center}
+.h-crn{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.h-crn.b{text-align:right}
+.h-crn.on::before{content:'';display:inline-block;width:.9vh;height:.9vh;border-radius:50%;background:var(--ok);margin-right:.6vw;vertical-align:middle}
+.h-crn.b.on::before{display:none}.h-crn.b.on::after{content:'';display:inline-block;width:.9vh;height:.9vh;border-radius:50%;background:var(--ok);margin-left:.6vw;vertical-align:middle}
+.h-crs{font-family:var(--head);font-size:1.3em;text-align:center;font-variant-numeric:tabular-nums}
+.h-crs small{font-size:.55em;color:var(--mut);margin-left:.4vw;font-weight:600}
+.h-cr i{font-style:normal;text-align:center;color:var(--mut2)}
+.h-crr{color:var(--mut2);font-size:2.2vh;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h-left .h-cmps{width:100%}.h-left .h-cmp{grid-template-columns:1fr 18vw 1fr;font-size:.85em}
+/* Turnierbetrieb 2: große Karte passt in die linke Spalte */
+.h-split{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+.h-left .h-card.big{flex:none}
+.h-left .h-card.big .h-cols,.h-left .h-card.big .h-row{grid-template-columns:1fr 9vh 21vh}
+.h-left .h-card.big.sets .h-cols,.h-left .h-card.big.sets .h-row{grid-template-columns:1fr 8vh 8vh 21vh}
+.h-left .h-card.big .h-name span{font-size:5.4vh}.h-left .h-card.big .h-num{font-size:6vh}.h-left .h-card.big .h-rest{font-size:10vh}
+.h-left .h-card.big .h-row{padding-top:.5vh;padding-bottom:.5vh}
+.h-left .h-hist{margin-bottom:1vh}
+.h-left .h-cmp{padding:.2vh 0}
+.h-left .h-hist{width:auto;max-width:100%;box-sizing:border-box}
