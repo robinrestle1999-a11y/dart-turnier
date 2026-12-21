@@ -343,7 +343,7 @@ body.tv-page{overflow:hidden;cursor:none;background:#0a0e0c;background:var(--bg)
 .h-cr{display:grid;grid-template-columns:6vh 1fr 7vh 2.5vh 7vh 1fr 20vh;align-items:center;gap:.8vw;padding:1.2vh 1.2vw;border-radius:1.2vh;background:var(--panel);border:1px solid var(--line);font-size:3.4vh}
 .h-comp.many .h-cr{font-size:2.8vh;padding:.8vh 1vw}
 .h-cr .h-bno{text-align:center}
-.h-crn{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.h-crn.b{text-align:right}
+.h-crn{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.h-crn.a{text-align:right}.h-crn.b{text-align:left}
 .h-crn.on::before{content:'';display:inline-block;width:.9vh;height:.9vh;border-radius:50%;background:var(--ok);margin-right:.6vw;vertical-align:middle}
 .h-crn.b.on::before{display:none}.h-crn.b.on::after{content:'';display:inline-block;width:.9vh;height:.9vh;border-radius:50%;background:var(--ok);margin-left:.6vw;vertical-align:middle}
 .h-crs{font-family:var(--head);font-size:1.3em;text-align:center;font-variant-numeric:tabular-nums}
@@ -364,3 +364,17 @@ body.tv-page{overflow:hidden;cursor:none;background:#0a0e0c;background:var(--bg)
 
 .h-ranks.n5,.h-ranks.n6{grid-template-columns:1fr 1fr 1fr}
 .h-ranks.n5:not(.compact) section:last-child,.h-ranks.n6:not(.compact) section:last-child{margin-right:9.5vw}
+
+/* Ranglisten mit wenigen Listen: nebeneinander */
+.h-ranks.compact.n1,.h-ranks.compact.n2,.h-ranks.compact.n3,.h-ranks.n1,.h-ranks.n2,.h-ranks.n3{grid-template-columns:repeat(var(--rk,3),minmax(0,1fr))}
+.h-ranks.n1{--rk:1}.h-ranks.n2{--rk:2}.h-ranks.n3{--rk:3}
+.h-ranks.n4{grid-template-columns:1fr 1fr}
+.h-ranks.n1:not(.compact),.h-ranks.n2:not(.compact),.h-ranks.n3:not(.compact){align-content:start}
+.h-ranks.n1,.h-ranks.n2,.h-ranks.n3{grid-template-columns:repeat(var(--rk,3),minmax(0,1fr))}
+.h-ranks.compact.n1 li,.h-ranks.compact.n2 li,.h-ranks.compact.n3 li{font-size:3.3vh;padding:.5vh 0}
+.h-ranks.compact.n1 h3,.h-ranks.compact.n2 h3,.h-ranks.compact.n3 h3{font-size:2.8vh}
+.h-ranks.compact.n3 section{padding:1.4vh 1.2vw}
+.h-cr{grid-template-columns:6vh minmax(0,1fr) 7vh 2.5vh 7vh minmax(0,1fr) 15vh}
+/* Alle laufenden Spiele: symmetrisch um den Spielstand, Scheibennummer links und rechts */
+.h-cr{grid-template-columns:6vh minmax(0,1fr) 7vh 2.5vh 7vh minmax(0,1fr) 6vh}
+.h-cr .h-crb{visibility:hidden}

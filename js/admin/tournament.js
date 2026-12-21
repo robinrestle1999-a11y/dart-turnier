@@ -11,6 +11,7 @@ import {downloadPackage} from '../notfall/package.js';   // fest geladen: Paket 
 import {generateBracket, drawOrder, initState, defaultFormats, formatLabel} from '../engine/bracket.js';
 import {renderBracket, viewFromDb, viewFromEngine, matchLabel} from '../ui/bracket-view.js';
 import {openSummary} from '../ui/match-summary.js';
+import {DEFAULT_RANKS} from '../live-data.js';
 import {PALETTES, DEFAULT_PALETTE, themeVars, shrinkImage, themeKeeper, applyTheme, setLogo} from '../ui/theme.js';
 
 const TABS = [
@@ -656,6 +657,9 @@ export async function renderTournament(main, ctx, tid, tab) {
   /* ================= Hallen-Bildschirm ================= */
   function secScreen(sec) {
     const sc = S.t.screen || {mode: 'auto'};
+    const RANK_OPTS = [['average', '3-Dart-Average'], ['n180', '180er'], ['finishes', 'Höchste Finishes'], ['n140', '140+ Aufnahmen'], ['n100', '100+ Aufnahmen'],
+      ['highest', 'Höchste Aufnahme'], ['bestLeg', 'Bestes Leg'], ['bestMatchAverage', 'Bester Average in einem Spiel'], ['first9', 'First-9-Average'], ['checkoutRate', 'Checkout-Quote']];
+    const ranksSel = Array.isArray(sc.ranks) && sc.ranks.length ? sc.ranks : DEFAULT_RANKS;
     const url = appUrl('tv.html', {t: tid});
     const nm = names(), rm = Object.fromEntries(S.rounds.map(r => [r.id, r]));
     const ST = {live: 'läuft', queued: 'aufgerufen', ready: 'wartet', done: 'beendet'};
@@ -679,11 +683,22 @@ export async function renderTournament(main, ctx, tid, tab) {
         <h2>Was soll der Bildschirm zeigen?</h2>
         <div class="screen-modes">${MODES.map(([k, l, d]) => `<button class="screen-btn ${sc.mode === k ? 'on' : ''}" data-mode="${k}"><b>${l}</b><span>${d}</span></button>`).join('')}</div>
         <div id="modeopts"></div>
+      </div>
+      <div class="card stack" style="margin-top:16px">
+        <h2>Ranglisten auf dem Bildschirm</h2>
+        <p class="small mut">Welche Listen zeigen „Turnierbetrieb 1/2“ (Wechselfolie) und „Ranglisten“? Weniger ist auf Entfernung besser lesbar – empfohlen sind 2–4.</p>
+        <div class="rank-pick">${RANK_OPTS.map(([k, l]) => `<label class="check rel-opt"><input type="checkbox" data-rank="${k}" ${ranksSel.includes(k) ? 'checked' : ''}> ${esc(l)}</label>`).join('')}</div>
       </div>`;
     const opts = sec.querySelector('#modeopts');
+    // Auswahl der Ranglisten bleibt beim Umschalten der Ansicht erhalten
     const save = async screen => {
-      try { S.t = await db.saveTournament({id: tid, screen}); toast('Bildschirm umgeschaltet'); secScreen(sec); } catch (e) { toast(errText(e)); }
+      try { S.t = await db.saveTournament({id: tid, screen: {...screen, ranks: ranksSel}}); toast('Bildschirm umgeschaltet'); secScreen(sec); } catch (e) { toast(errText(e)); }
     };
+    sec.querySelectorAll('[data-rank]').forEach(cb => cb.onchange = async () => {
+      const sel = [...sec.querySelectorAll('[data-rank]:checked')].map(x => x.dataset.rank);
+      if (!sel.length) { cb.checked = true; return toast('Mindestens eine Rangliste auswählen'); }
+      try { S.t = await db.saveTournament({id: tid, screen: {...(S.t.screen || {mode: 'auto'}), ranks: sel}}); toast('Ranglisten gespeichert'); secScreen(sec); } catch (e) { toast(errText(e)); }
+    });
     if (sc.mode === 'stage') {
       opts.innerHTML = `<label>Spiel auf der Bühne<select id="stm"><option value="">automatisch: aktuell laufendes Spiel</option>
         ${choices.map(m => `<option value="${m.id}" ${sc.match === m.id ? 'selected' : ''}>${esc(rm[m.round_id]?.name || '')}: ${esc(nm[m.entry_a])} – ${esc(nm[m.entry_b])} (${ST[m.status]})</option>`).join('')}</select></label>`;

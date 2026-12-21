@@ -13,7 +13,7 @@
 import {isConfigured, errText, api} from './db.js';
 import {esc, appUrl, qrSvg} from './ui/common.js';
 import {themeKeeper} from './ui/theme.js';
-import {createLive, rankings, standings, entryName, roundOf, liveState, walkons} from './live-data.js';
+import {createLive, rankings, standings, entryName, roundOf, liveState, walkons, DEFAULT_RANKS} from './live-data.js';
 import {checkout} from './engine/x01.js';
 import {formatLabel} from './engine/bracket.js';
 import {setupFullscreen} from './ui/fullscreen.js';
@@ -239,13 +239,14 @@ function boardSlide(S, m, i, n) {
   const vs = S.byMatch[m.id] || [];
   const stat = side => {
     const x = vs.filter(v => v.side === side), d = x.reduce((a, v) => a + (v.darts || 3), 0), p = x.reduce((a, v) => a + (v.bust ? 0 : v.score), 0);
-    return {avg: d ? (p / d * 3).toFixed(1) : '–', n180: x.filter(v => !v.bust && v.score === 180).length,
-      fin: Math.max(0, ...x.filter(v => v.checkout && !v.bust).map(v => v.score))};
+    const sc = v => (v.bust ? 0 : v.score);
+    return {avg: d ? (p / d * 3).toFixed(1) : '–', n180: x.filter(v => sc(v) === 180).length,
+      n140: x.filter(v => sc(v) >= 140 && sc(v) < 180).length, n100: x.filter(v => sc(v) >= 100 && sc(v) < 140).length};
   };
   const a = stat('a'), b = stat('b');
   const line = (label, x, y) => `<div class="h-cmp"><b>${x}</b><span>${label}</span><b>${y}</b></div>`;
   return `${title}${matchCard(S, m, true)}${legHistory(S, m)}
-    <div class="h-cmps">${line('Average', a.avg, b.avg)}${line('180er', a.n180, b.n180)}${line('Höchstes Finish', a.fin || '–', b.fin || '–')}</div>`;
+    <div class="h-cmps">${line('Average', a.avg, b.avg)}${line('180er', a.n180, b.n180)}${line('140+', a.n140, b.n140)}${line('100+', a.n100, b.n100)}</div>`;
 }
 
 /** Alle laufenden Spiele kompakt: nur Legs bzw. Sets, ohne Restpunkte */
@@ -256,7 +257,7 @@ function allCompact(S, live) {
     const val = s => (sets ? `${st.sets[s]}<small>${st.legs[s]}</small>` : st.legs[s]);
     return `<div class="h-cr"><b class="h-bno">${bno(S, m.board_id) || '–'}</b>
       <span class="h-crn a ${on('a')}">${esc(entryName(S, m.entry_a))}</span><b class="h-crs">${val('a')}</b><i>:</i><b class="h-crs">${val('b')}</b>
-      <span class="h-crn b ${on('b')}">${esc(entryName(S, m.entry_b))}</span><small class="h-crr">${esc(roundOf(S, m).name || '')}</small></div>`;
+      <span class="h-crn b ${on('b')}">${esc(entryName(S, m.entry_b))}</span><b class="h-bno h-crb">${bno(S, m.board_id) || '–'}</b></div>`;
   };
   const anySets = live.some(m => liveState(S, m).sets);
   return `<h2 class="h-title">Alle laufenden Spiele <small>${anySets ? 'Sets (klein: Legs im Set)' : 'Legs'}</small></h2>
@@ -306,8 +307,8 @@ function stage(S, sc) {
   const stat = side => {
     const x = vs.filter(v => v.side === side), d = x.reduce((a, v) => a + v.darts, 0), p = x.reduce((a, v) => a + (v.bust ? 0 : v.score), 0);
     return {avg: d ? (p / d * 3).toFixed(1) : '–', n180: x.filter(v => !v.bust && v.score === 180).length,
-      n140: x.filter(v => !v.bust && v.score >= 140 && v.score < 180).length, high: Math.max(0, ...x.map(v => v.bust ? 0 : v.score)),
-      fin: Math.max(0, ...x.filter(v => v.checkout).map(v => v.score))};
+      n140: x.filter(v => !v.bust && v.score >= 140 && v.score < 180).length, n100: x.filter(v => !v.bust && v.score >= 100 && v.score < 140).length,
+      high: Math.max(0, ...x.map(v => v.bust ? 0 : v.score))};
   };
   const a = stat('a'), b = stat('b');
   const name = s => esc(entryName(S, m['entry_' + s]));
@@ -320,25 +321,28 @@ function stage(S, sc) {
   const line = (label, x, y) => `<div class="h-cmp"><b>${x}</b><span>${label}</span><b>${y}</b></div>`;
   return `<div class="h-stage"><div class="h-round">${esc(r.name || '')}</div>${winner}
     ${m.status === 'live' ? matchCard(S, m, true) + legHistory(S, m) : `<div class="h-vs"><div class="h-vsn">${name('a')}</div><div></div><div class="h-vsn">${name('b')}</div></div>`}
-    <div class="h-cmps">${line('Average', a.avg, b.avg)}${line('180er', a.n180, b.n180)}${m.status === 'live' ? '' : line('140+', a.n140, b.n140) + line('Höchste Aufnahme', a.high || '–', b.high || '–')}${line('Höchstes Finish', a.fin || '–', b.fin || '–')}</div></div>`;
+    <div class="h-cmps">${line('Average', a.avg, b.avg)}${line('180er', a.n180, b.n180)}${line('140+', a.n140, b.n140)}${line('100+', a.n100, b.n100)}${m.status === 'live' ? '' : line('Höchste Aufnahme', a.high || '–', b.high || '–')}</div></div>`;
 }
 
 /* ---------- Ranglisten ---------- */
 function stats(S) {
   const R = rankings(S);
-  const cards = [['average', R.average], ['finishes', R.finishes], ['n180', R.n180], ['n140', R.n140], ['n100', R.n100], ['highest', R.highest]].filter(([, c]) => c.items.length);
+  const cards = rankSel(S).map(k => [k, R[k]]).filter(([, c]) => c && c.items.length);
   if (!cards.length) return `<div class="h-big">Ranglisten<small>erscheinen, sobald gespielt wird</small></div>`;
   return `<div class="h-ranks n${cards.length}">${cards.map(([k, c]) => `<section><h3>${esc(c.title)}</h3><ol>${c.items.slice(0, 5).map((x, i) =>
     `<li class="${i === 0 ? 'first' : ''}"><span>${esc(x.name)}</span><b>${c.fmt(x[k])}</b></li>`).join('')}</ol></section>`).join('')}</div>`;
 }
 
-/** Ranglisten kompakt für die Wechselfolie im Turnierbetrieb (6 Listen, je Top 4) */
+/** Welche Ranglisten der Bildschirm zeigt – Auswahl in der Turnierleitung (Hallen-Bildschirm) */
+const rankSel = S => { const r = (S.t.screen || {}).ranks; return Array.isArray(r) && r.length ? r : DEFAULT_RANKS; };
+
+/** Ranglisten kompakt für die Wechselfolie im Turnierbetrieb (ausgewählte Listen, je Top 4–5) */
 function ranksCompact(S) {
   const R = rankings(S);
-  const cards = [['average', R.average], ['finishes', R.finishes], ['n180', R.n180],
-    ['n140', R.n140], ['n100', R.n100], ['bestLeg', R.bestLeg]].filter(([, c]) => c.items.length);
+  const cards = rankSel(S).map(k => [k, R[k]]).filter(([, c]) => c && c.items.length);
   if (!cards.length) return '';
-  return `<h2 class="h-title">Ranglisten</h2><div class="h-ranks compact n${cards.length}">${cards.map(([k, c]) => `<section><h3>${esc(c.title)}</h3><ol>${c.items.slice(0, 4).map((x, i) =>
+  const n = cards.length <= 3 ? 5 : 4;
+  return `<h2 class="h-title">Ranglisten</h2><div class="h-ranks compact n${cards.length}">${cards.map(([k, c]) => `<section><h3>${esc(c.title)}</h3><ol>${c.items.slice(0, n).map((x, i) =>
     `<li class="${i === 0 ? 'first' : ''}"><span>${esc(x.name)}</span><b>${c.fmt(x[k])}</b></li>`).join('')}</ol></section>`).join('')}</div>`;
 }
 

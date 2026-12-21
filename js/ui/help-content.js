@@ -185,7 +185,7 @@ export const TOPICS = [
   <li>Den <b>Turnierbaum</b> sehen Zuschauer in der Live-Ansicht am Handy (QR-Code am Bildschirm bzw. Turnier-ID).</li>
   <li><b>Warteschlange</b>: groß, wer als Nächstes dran ist.</li>
   <li><b>Bühne</b>: ein Spiel ganz groß mit Statistik-Vergleich – ideal fürs Finale. Vor dem Spiel mit Walk-on-Songs.</li>
-  <li><b>Ranglisten</b>: Average, Höchste Finishes (die besten Checkouts – ein Spieler kann mehrfach vorkommen), 180er, 140+ und 100+ Aufnahmen, Höchste Aufnahme.</li>
+  <li><b>Ranglisten</b>: standardmäßig Average, 180er und Höchste Finishes (die besten Checkouts – ein Spieler kann mehrfach vorkommen). Welche Listen erscheinen, wählst du darunter unter <b>„Ranglisten auf dem Bildschirm“</b> (gilt auch für die Wechselfolie im Turnierbetrieb).</li>
   <li><b>Ansage</b>: eigener Text, z. B. „Pause bis 20:30“ oder „Siegerehrung in 5 Minuten“.</li>
 </ul>
 <h4>Einblendungen</h4>

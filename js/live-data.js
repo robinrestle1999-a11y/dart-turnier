@@ -148,6 +148,9 @@ export function boardsView(S) {
 }
 
 /** Ranglisten je Startplatz */
+/** Ranglisten, die der Hallen-Bildschirm ohne eigene Auswahl zeigt */
+export const DEFAULT_RANKS = ['average', 'n180', 'finishes'];
+
 export function rankings(S) {
   const visits = S.visits.map(v => ({...v, entry: v.entry_id, match: v.match_id}));
   const stats = computeStats(visits).filter(s => s.entry);
