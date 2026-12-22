@@ -77,6 +77,7 @@ with sync_playwright() as p:
     for mode, sel in [('wall', '.w-tile'), ('table', '.t-rows .t-row'), ('spot', '.s-row'), ('band', '.b-tile')]:
         pg = newpage(1920, 1080); pg.goto(f'http://127.0.0.1:{port}/test/live_ui.html?t=T1&page=tv&big=1&mode={mode}'); pg.wait_for_selector(sel)
         ok(f'{mode}: eine Kachel/Zeile je Scheibe', pg.locator(sel).count() == 8)
+        pg.wait_for_timeout(800)   # Einblenden (Spotlight) abwarten
         txt = pg.inner_text('.h-main')
         ok(f'{mode}: aufgerufenes Spiel mit Scheibe und „Jetzt an die Scheibe“', 'Jetzt an die Scheibe'.upper() in txt.upper() and ('aufgerufen' in txt.lower()))
         ok(f'{mode}: nichts ragt aus dem Bildschirm', pg.evaluate("document.documentElement.scrollHeight <= innerHeight + 1 && [...document.querySelectorAll('.h-main *')].every(e => e.getBoundingClientRect().bottom <= innerHeight + 1)"))
