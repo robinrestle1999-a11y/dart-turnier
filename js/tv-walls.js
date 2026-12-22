@@ -60,7 +60,6 @@ function callsBlock(S, h, {max = 4, layout = 'row'} = {}) {
       ${w.map(m => `<div class="wc-wait"><small>${esc(matchLabel(m.key))}</small><span>${pair(m)}</span></div>`).join('')}</div>` : ''}
   </div>`;
 }
-const qrBox = (h, text = 'Live am Handy') => h.qr ? `<div class="w-qr">${h.qr}<span>${text}</span></div>` : '';
 
 /* ---------- A · Scheibenwand ---------- */
 function wallTile(x) {
@@ -79,7 +78,7 @@ export function wall(S, h) {
   const bs = boardInfos(S);
   return `<div class="w-wrap">
     <section class="w-grid ${gridClass(bs.length)}">${bs.map(wallTile).join('') || '<div class="h-empty">Keine Scheiben angelegt</div>'}</section>
-    <footer class="w-foot">${callsBlock(S, h, {max: 4})}${qrBox(h)}</footer></div>`;
+    <footer class="w-foot">${callsBlock(S, h, {max: 4})}</footer></div>`;
 }
 
 /* ---------- B · Anzeigetafel ---------- */
@@ -111,7 +110,6 @@ export function table(S, h, tick = 0) {
       <section class="t-box">${callsBlock(S, h, {max: 5, layout: 'col'})}</section>
       ${rk ? `<section class="t-box t-rank ${fresh ? 'in' : ''}"><div class="t-rkh"><div class="wc-h">${esc(rk.title)}</div>${ks.length > 1 ? `<div class="s-dots">${ks.map(x => `<i class="${x === k ? 'on' : ''}"></i>`).join('')}</div>` : ''}</div>
         ${rk.items.slice(0, 5).map((x, i) => `<div class="t-rk"><span>${i + 1}</span><span>${esc(x.name)}</span><b>${rk.fmt(x[k])}</b></div>`).join('')}</section>` : ''}
-      ${qrBox(h, 'Live am Handy: Mein Spieler, Turnierbaum, Statistik')}
     </aside></div>`;
 }
 
@@ -202,7 +200,7 @@ function bandBottom(S, h) {
   return `<div class="b-calls ${c.length ? '' : 'none'}"><b class="b-lbl">${c.length ? 'JETZT AN DIE SCHEIBE' : 'GLEICH DRAN'}</b>
       <div class="b-list">${c.length ? c.map(m => `<span><b class="w-bno">${h.bno(S, m.board_id) || '–'}</b>${pair(m)}</span>`).join('') + (w.length ? `<span class="b-sep">Gleich dran:</span>${w.slice(0, 2).map(m => `<span class="b-w">${pair(m)}</span>`).join('')}` : '')
         : w.length ? w.map(m => `<span class="b-w">${pair(m)}</span>`).join('') : '<span class="b-w">Keine wartenden Spiele</span>'}</div></div>
-    <div class="b-tick"><b class="b-lbl t">TICKER</b><div class="b-track"><div class="b-run" style="animation-duration:${dur}s;animation-delay:${delay}s"><div class="b-seg">${html}</div><div class="b-seg" aria-hidden="true">${html}</div></div></div>${h.qr ? `<div class="b-qr">${h.qr}<span>Live am Handy</span></div>` : ''}</div>`;
+    <div class="b-tick"><b class="b-lbl t">TICKER</b><div class="b-track"><div class="b-run" style="animation-duration:${dur}s;animation-delay:${delay}s"><div class="b-seg">${html}</div><div class="b-seg" aria-hidden="true">${html}</div></div></div></div>`;
 }
 export function band(S, h) {
   const bs = boardInfos(S);

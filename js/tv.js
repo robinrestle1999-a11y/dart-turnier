@@ -66,11 +66,10 @@ function paint(rotate) {
     if (rotate || !slideTimer) next();
     return;
   }
-  let body, ownQr = false, fade = rotate;
+  let body, fade = rotate;
   const own = OWN[sc.mode];
   if (S.t.status === 'finished' && (sc.mode === 'auto' || sc.mode === 'auto2' || own)) body = podium(S);
   else if (own) {
-    ownQr = true;
     if (!S.matches.length) { body = waitScreen(S, 'Gleich geht\'s los!'); }
     else {
       body = own(S, helpers(), tick);
@@ -80,12 +79,11 @@ function paint(rotate) {
     }
   } else {
     body = ({queue, stage, stats, message}[sc.mode] || auto)(S, sc);
-    if (FULL.has(curSlide)) { ownQr = true; }
   }
-  app.innerHTML = `<div class="h ${fade ? 'fade' : ''} ${own ? 'h-own m-' + sc.mode : ''}">
+  app.innerHTML = `<div class="h ${fade ? 'fade' : ''} ${own ? 'h-own m-' + sc.mode : ''} ${curSlide ? 'h-own m-' + curSlide : ''}">
     <header class="h-head"><div class="logo"></div><h1>${esc(S.t.name)}</h1><div class="spacer"></div><b id="clock">${clock()}</b></header>
     <main class="h-main">${body}</main>
-    ${qr && !ownQr && sc.mode !== 'stage' && S.matches.length ? `<aside class="h-qr">${qr}<span>Live am Handy</span></aside>` : ''}
+    ${qr && sc.mode !== 'stage' && S.matches.length ? `<aside class="h-qr">${qr}<span>Live am Handy</span></aside>` : ''}
   </div>`;
   const tree = document.getElementById('htree'); if (tree) fit(tree);
   watchVisits(S, sc);

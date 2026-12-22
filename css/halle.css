@@ -97,7 +97,8 @@ body.tv-page{overflow:hidden;cursor:none;background:#0a0e0c;background:var(--bg)
 .h-ranks li.first{color:#e8b931;color:var(--accent);font-weight:700}
 
 /* QR für Besucher */
-.h-qr{position:fixed;right:2vw;bottom:2vh;background:#fff;color:#111;border-radius:1.2vh;padding:.8vh;display:flex;flex-direction:column;align-items:center;font-size:1.6vh;font-weight:700;width:14vh}
+/* QR-Code „Live am Handy“: überall gleich groß unten rechts (13 × 15,4 vh) */
+.h-qr{position:fixed;right:2.2vw;bottom:2vh;z-index:5;box-sizing:border-box;width:13vh;height:15.4vh;background:#fff;color:#111;border-radius:1.2vh;padding:.8vh;display:flex;flex-direction:column;align-items:center;gap:.3vh;font-size:1.5vh;font-weight:700;line-height:1.1;white-space:nowrap}
 .h-qr svg{width:100%;height:auto;display:block}
 
 /* Endstand */
@@ -417,8 +418,6 @@ body.tv-page{overflow:hidden;cursor:none;background:#0a0e0c;background:var(--bg)
 .wc-wait span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wc.row .wc-now{display:grid!important;grid-template-columns:1fr 1fr;align-content:start;gap:.8vh 1vw}
 .wc.row .wc-now .wc-h,.wc.row .wc-now .wc-empty{grid-column:1/-1}
-.w-qr{flex:none;width:15vh;background:#fff;color:#111;border-radius:1.6vh;padding:1vh;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:.4vh;font-size:1.4vh;font-weight:700;text-align:center;line-height:1.15}
-.w-qr svg{width:100%;height:auto;display:block}
 
 /* A · Scheibenwand */
 .w-wrap{flex:1;min-height:0;display:flex;flex-direction:column;gap:1.8vh}
@@ -491,8 +490,6 @@ body.tv-page{overflow:hidden;cursor:none;background:#0a0e0c;background:var(--bg)
 .t-rank{flex:1;display:flex;flex-direction:column;gap:.8vh}
 .t-rk{display:grid;grid-template-columns:2.4vh minmax(0,1fr) auto;gap:.8vw;font-size:2.3vh}
 .t-rk span:first-child{color:var(--mut)}.t-rk span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.t-rk b{font-family:var(--head)}
-.t-side .w-qr{width:auto;flex-direction:row;gap:1vw;font-size:1.9vh;text-align:left;padding:1.2vh 1vw}
-.t-side .w-qr svg{width:10vh;flex:none}
 .t-wrap.dense .t-rows .t-rest{font-size:3.6vh}.t-wrap.dense .t-rows .t-na,.t-wrap.dense .t-rows .t-nb{font-size:2.4vh}.t-wrap.dense .t-leg{height:4.2vh;min-width:4.2vh;font-size:3vh}
 
 /* C · Spotlight */
@@ -539,7 +536,6 @@ body.tv-page{overflow:hidden;cursor:none;background:#0a0e0c;background:var(--bg)
 .s-rows.dense .s-row span{font-size:1.7vh}
 .s-calls{display:flex;gap:1vw;align-items:stretch;background:var(--panel);border-radius:1.6vh;padding:1.2vh 1vw}
 .s-calls .wc{flex:1}
-.s-calls .w-qr{width:12vh}
 
 /* D · Scheibenwand mit Laufband */
 .m-band .h-head{display:none}
@@ -581,8 +577,6 @@ body.tv-page{overflow:hidden;cursor:none;background:#0a0e0c;background:var(--bg)
 .b-ti.max b{color:#ff6b6e}.b-ti.co b,.b-ti.res b{color:var(--ok)}.b-ti.top b{color:var(--mut)}
 @keyframes bticker{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 @media (prefers-reduced-motion:reduce){.b-run{animation:none}}
-.b-qr{flex:none;display:flex;align-items:center;gap:.6vw;background:#fff;color:#111;padding:0 1vw;font-size:1.6vh;font-weight:700}
-.b-qr svg{height:5.2vh;width:5.2vh}
 
 .t-rkh{display:flex;align-items:center;gap:1vw;margin-bottom:.4vh}.t-rkh .s-dots{margin-left:auto}
 .t-rank.in>*{animation:hfade .6s}
@@ -604,3 +598,11 @@ body.tv-page{overflow:hidden;cursor:none;background:#0a0e0c;background:var(--bg)
 .s-band .s-duel{grid-template-columns:minmax(0,1fr) 34vh minmax(0,1fr);gap:1vw}
 .s-band .s-rest{font-size:15vh}
 .s-band .s-name{font-size:4vh}
+
+/* Platz für den QR-Code freihalten */
+.w-foot{min-height:15.4vh;padding-right:14.4vh}
+.t-side{padding-bottom:17vh}
+/* Laufband-Ansichten: QR-Code sitzt in der Ecke über beiden Bändern (zusammen genau so hoch) */
+.b-calls{height:8.1vh;padding-right:13vh}
+.b-tick{height:7.3vh;padding-right:13vh}
+.m-band .h-qr,.m-spot .h-qr{right:0;bottom:0;border-radius:1.2vh 0 0 0}

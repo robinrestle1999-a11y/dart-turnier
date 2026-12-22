@@ -85,6 +85,17 @@ with sync_playwright() as p:
     pg = newpage(1920, 1080); pg.goto(f'http://127.0.0.1:{port}/test/live_ui.html?t=T1&page=tv&big=1&mode=table&sec=3'); pg.wait_for_selector('.t-rank')
     t1 = pg.inner_text('.t-rank .wc-h'); pg.wait_for_timeout(3600); t2 = pg.inner_text('.t-rank .wc-h')
     ok(f'Anzeigetafel: Rangliste wechselt ({t1} → {t2})', t1 != t2 and pg.locator('.t-rows .t-row').count() == 8)
+    # QR-Code in jeder Ansicht gleich groß, und er verdeckt keinen Text
+    sizes = {}
+    for mode in ['auto', 'queue', 'stats', 'wall', 'table', 'spot', 'band']:
+        pg = newpage(1920, 1080); pg.goto(f'http://127.0.0.1:{port}/test/live_ui.html?t=T1&page=tv&big=1&mode={mode}'); pg.wait_for_selector('.h-qr svg'); pg.wait_for_timeout(800)
+        sizes[mode] = pg.evaluate("(() => { const r = document.querySelector('.h-qr').getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; })()")
+        hidden = pg.evaluate("""(() => { const q = document.querySelector('.h-qr').getBoundingClientRect();
+          return [...document.querySelectorAll('.h-main *')].filter(e => e.children.length === 0 && e.textContent.trim() && !e.closest('.b-run')).filter(e => { const r = e.getBoundingClientRect();
+            return r.width && r.right > q.left + 2 && r.left < q.right - 2 && r.bottom > q.top + 2 && r.top < q.bottom - 2; }).map(e => e.textContent.trim().slice(0, 20)); })()""")
+        ok(f'QR-Code verdeckt nichts ({mode}) {hidden}', not hidden)
+        pg.screenshot(path=f'{OUT}/qr_{mode}.png')
+    ok(f'QR-Code überall gleich groß {sizes}', len(set(map(tuple, sizes.values()))) == 1)
     pg = newpage(1920, 1080); pg.goto(f'http://127.0.0.1:{port}/test/live_ui.html?t=T1&page=tv&big=1&mode=band'); pg.wait_for_selector('.b-run')
     ok('Laufband: 180er und Ergebnisse im Ticker', '180!' in pg.inner_text('.b-run') and 'Ergebnis' in pg.inner_text('.b-run'))
     pg = newpage(1920, 1080); pg.goto(f'http://127.0.0.1:{port}/test/live_ui.html?t=T1&page=tv&big=1&flow=wall:5,ranks:5'); pg.wait_for_selector('.h-main')
