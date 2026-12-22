@@ -142,20 +142,21 @@ export function spot(S, h, tick) {
     const p = s => `<div class="s-p ${s.on ? 'on' : ''}"><i class="w-turn">${s.on ? '● AM WURF' : ''}</i><span class="s-name">${nm(s.name)}</span>
       <b class="s-rest ${s.path ? 'fin' : ''}">${s.rest}</b><small class="${s.path ? 'path' : ''}">${s.path ? 'Weg: ' + esc(s.path.join(' · ')) : s.last != null ? `zuletzt ${s.last}` : ''}</small></div>`;
     const line = (l, a, b) => `<div class="s-cmp"><b>${a}</b><span>${l}</span><b>${b}</b></div>`;
+    const cmps = `<div class="s-cmps">${line('Average', c.a.avg, c.b.avg)}${line('180er', c.a.n180, c.b.n180)}${line('140+', c.a.n140, c.b.n140)}${line('100+', c.a.n100, c.b.n100)}</div>`;
     main = `<main class="s-main ${cur.tag ? 'tag-' + cur.tag.k : ''}">
       <div class="s-head"><b class="w-bno big">${cur.no}</b><div><span>Scheibe ${cur.no} · ${esc(cur.label)} · ${esc(cur.legInfo)}</span><strong class="${headCls}">${head}</strong></div>
         <div class="s-dots">${live.map(x => `<i class="${x === cur ? 'on' : ''} ${pool.includes(x) ? '' : 'out'}"></i>`).join('')}</div></div>
-      <div class="s-duel">${p(cur.a)}<div class="s-legs"><span>${cur.sets ? 'SETS · LEGS' : 'LEGS'}</span><b>${cur.sets ? `${cur.a.sets}:${cur.b.sets} · ` : ''}${cur.a.legs}:${cur.b.legs}</b></div>${p(cur.b)}</div>
-      <div class="s-cmps">${line('Average', c.a.avg, c.b.avg)}${line('180er', c.a.n180, c.b.n180)}${line('140+', c.a.n140, c.b.n140)}${line('100+', c.a.n100, c.b.n100)}</div></main>`;
+      <div class="s-duel">${p(cur.a)}<div class="s-mid">${cur.sets ? `<div class="s-legs sets"><span>SETS</span><b>${cur.a.sets}:${cur.b.sets}</b></div>` : ''}<div class="s-legs"><span>LEGS</span><b>${cur.a.legs}:${cur.b.legs}</b></div>${cmps}</div>${p(cur.b)}</div>
+</main>`;
   }
   const row = x => x.kind === 'live'
     ? `<div class="s-row ${x === cur ? 'cur' : ''}"><b class="w-bno">${x.no}</b><span class="${x.a.on ? 'on' : ''}">${nm(x.a.name)}</span><i>${x.sets ? x.a.sets + '·' : ''}${x.a.legs}</i><b class="${x.a.path ? 'fin' : ''}">${x.a.rest}</b>
         <span class="${x.b.on ? 'on' : ''}">${nm(x.b.name)}</span><i>${x.sets ? x.b.sets + '·' : ''}${x.b.legs}</i><b class="${x.b.path ? 'fin' : ''}">${x.b.rest}</b></div>`
     : x.kind === 'called' ? `<div class="s-row called"><b class="w-bno">${x.no}</b><span class="s-one">${nm(x.a)} – ${nm(x.b)}</span><em>aufgerufen</em></div>`
     : `<div class="s-row free"><b class="w-bno">${x.no}</b><span class="s-one">frei</span></div>`;
-  return `<div class="s-wrap">${main}
-    <aside class="s-side"><div class="wc-h">Alle Scheiben</div><div class="s-rows ${bs.length > 8 ? 'dense' : ''}">${bs.map(row).join('')}</div>
-      <div class="s-calls">${callsBlock(S, h, {max: 2, layout: 'col'})}${qrBox(h)}</div></aside></div>`;
+  return `<div class="b-wrap s-band"><div class="s-wrap">${main}
+    <aside class="s-side"><div class="wc-h">Alle Scheiben</div><div class="s-rows ${bs.length > 8 ? 'dense' : ''}">${bs.map(row).join('')}</div></aside></div>
+    ${bandBottom(S, h)}</div>`;
 }
 
 /* ---------- D · Scheibenwand mit Laufband ---------- */
@@ -188,8 +189,9 @@ export function tickerItems(S) {
   return items;
 }
 let tickT0 = Date.now();
-export function band(S, h) {
-  const bs = boardInfos(S), c = h.called(S), w = h.waiting(S).slice(0, 4);
+/** Unterer Rand für Laufband-Ansichten: rotes Band „Jetzt an die Scheibe“ (sonst „Gleich dran“) + Ticker */
+function bandBottom(S, h) {
+  const c = h.called(S), w = h.waiting(S).slice(0, 4);
   const pair = m => `${nm(entryName(S, m.entry_a))} – ${nm(entryName(S, m.entry_b))}`;
   const items = tickerItems(S);
   const html = (items.length ? items : [{k: 'top', tag: 'Willkommen', text: `${S.t.name} – live am Handy: QR-Code scannen`}])
@@ -197,11 +199,15 @@ export function band(S, h) {
   // Laufband läuft gleichmäßig weiter, auch wenn der Bildschirm neu gezeichnet wird (negative Verzögerung)
   const chars = items.reduce((a, i) => a + i.tag.length + i.text.length + 6, 0) || 60, dur = Math.max(20, Math.round(chars * 0.22));
   const delay = -(((Date.now() - tickT0) / 1000) % dur).toFixed(2);
-  return `<div class="b-wrap">
-    <section class="b-grid ${gridClass(bs.length)}">${bs.map(bandTile).join('')}</section>
-    <div class="b-calls ${c.length ? '' : 'none'}"><b class="b-lbl">${c.length ? 'JETZT AN DIE SCHEIBE' : 'GLEICH DRAN'}</b>
+  return `<div class="b-calls ${c.length ? '' : 'none'}"><b class="b-lbl">${c.length ? 'JETZT AN DIE SCHEIBE' : 'GLEICH DRAN'}</b>
       <div class="b-list">${c.length ? c.map(m => `<span><b class="w-bno">${h.bno(S, m.board_id) || '–'}</b>${pair(m)}</span>`).join('') + (w.length ? `<span class="b-sep">Gleich dran:</span>${w.slice(0, 2).map(m => `<span class="b-w">${pair(m)}</span>`).join('')}` : '')
         : w.length ? w.map(m => `<span class="b-w">${pair(m)}</span>`).join('') : '<span class="b-w">Keine wartenden Spiele</span>'}</div></div>
-    <div class="b-tick"><b class="b-lbl t">TICKER</b><div class="b-track"><div class="b-run" style="animation-duration:${dur}s;animation-delay:${delay}s"><div class="b-seg">${html}</div><div class="b-seg" aria-hidden="true">${html}</div></div></div>${h.qr ? `<div class="b-qr">${h.qr}<span>Live am Handy</span></div>` : ''}</div>
+    <div class="b-tick"><b class="b-lbl t">TICKER</b><div class="b-track"><div class="b-run" style="animation-duration:${dur}s;animation-delay:${delay}s"><div class="b-seg">${html}</div><div class="b-seg" aria-hidden="true">${html}</div></div></div>${h.qr ? `<div class="b-qr">${h.qr}<span>Live am Handy</span></div>` : ''}</div>`;
+}
+export function band(S, h) {
+  const bs = boardInfos(S);
+  return `<div class="b-wrap">
+    <section class="b-grid ${gridClass(bs.length)}">${bs.map(bandTile).join('')}</section>
+    ${bandBottom(S, h)}
   </div>`;
 }

@@ -313,7 +313,7 @@ input[type=color]{width:56px;height:40px;padding:3px;cursor:pointer}input[type=c
 .t-wall,.t-band{grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(2,1fr)}
 .t-band{padding-bottom:12px;border-bottom:5px solid var(--bad)}
 .t-table{grid-template-columns:1fr;grid-template-rows:repeat(8,1fr);gap:1px}
-.t-spot{grid-template-columns:2fr 1fr;grid-template-rows:repeat(4,1fr)}.t-spot s:first-child{grid-row:span 4}
+.t-spot{grid-template-columns:2fr 1fr;grid-template-rows:repeat(4,1fr);padding-bottom:12px;border-bottom:5px solid var(--bad)}.t-spot s:first-child{grid-row:span 4}
 .t-auto{grid-template-columns:2fr 1fr}.t-auto s:first-child{grid-row:span 2}
 .t-queue{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
 .t-stage{grid-template-columns:1fr 1fr}

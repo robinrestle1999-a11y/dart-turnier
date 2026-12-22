@@ -676,7 +676,7 @@ export async function renderTournament(main, ctx, tid, tab) {
         ['wall', 'Scheibenwand', 'Je Scheibe eine Kachel: beide Spieler nebeneinander mit großem Rest, Legs, Checkout-Weg'],
         ['table', 'Anzeigetafel', 'Je Scheibe eine Zeile wie im Stadion; rechts Aufrufe, wechselnde Ranglisten, QR-Code – am besten lesbar auf Entfernung'],
         ['band', 'Scheibenwand + Laufband', 'Kacheln mit sehr großem Rest, unten Aufrufe und ein Ticker mit 180ern, High Finishes und Ergebnissen'],
-        ['spot', 'Spotlight', 'Ein Spiel groß – Matchdarts und Checkouts zuerst, sonst reihum –, alle Scheiben kompakt daneben'],
+        ['spot', 'Spotlight + Laufband', 'Ein Spiel groß mit Statistik – Matchdarts und Checkouts zuerst, sonst reihum –, alle Scheiben kompakt daneben, unten Aufrufe und Ticker'],
       ]],
       ['Im Wechsel', 'Mehrere Ansichten nacheinander – Abfolge und Dauer unten einstellbar.', [
         ['auto', 'Turnierbetrieb', 'Die unten gewählten Ansichten im Wechsel, jede so lange wie eingestellt'],

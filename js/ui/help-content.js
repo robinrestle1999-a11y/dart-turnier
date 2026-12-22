@@ -185,7 +185,7 @@ export const TOPICS = [
       <li><b>Scheibenwand</b>: je Scheibe eine Kachel – beide Spieler nebeneinander mit großem Rest, Legs, „● AM WURF“ und Checkout-Weg</li>
       <li><b>Anzeigetafel</b>: je Scheibe eine Zeile wie im Stadion, rechts Aufrufe, die Ranglisten im Wechsel (alle unter „Ranglisten auf dem Bildschirm“ gewählten, Sekunden einstellbar) und der QR-Code – am besten lesbar auf Entfernung</li>
       <li><b>Scheibenwand + Laufband</b>: sehr große Reststände, unten die Aufrufe und ein Ticker mit 180ern, High Finishes, Ergebnissen und Top-Average</li>
-      <li><b>Spotlight</b>: ein Spiel groß, daneben alle Scheiben kompakt. Wer Matchdarts oder einen möglichen Checkout hat, kommt zuerst; sonst wechselt es reihum (Sekunden je Spiel einstellbar)</li>
+      <li><b>Spotlight + Laufband</b>: ein Spiel groß – unter dem Spielstand mittig Average, 180er, 140+ und 100+ im Vergleich –, daneben alle Scheiben kompakt, unten wie beim Laufband die Aufrufe und der Ticker. Wer Matchdarts oder einen möglichen Checkout hat, kommt zuerst; sonst wechselt es reihum (Sekunden je Spiel einstellbar)</li>
     </ul>
     Überall gilt: <b>„Jetzt an die Scheibe“</b> = aufgerufen, die Scheibe steht fest (die Kachel/Zeile der Scheibe zeigt „Aufgerufen – bitte an Scheibe …“); <b>„Gleich dran“</b> = spielbereit, wartet auf eine freie Scheibe. Grüner Rahmen = Checkout möglich bzw. Matchdarts, roter Rahmen mit „180!“ = gerade eine 180 geworfen. Freie Scheiben stehen blass mit „frei“.</li>
   <li><b>Turnierbetrieb</b> (Standard): links laufen die Ansichten im Wechsel, die du unter <b>„Turnierbetrieb: Ansichten und Anzeigedauer“</b> auswählst – je mit Häkchen, Reihenfolge (Pfeile) und Sekunden:
