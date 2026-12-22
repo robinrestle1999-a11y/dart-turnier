@@ -83,7 +83,8 @@ export function wall(S, h) {
 }
 
 /* ---------- B · Anzeigetafel ---------- */
-export function table(S, h) {
+let lastRank = null;
+export function table(S, h, tick = 0) {
   const bs = boardInfos(S);
   const row = (x, i) => {
     const z = i % 2 ? 'odd' : '';
@@ -96,7 +97,9 @@ export function table(S, h) {
       <b class="t-rest r ${x.b.on ? 'on' : ''} ${x.b.path ? 'fin' : ''}">${x.b.rest}</b><span class="t-nb ${x.b.on ? 'on' : ''}">${nm(x.b.name)}</span>
       ${x.tag ? `<em class="w-tag ${x.tag.k}">${x.tag.t}</em>` : ''}</div>`;
   };
-  const R = rankings(S), k = h.rankSel(S).find(k => R[k] && R[k].items.length), rk = k && R[k];
+  // Rangliste rechts wechselt durch alle gewählten Listen mit Werten (Takt: screen.rankSec, Standard 10 s)
+  const R = rankings(S), ks = h.rankSel(S).filter(k => R[k] && R[k].items.length), k = ks.length ? ks[tick % ks.length] : null, rk = k && R[k];
+  const fresh = k !== lastRank; lastRank = k;
   const sets = bs.some(x => x.sets);
   return `<div class="t-wrap ${bs.length > 10 ? 'dense' : ''}">
     <main class="t-main">
@@ -106,7 +109,8 @@ export function table(S, h) {
     </main>
     <aside class="t-side">
       <section class="t-box">${callsBlock(S, h, {max: 5, layout: 'col'})}</section>
-      ${rk ? `<section class="t-box t-rank"><div class="wc-h">${esc(rk.title)}</div>${rk.items.slice(0, 5).map((x, i) => `<div class="t-rk"><span>${i + 1}</span><span>${esc(x.name)}</span><b>${rk.fmt(x[k])}</b></div>`).join('')}</section>` : ''}
+      ${rk ? `<section class="t-box t-rank ${fresh ? 'in' : ''}"><div class="t-rkh"><div class="wc-h">${esc(rk.title)}</div>${ks.length > 1 ? `<div class="s-dots">${ks.map(x => `<i class="${x === k ? 'on' : ''}"></i>`).join('')}</div>` : ''}</div>
+        ${rk.items.slice(0, 5).map((x, i) => `<div class="t-rk"><span>${i + 1}</span><span>${esc(x.name)}</span><b>${rk.fmt(x[k])}</b></div>`).join('')}</section>` : ''}
       ${qrBox(h, 'Live am Handy: Mein Spieler, Turnierbaum, Statistik')}
     </aside></div>`;
 }

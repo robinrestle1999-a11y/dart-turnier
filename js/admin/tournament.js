@@ -674,7 +674,7 @@ export async function renderTournament(main, ctx, tid, tab) {
     const MODE_GROUPS = [
       ['Alle Scheiben auf einen Blick', 'Für den Spielbetrieb mit vielen Scheiben: jedes laufende Spiel ist ständig zu sehen, dazu „Jetzt an die Scheibe“ (aufgerufen) und „Gleich dran“.', [
         ['wall', 'Scheibenwand', 'Je Scheibe eine Kachel: beide Spieler nebeneinander mit großem Rest, Legs, Checkout-Weg'],
-        ['table', 'Anzeigetafel', 'Je Scheibe eine Zeile wie im Stadion; rechts Aufrufe, Rangliste, QR-Code – am besten lesbar auf Entfernung'],
+        ['table', 'Anzeigetafel', 'Je Scheibe eine Zeile wie im Stadion; rechts Aufrufe, wechselnde Ranglisten, QR-Code – am besten lesbar auf Entfernung'],
         ['band', 'Scheibenwand + Laufband', 'Kacheln mit sehr großem Rest, unten Aufrufe und ein Ticker mit 180ern, High Finishes und Ergebnissen'],
         ['spot', 'Spotlight', 'Ein Spiel groß – Matchdarts und Checkouts zuerst, sonst reihum –, alle Scheiben kompakt daneben'],
       ]],
@@ -758,6 +758,11 @@ export async function renderTournament(main, ctx, tid, tab) {
       if (!sel.length) { cb.checked = true; return toast('Mindestens eine Rangliste auswählen'); }
       try { S.t = await db.saveTournament({id: tid, screen: {...(S.t.screen || {mode: 'auto'}), ranks: sel}}); toast('Ranglisten gespeichert'); secScreen(sec); } catch (e) { toast(errText(e)); }
     });
+    if (sc.mode === 'table') {
+      opts.innerHTML = `<label>Sekunden je Rangliste (rechts)<input type="number" id="rkSec" min="5" max="120" value="${Math.max(5, +sc.rankSec || 10)}" style="max-width:120px"></label>
+        <p class="small mut">Die Rangliste rechts wechselt durch alle unten unter „Ranglisten auf dem Bildschirm“ gewählten Listen (die besten 5). Die Spielzeilen und Aufrufe bleiben stehen.</p>`;
+      opts.querySelector('#rkSec').onchange = e => save({mode: 'table', rankSec: Math.min(120, Math.max(5, Math.round(+e.target.value) || 10))});
+    }
     if (sc.mode === 'spot') {
       opts.innerHTML = `<label>Sekunden je Spiel im Spotlight<input type="number" id="spSec" min="5" max="120" value="${Math.max(5, +sc.spotSec || 12)}" style="max-width:120px"></label>
         <p class="small mut">Hat jemand Matchdarts oder einen möglichen Checkout, bleibt das Spotlight bei diesen Spielen; sonst wechselt es reihum durch alle laufenden Spiele.</p>`;
@@ -810,7 +815,7 @@ export async function renderTournament(main, ctx, tid, tab) {
     sec.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => {
       const m = b.dataset.mode;
       if (m === 'message') { S.t = {...S.t, screen: {mode: 'message', text: sc.text || 'Pause – gleich geht es weiter!'}}; return save(S.t.screen); }
-      save(m === 'stage' ? {mode: 'stage', match: sc.match || null} : m === 'draw' ? {mode: 'draw', step: sc.mode === 'draw' ? sc.step || 0 : 0, auto: false} : m === 'spot' ? {mode: 'spot', spotSec: sc.spotSec || 12} : {mode: m});
+      save(m === 'stage' ? {mode: 'stage', match: sc.match || null} : m === 'draw' ? {mode: 'draw', step: sc.mode === 'draw' ? sc.step || 0 : 0, auto: false} : m === 'spot' ? {mode: 'spot', spotSec: sc.spotSec || 12} : m === 'table' ? {mode: 'table', rankSec: sc.rankSec || 10} : {mode: m});
     });
     sec.querySelector('#copyTv').onclick = async () => { try { await navigator.clipboard.writeText(url); toast('Link kopiert'); } catch { toast(url); } };
   }

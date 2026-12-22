@@ -183,7 +183,7 @@ export const TOPICS = [
   <li><b>Alle Scheiben auf einen Blick</b> – für den Spielbetrieb mit vielen Scheiben (z. B. 8): jedes laufende Spiel ist ständig zu sehen, nichts blättert weiter.
     <ul>
       <li><b>Scheibenwand</b>: je Scheibe eine Kachel – beide Spieler nebeneinander mit großem Rest, Legs, „● AM WURF“ und Checkout-Weg</li>
-      <li><b>Anzeigetafel</b>: je Scheibe eine Zeile wie im Stadion, rechts Aufrufe, eine Rangliste und der QR-Code – am besten lesbar auf Entfernung</li>
+      <li><b>Anzeigetafel</b>: je Scheibe eine Zeile wie im Stadion, rechts Aufrufe, die Ranglisten im Wechsel (alle unter „Ranglisten auf dem Bildschirm“ gewählten, Sekunden einstellbar) und der QR-Code – am besten lesbar auf Entfernung</li>
       <li><b>Scheibenwand + Laufband</b>: sehr große Reststände, unten die Aufrufe und ein Ticker mit 180ern, High Finishes, Ergebnissen und Top-Average</li>
       <li><b>Spotlight</b>: ein Spiel groß, daneben alle Scheiben kompakt. Wer Matchdarts oder einen möglichen Checkout hat, kommt zuerst; sonst wechselt es reihum (Sekunden je Spiel einstellbar)</li>
     </ul>

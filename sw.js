@@ -2,7 +2,7 @@
    Ziel: Der Counter startet auch bei Netzausfall (z. B. nach Neuladen).
    Eigene Dateien und die supabase-js-Bibliothek: „Netz zuerst, sonst Zwischenspeicher“.
    Anfragen an Supabase (Daten, Anmeldung) werden NIE zwischengespeichert. */
-const CACHE = 'dart-v41';
+const CACHE = 'dart-v42';
 const SHELL = [
   './', 'index.html', 'counter.html', 'admin.html', 'live.html', 'tv.html',
   'css/base.css', 'css/counter.css', 'css/live.css', 'css/halle.css', 'js/admin.js', 'js/admin/labels.js',

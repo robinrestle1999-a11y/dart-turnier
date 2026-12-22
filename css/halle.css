@@ -583,3 +583,7 @@ body.tv-page{overflow:hidden;cursor:none;background:#0a0e0c;background:var(--bg)
 @media (prefers-reduced-motion:reduce){.b-run{animation:none}}
 .b-qr{flex:none;display:flex;align-items:center;gap:.6vw;background:#fff;color:#111;padding:0 1vw;font-size:1.6vh;font-weight:700}
 .b-qr svg{height:5.2vh;width:5.2vh}
+
+.t-rkh{display:flex;align-items:center;gap:1vw;margin-bottom:.4vh}.t-rkh .s-dots{margin-left:auto}
+.t-rank.in>*{animation:hfade .6s}
+@media (prefers-reduced-motion:reduce){.t-rank.in>*{animation:none}}

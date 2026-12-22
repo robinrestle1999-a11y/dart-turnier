@@ -75,6 +75,7 @@ function paint(rotate) {
     else {
       body = own(S, helpers(), tick);
       if (sc.mode === 'spot') slideSec = Math.max(5, +sc.spotSec || 12);
+      else if (sc.mode === 'table') { slideSec = Math.max(5, +sc.rankSec || 10); fade = false; }
       else fade = false;            // Wand/Tafel/Laufband bleiben ruhig stehen
     }
   } else {
