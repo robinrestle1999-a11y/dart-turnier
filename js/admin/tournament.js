@@ -670,13 +670,24 @@ export async function renderTournament(main, ctx, tid, tab) {
     const ST = {live: 'läuft', queued: 'aufgerufen', ready: 'wartet', done: 'beendet'};
     const choices = S.matches.filter(m => ST[m.status] && m.entry_a && m.entry_b)
       .sort((a, b) => ['live', 'queued', 'ready', 'done'].indexOf(a.status) - ['live', 'queued', 'ready', 'done'].indexOf(b.status) || (rm[b.round_id]?.sort ?? 0) - (rm[a.round_id]?.sort ?? 0));
-    const MODES = [
-      ['draw', 'Auslosungs-Show', 'Paarungen der 1. Runde einzeln aus dem Lostopf ziehen – mit Spannung'],
-      ['auto', 'Turnierbetrieb', 'Die unten gewählten Ansichten im Wechsel, jede so lange wie eingestellt; rechts durchgehend „An die Scheibe“'],
-      ['queue', 'Warteschlange', 'Nur: wer an welche Scheibe muss und wer gleich dran ist'],
-      ['stage', 'Bühne / Finale', 'Ein Spiel groß mit Live-Score und direktem Vergleich'],
-      ['stats', 'Ranglisten', 'Average, Finish, 180er, höchste Aufnahme'],
-      ['message', 'Ansage', 'Eigener Text, z. B. Pause oder Siegerehrung'],
+    // Ansichten nach Einsatz gruppiert; das Mini-Schema zeigt grob den Aufbau
+    const MODE_GROUPS = [
+      ['Alle Scheiben auf einen Blick', 'Für den Spielbetrieb mit vielen Scheiben: jedes laufende Spiel ist ständig zu sehen, dazu „Jetzt an die Scheibe“ (aufgerufen) und „Gleich dran“.', [
+        ['wall', 'Scheibenwand', 'Je Scheibe eine Kachel: beide Spieler nebeneinander mit großem Rest, Legs, Checkout-Weg'],
+        ['table', 'Anzeigetafel', 'Je Scheibe eine Zeile wie im Stadion; rechts Aufrufe, Rangliste, QR-Code – am besten lesbar auf Entfernung'],
+        ['band', 'Scheibenwand + Laufband', 'Kacheln mit sehr großem Rest, unten Aufrufe und ein Ticker mit 180ern, High Finishes und Ergebnissen'],
+        ['spot', 'Spotlight', 'Ein Spiel groß – Matchdarts und Checkouts zuerst, sonst reihum –, alle Scheiben kompakt daneben'],
+      ]],
+      ['Im Wechsel', 'Mehrere Ansichten nacheinander – Abfolge und Dauer unten einstellbar.', [
+        ['auto', 'Turnierbetrieb', 'Die unten gewählten Ansichten im Wechsel, jede so lange wie eingestellt'],
+      ]],
+      ['Einzelansichten', 'Für besondere Momente.', [
+        ['draw', 'Auslosungs-Show', 'Paarungen der 1. Runde einzeln aus dem Lostopf ziehen – mit Spannung'],
+        ['queue', 'Warteschlange', 'Nur: wer an welche Scheibe muss und wer gleich dran ist'],
+        ['stage', 'Bühne / Finale', 'Ein Spiel groß mit Live-Score und direktem Vergleich'],
+        ['stats', 'Ranglisten', 'Die unten gewählten Ranglisten'],
+        ['message', 'Ansage', 'Eigener Text, z. B. Pause oder Siegerehrung'],
+      ]],
     ];
     sec.innerHTML = `<div class="card stack">
         <div class="row"><b>Bildschirm-Adresse</b><div class="spacer"></div>
@@ -685,12 +696,13 @@ export async function renderTournament(main, ctx, tid, tab) {
       </div>
       <div class="card stack" style="margin-top:16px">
         <h2>Was soll der Bildschirm zeigen?</h2>
-        <div class="screen-modes">${MODES.map(([k, l, d]) => `<button class="screen-btn ${(k === 'auto' ? isAuto : sc.mode === k) ? 'on' : ''}" data-mode="${k}"><b>${l}</b><span>${d}</span></button>`).join('')}</div>
+        ${MODE_GROUPS.map(([g, gd, ms]) => `<div class="mode-group"><h3>${esc(g)}</h3><p class="small mut">${esc(gd)}</p>
+          <div class="screen-modes">${ms.map(([k, l, d]) => `<button class="screen-btn ${(k === 'auto' ? isAuto : sc.mode === k) ? 'on' : ''}" data-mode="${k}"><i class="sm-thumb t-${k}" aria-hidden="true">${'<s></s>'.repeat({wall: 8, table: 8, band: 8, spot: 5, auto: 3, queue: 4, stage: 2, stats: 3, draw: 4, message: 1}[k] || 1)}</i><b>${l}</b><span>${d}</span></button>`).join('')}</div></div>`).join('')}
         <div id="modeopts"></div>
       </div>
       <div class="card stack" style="margin-top:16px">
         <h2>Turnierbetrieb: Ansichten und Anzeigedauer</h2>
-        <p class="small mut">Häkchen = wird gezeigt, Reihenfolge mit den Pfeilen, Sekunden = wie lange die Ansicht stehen bleibt. Ansichten ohne Inhalt (z. B. noch keine Ranglisten) werden übersprungen. „An die Scheibe“ steht immer rechts.</p>
+        <p class="small mut">Häkchen = wird gezeigt, Reihenfolge mit den Pfeilen, Sekunden = wie lange die Ansicht stehen bleibt. Ansichten ohne Inhalt (z. B. noch keine Ranglisten) werden übersprungen. „An die Scheibe“ steht immer rechts – außer bei Scheibenwand und Anzeigetafel, die ihre Aufrufe selbst zeigen.</p>
         <div class="flow-list">${flow.map((f, i) => `<div class="flow-row ${f.on ? '' : 'off'}">
           <label class="check"><input type="checkbox" data-fon="${i}" ${f.on ? 'checked' : ''}> <span><b>${esc(FLOW_OPTS[f.k].label)}</b><small class="mut">${esc(FLOW_OPTS[f.k].desc)}</small></span></label>
           <span class="flow-sec"><input type="number" min="${MIN_SEC}" max="${MAX_SEC}" step="1" value="${f.sec}" data-fsec="${i}" aria-label="Sekunden ${esc(FLOW_OPTS[f.k].label)}"> s${FLOW_OPTS[f.k].per ? ` <small class="mut">${FLOW_OPTS[f.k].per}</small>` : ''}</span>
@@ -746,6 +758,11 @@ export async function renderTournament(main, ctx, tid, tab) {
       if (!sel.length) { cb.checked = true; return toast('Mindestens eine Rangliste auswählen'); }
       try { S.t = await db.saveTournament({id: tid, screen: {...(S.t.screen || {mode: 'auto'}), ranks: sel}}); toast('Ranglisten gespeichert'); secScreen(sec); } catch (e) { toast(errText(e)); }
     });
+    if (sc.mode === 'spot') {
+      opts.innerHTML = `<label>Sekunden je Spiel im Spotlight<input type="number" id="spSec" min="5" max="120" value="${Math.max(5, +sc.spotSec || 12)}" style="max-width:120px"></label>
+        <p class="small mut">Hat jemand Matchdarts oder einen möglichen Checkout, bleibt das Spotlight bei diesen Spielen; sonst wechselt es reihum durch alle laufenden Spiele.</p>`;
+      opts.querySelector('#spSec').onchange = e => save({mode: 'spot', spotSec: Math.min(120, Math.max(5, Math.round(+e.target.value) || 12))});
+    }
     if (sc.mode === 'stage') {
       opts.innerHTML = `<label>Spiel auf der Bühne<select id="stm"><option value="">automatisch: aktuell laufendes Spiel</option>
         ${choices.map(m => `<option value="${m.id}" ${sc.match === m.id ? 'selected' : ''}>${esc(rm[m.round_id]?.name || '')}: ${esc(nm[m.entry_a])} – ${esc(nm[m.entry_b])} (${ST[m.status]})</option>`).join('')}</select></label>`;
@@ -793,7 +810,7 @@ export async function renderTournament(main, ctx, tid, tab) {
     sec.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => {
       const m = b.dataset.mode;
       if (m === 'message') { S.t = {...S.t, screen: {mode: 'message', text: sc.text || 'Pause – gleich geht es weiter!'}}; return save(S.t.screen); }
-      save(m === 'stage' ? {mode: 'stage', match: sc.match || null} : m === 'draw' ? {mode: 'draw', step: sc.mode === 'draw' ? sc.step || 0 : 0, auto: false} : {mode: m});
+      save(m === 'stage' ? {mode: 'stage', match: sc.match || null} : m === 'draw' ? {mode: 'draw', step: sc.mode === 'draw' ? sc.step || 0 : 0, auto: false} : m === 'spot' ? {mode: 'spot', spotSec: sc.spotSec || 12} : {mode: m});
     });
     sec.querySelector('#copyTv').onclick = async () => { try { await navigator.clipboard.writeText(url); toast('Link kopiert'); } catch { toast(url); } };
   }

@@ -3,13 +3,16 @@ import {generateBracket, drawOrder, defaultFormats} from '../js/engine/bracket.j
 const db = window.__DART_DB__;
 const TID = 'T1';
 const qp0 = new URLSearchParams(location.search), EMPTY = !!qp0.get('empty');
-const names = ['Anna', 'Ben', 'Chris', 'Dani', 'Emil', 'Fritz', 'Gabi', 'Hans', 'Ines', 'Jonas', 'Kai'];
+// &big=1 → 24 Startplätze, 8 Scheiben, viele Spiele gleichzeitig (Scheibenwand & Co.)
+const BIG = !!qp0.get('big');
+const names = BIG ? ['Thomas Weber', 'Lukas Maier', 'Sabine Kohler', 'Jan Fischer', 'Markus Hahn', 'Andreas Bauer', 'Florian Roth', 'Julia Schmid', 'Peter Graf', 'Stefan Wolf', 'Tim Becker', 'Michael Klein', 'Daniel Huber', 'Christina Lang', 'Kevin Brandt', 'Nina Vogel', 'Ralf Zimmer', 'Oliver Kraus', 'Sven Ott', 'Heike Mayer', 'Bernd Sauter', 'Paula Engel', 'Uwe Brenner']
+  : ['Anna', 'Ben', 'Chris', 'Dani', 'Emil', 'Fritz', 'Gabi', 'Hans', 'Ines', 'Jonas', 'Kai'];
 await db.saveTournament({id: TID, name: 'Vereins-Dartturnier 2026', event_date: '2026-12-28'});
 const entries = [];
 for (const n of names) { const p = await db.savePlayer({name: n, walkon_song: n === 'Anna' ? 'Sweet Caroline' : ''}); entries.push(await db.saveEntry({tournament_id: TID, kind: 'single', name: n, checked_in: true}, [p.id])); }
 entries.push(await db.saveEntry({tournament_id: TID, kind: 'team', name: 'Die Doppelpacker', checked_in: true}, []));
 db._addMember({tid: TID, entry_id: entries[0].id, player_name: 'Anna', walkon_song: 'Sweet Caroline'});
-for (let i = 1; i <= 4; i++) await db.addBoard(TID, i);
+for (let i = 1; i <= (BIG ? 8 : 4); i++) await db.addBoard(TID, i);
 if (!EMPTY) {
 let seed = 7; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
 const b = generateBracket({format: 'double_ko', entries: drawOrder(entries.map(e => e.id), [], rnd)});
@@ -45,6 +48,17 @@ v[v.length - 1].side = 'b'; v[v.length - 1].entry_id = live.entry_b;
 v.push({id: uid(), tournament_id: TID, match_id: live.id, entry_id: live.entry_a, side: 'a', seq_no: seq.n++, set_no: 1, leg_no: 2, visit_no: 1, score: 140, darts: 3, bust: false, checkout: false});
 db._addVisits(v);
 window.__LIVE_MATCH__ = live;
+if (BIG) {
+  // weitere Spiele laufen mit unterschiedlichen Restständen; eins bleibt aufgerufen
+  const pat = [[100, 60, 140, 85], [41, 81, 45], [180, 100, 140, 60], [26, 45], [60, 57, 100, 121, 45], [140, 140, 100]];
+  const q = (await db.listMatches(TID)).filter(m => m.status === 'queued');
+  q.slice(0, q.length - 1).forEach((m, i) => {
+    db._setLive(m.id, i % 2 ? 'b' : 'a');
+    const sq = {n: 1}, xs = pat[i % pat.length], vs = [];
+    xs.forEach((sc, j) => { const side = (j % 2 === 0) === !(i % 2) ? 'a' : 'b'; vs.push({id: uid(), tournament_id: TID, match_id: m.id, entry_id: m['entry_' + side], side, seq_no: sq.n++, set_no: 1, leg_no: 1, visit_no: Math.floor(j / 2) + 1, score: sc, darts: 3, bust: false, checkout: false, created_at: new Date().toISOString()}); });
+    db._addVisits(vs);
+  });
+}
 }
 const qp = new URLSearchParams(location.search);
 if (qp.get('theme') || qp.get('brand')) await db.saveTournament({id: TID, theme: {palette: qp.get('theme') || 'klassik', ...(qp.get('brand') ? {brand: '#' + qp.get('brand')} : {}), ...(qp.get('logo') ? {logo: 'v1'} : {})}});

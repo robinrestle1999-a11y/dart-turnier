@@ -8,10 +8,13 @@ export const FLOW_OPTS = {
   all:     {label: 'Alle Spiele kompakt', desc: 'alle laufenden Spiele in einer Liste, nur Legs/Sets', per: ''},
   ranks:   {label: 'Ranglisten', desc: 'die unten ausgewählten Listen', per: ''},
   results: {label: 'Letzte Ergebnisse', desc: 'die zuletzt beendeten Spiele', per: ''},
+  wall:    {label: 'Scheibenwand', desc: 'alle Scheiben als Kacheln auf einmal, mit Aufrufen (ganze Breite)', per: ''},
+  table:   {label: 'Anzeigetafel', desc: 'alle Scheiben als Zeilen auf einmal, mit Aufrufen (ganze Breite)', per: ''},
 };
 export const DEFAULT_FLOW = [
   {k: 'live', on: true, sec: 20}, {k: 'boards', on: false, sec: 12}, {k: 'all', on: false, sec: 12},
   {k: 'ranks', on: true, sec: 15}, {k: 'results', on: false, sec: 12},
+  {k: 'wall', on: false, sec: 20}, {k: 'table', on: false, sec: 20},
 ];
 const PRESET_AUTO2 = [
   {k: 'boards', on: true, sec: 12}, {k: 'all', on: true, sec: 12}, {k: 'ranks', on: true, sec: 15},

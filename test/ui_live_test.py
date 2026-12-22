@@ -73,6 +73,18 @@ with sync_playwright() as p:
     ok('Mein Spieler: Auswahl bleibt gespeichert', pg.inner_text('.my-head b') == 'Chris')
     pg.click('[data-tab="statistik"]'); pg.wait_for_selector('.rank')
     ok('Statistik am Handy: alle Startplätze', pg.locator('.rank li:not(.rank-sep)').count() == 12)
+    # Alle Scheiben auf einen Blick (8 Scheiben)
+    for mode, sel in [('wall', '.w-tile'), ('table', '.t-rows .t-row'), ('spot', '.s-row'), ('band', '.b-tile')]:
+        pg = newpage(1920, 1080); pg.goto(f'http://127.0.0.1:{port}/test/live_ui.html?t=T1&page=tv&big=1&mode={mode}'); pg.wait_for_selector(sel)
+        ok(f'{mode}: eine Kachel/Zeile je Scheibe', pg.locator(sel).count() == 8)
+        txt = pg.inner_text('.h-main')
+        ok(f'{mode}: aufgerufenes Spiel mit Scheibe und „Jetzt an die Scheibe“', 'Jetzt an die Scheibe'.upper() in txt.upper() and ('aufgerufen' in txt.lower()))
+        ok(f'{mode}: nichts ragt aus dem Bildschirm', pg.evaluate("document.documentElement.scrollHeight <= innerHeight + 1 && [...document.querySelectorAll('.h-main *')].every(e => e.getBoundingClientRect().bottom <= innerHeight + 1)"))
+        pg.screenshot(path=f'{OUT}/w_{mode}.png')
+    pg = newpage(1920, 1080); pg.goto(f'http://127.0.0.1:{port}/test/live_ui.html?t=T1&page=tv&big=1&mode=band'); pg.wait_for_selector('.b-run')
+    ok('Laufband: 180er und Ergebnisse im Ticker', '180!' in pg.inner_text('.b-run') and 'Ergebnis' in pg.inner_text('.b-run'))
+    pg = newpage(1920, 1080); pg.goto(f'http://127.0.0.1:{port}/test/live_ui.html?t=T1&page=tv&big=1&flow=wall:5,ranks:5'); pg.wait_for_selector('.h-main')
+    ok('Turnierbetrieb: Scheibenwand als Folie über die ganze Breite', pg.locator('.w-tile').count() == 8 and pg.locator('.h-right').count() == 0)
     base = f'http://127.0.0.1:{port}/test/live_ui.html?t=T1&page=tv'
     tv = newpage(1920, 1080)
     tv.goto(base + '&sec=6'); tv.wait_for_selector('.h-split'); tv.wait_for_timeout(500)

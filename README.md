@@ -214,3 +214,7 @@ Die Live-Ansicht zeigt den Turnierbaum standardmäßig als **Runden-Ansicht** (B
 ## Mein Spieler (Live-Ansicht)
 
 Reiter „Mein Spieler“: Auswahl wird im `localStorage` (`dart-my:<Turnier>`, als `id|Name`) gemerkt. Zeigt nächstes Spiel, mögliche Gegner (rekursiv über die zuführenden Spiele, `slotCandidates`), bei laufendem Spiel die Wege bei Sieg/Niederlage, Gegner-Vergleich im Dialog, eigene Statistik mit Ranglistenplatz und alle Spiele. Die Statistik am Handy listet alle Startplätze (`rankings(S, {all: true})`).
+
+## Hallen-Bildschirm: alle Scheiben auf einen Blick
+
+`js/tv-walls.js` – Ansichten `wall` (Scheibenwand), `table` (Anzeigetafel), `spot` (Spotlight, `screen.spotSec`), `band` (Scheibenwand + Laufband/Ticker). In der Turnierleitung gruppiert: „Alle Scheiben auf einen Blick“, „Im Wechsel“ (Turnierbetrieb, dort auch `wall`/`table` als Folien), „Einzelansichten“. Aufrufe: „Jetzt an die Scheibe“ = `queued` (Scheibe fest), „Gleich dran“ = `ready`. Test-Szenario mit 8 Scheiben: `test/live_ui.html?page=tv&big=1&mode=wall`.

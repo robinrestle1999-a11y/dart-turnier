@@ -180,6 +180,14 @@ export const TOPICS = [
 <h4>Ansichten</h4>
 <ul>
   <li><b>Auslosungs-Show</b>: die erste Runde wird Paarung für Paarung „aus dem Lostopf gezogen“ – Namen rattern wie am Spielautomaten durch, bleiben stehen und wandern in die Übersicht. Per Knopf „Nächste Paarung ziehen“ (gut zum Moderieren) oder „Automatisch ablaufen lassen“ (eine Paarung alle 10 s). Gezeigt wird die festgeschriebene Auslosung – also vorher auslosen und festschreiben, danach das Turnier starten.</li>
+  <li><b>Alle Scheiben auf einen Blick</b> – für den Spielbetrieb mit vielen Scheiben (z. B. 8): jedes laufende Spiel ist ständig zu sehen, nichts blättert weiter.
+    <ul>
+      <li><b>Scheibenwand</b>: je Scheibe eine Kachel – beide Spieler nebeneinander mit großem Rest, Legs, „● AM WURF“ und Checkout-Weg</li>
+      <li><b>Anzeigetafel</b>: je Scheibe eine Zeile wie im Stadion, rechts Aufrufe, eine Rangliste und der QR-Code – am besten lesbar auf Entfernung</li>
+      <li><b>Scheibenwand + Laufband</b>: sehr große Reststände, unten die Aufrufe und ein Ticker mit 180ern, High Finishes, Ergebnissen und Top-Average</li>
+      <li><b>Spotlight</b>: ein Spiel groß, daneben alle Scheiben kompakt. Wer Matchdarts oder einen möglichen Checkout hat, kommt zuerst; sonst wechselt es reihum (Sekunden je Spiel einstellbar)</li>
+    </ul>
+    Überall gilt: <b>„Jetzt an die Scheibe“</b> = aufgerufen, die Scheibe steht fest (die Kachel/Zeile der Scheibe zeigt „Aufgerufen – bitte an Scheibe …“); <b>„Gleich dran“</b> = spielbereit, wartet auf eine freie Scheibe. Grüner Rahmen = Checkout möglich bzw. Matchdarts, roter Rahmen mit „180!“ = gerade eine 180 geworfen. Freie Scheiben stehen blass mit „frei“.</li>
   <li><b>Turnierbetrieb</b> (Standard): links laufen die Ansichten im Wechsel, die du unter <b>„Turnierbetrieb: Ansichten und Anzeigedauer“</b> auswählst – je mit Häkchen, Reihenfolge (Pfeile) und Sekunden:
     <ul>
       <li><b>Laufende Spiele</b>: bis zu 4 Spiele gleichzeitig mit Restpunkten (Sekunden je Seite)</li>
@@ -187,6 +195,7 @@ export const TOPICS = [
       <li><b>Alle Spiele kompakt</b>: alle laufenden Spiele in einer Liste, nur Legs/Sets</li>
       <li><b>Ranglisten</b>: die unter „Ranglisten auf dem Bildschirm“ gewählten Listen</li>
       <li><b>Letzte Ergebnisse</b>: die zuletzt beendeten Spiele</li>
+      <li><b>Scheibenwand</b> / <b>Anzeigetafel</b>: wie oben, als Folie über die ganze Breite (mit eigenen Aufrufen)</li>
     </ul>
     Standard: Laufende Spiele 20 s, Ranglisten 15 s. Ansichten ohne Inhalt werden übersprungen; läuft gerade kein Spiel, steht dort „Gerade läuft kein Spiel“ mit den letzten Ergebnissen. Änderungen wirken sofort am TV. Rechts durchgehend „An die Scheibe“, nach Turnierende das Siegertreppchen.</li>
   <li>Den <b>Turnierbaum</b> sehen Zuschauer in der Live-Ansicht am Handy (QR-Code am Bildschirm bzw. Turnier-ID).</li>

@@ -302,3 +302,21 @@ input[type=color]{width:56px;height:40px;padding:3px;cursor:pointer}input[type=c
 .br-lines path{fill:none;stroke-width:1.5;stroke-linejoin:round}
 .br-lines path.open{stroke:color-mix(in srgb,var(--mut) 45%,transparent)}
 .br-lines path.done{stroke:color-mix(in srgb,var(--ok) 70%,transparent)}
+
+/* Hallen-Bildschirm: Ansichten gruppiert, mit Mini-Schema */
+.mode-group{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.mode-group h3{margin:8px 0 0;font-size:15px}
+.mode-group>p{margin:0 0 4px}
+.sm-thumb{display:grid;gap:3px;width:100%;height:44px;padding:5px;box-sizing:border-box;border-radius:7px;background:var(--bg);margin-bottom:4px}
+.sm-thumb s{background:var(--line);border-radius:3px;text-decoration:none}
+.screen-btn.on .sm-thumb s{background:color-mix(in srgb,var(--brand) 55%,var(--line))}
+.t-wall,.t-band{grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(2,1fr)}
+.t-band{padding-bottom:12px;border-bottom:5px solid var(--bad)}
+.t-table{grid-template-columns:1fr;grid-template-rows:repeat(8,1fr);gap:1px}
+.t-spot{grid-template-columns:2fr 1fr;grid-template-rows:repeat(4,1fr)}.t-spot s:first-child{grid-row:span 4}
+.t-auto{grid-template-columns:2fr 1fr}.t-auto s:first-child{grid-row:span 2}
+.t-queue{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
+.t-stage{grid-template-columns:1fr 1fr}
+.t-stats{grid-template-columns:repeat(3,1fr)}
+.t-draw{grid-template-columns:repeat(4,1fr)}
+.t-message s{margin:6px 20%}

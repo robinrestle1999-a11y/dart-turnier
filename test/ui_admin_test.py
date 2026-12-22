@@ -121,7 +121,8 @@ with sync_playwright() as p:
     page.click('.screen-btn[data-mode="auto"]'); page.wait_for_selector('.flow-row')
     scr = page.evaluate("window.__DART_DB__.listTournaments().then(l => l.find(t => t.screen && t.screen.mode === 'auto').screen)")
     ok('Ranglisten-Auswahl bleibt beim Umschalten erhalten', scr['ranks'] == ['average', 'n180', 'finishes', 'n140'])
-    ok('Turnierbetrieb: 5 Ansichten zur Auswahl', page.locator('.flow-row').count() == 5)
+    ok('Turnierbetrieb: 7 Ansichten zur Auswahl', page.locator('.flow-row').count() == 7)
+    ok('Bildschirm-Ansichten in 3 Gruppen', page.locator('.mode-group').count() == 3 and page.locator('.screen-btn').count() == 10)
     page.check('[data-fon="1"]'); page.wait_for_timeout(200)          # Scheibe für Scheibe an
     page.fill('[data-fsec="1"]', '8'); page.dispatch_event('[data-fsec="1"]', 'change'); page.wait_for_timeout(200)
     page.click('[data-fup="1"]'); page.wait_for_timeout(250)          # nach oben

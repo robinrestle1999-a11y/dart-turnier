@@ -7,6 +7,7 @@
      stage    Bühne – ein Spiel groß mit direktem Vergleich (z. B. Finale)
      stats    Ranglisten
      message  Ansage (freier Text)
+     wall, table, spot, band  alle Scheiben auf einen Blick (tv-walls.js)
    Optional: &mode=… erzwingt eine Ansicht am Gerät (ohne Fernsteuerung), &sec=15 gleiche Wechselzeit für alle Folien (zum Testen).
    Ausgelegt auf ca. 80" in 5–15 m Entfernung: wenig Inhalt, sehr große Schrift.
    ========================================================================= */
@@ -19,6 +20,7 @@ import {formatLabel} from './engine/bracket.js';
 import {setupFullscreen} from './ui/fullscreen.js';
 import {createDrawShow} from './tv-draw.js';
 import {normFlow} from './ui/screen-flow.js';
+import {wall, table, spot, band} from './tv-walls.js';
 import {watchConnection} from './ui/connection.js';
 setupFullscreen({hideIdle: 4000});
 
@@ -28,6 +30,10 @@ let TID = params.get('t');
 const FORCE = params.get('mode');
 const SEC_PARAM = params.get('sec') ? Math.max(3, +params.get('sec')) : null;   // nur zum Testen: alle Folien gleich lang
 const SEC = SEC_PARAM || 15;
+let curSlide = null;
+const OWN = {wall, table, spot, band};
+const FULL = new Set(['wall', 'table']);   // Folien im Turnierbetrieb, die die ganze Breite nutzen (mit eigenen Aufrufen)
+const helpers = () => ({called, waiting, bno, qr, rankSel});
 let L, qr = '', tick = 0, lastMode = null, keepTheme = () => {}, slideSec = null, slideTimer = null;
 const drawShow = createDrawShow();
 
@@ -50,7 +56,7 @@ const screen = () => FORCE ? {mode: FORCE} : (L.S.t.screen || {mode: 'auto'});
 
 function paint(rotate) {
   const S = L.S, sc = screen();
-  slideSec = null;
+  slideSec = null; curSlide = null;
   keepTheme(S.t.theme);
   if (sc.mode !== lastMode) { tick = 0; if (lastMode === 'draw') drawShow.stop(); lastMode = sc.mode; }
   if (sc.mode === 'draw') {
@@ -60,13 +66,25 @@ function paint(rotate) {
     if (rotate || !slideTimer) next();
     return;
   }
-  let body;
-  if (S.t.status === 'finished' && (sc.mode === 'auto' || sc.mode === 'auto2')) body = podium(S);
-  else body = ({queue, stage, stats, message}[sc.mode] || auto)(S, sc);
-  app.innerHTML = `<div class="h ${rotate ? 'fade' : ''}">
+  let body, ownQr = false, fade = rotate;
+  const own = OWN[sc.mode];
+  if (S.t.status === 'finished' && (sc.mode === 'auto' || sc.mode === 'auto2' || own)) body = podium(S);
+  else if (own) {
+    ownQr = true;
+    if (!S.matches.length) { body = waitScreen(S, 'Gleich geht\'s los!'); }
+    else {
+      body = own(S, helpers(), tick);
+      if (sc.mode === 'spot') slideSec = Math.max(5, +sc.spotSec || 12);
+      else fade = false;            // Wand/Tafel/Laufband bleiben ruhig stehen
+    }
+  } else {
+    body = ({queue, stage, stats, message}[sc.mode] || auto)(S, sc);
+    if (FULL.has(curSlide)) { ownQr = true; }
+  }
+  app.innerHTML = `<div class="h ${fade ? 'fade' : ''} ${own ? 'h-own m-' + sc.mode : ''}">
     <header class="h-head"><div class="logo"></div><h1>${esc(S.t.name)}</h1><div class="spacer"></div><b id="clock">${clock()}</b></header>
     <main class="h-main">${body}</main>
-    ${qr && sc.mode !== 'stage' && S.matches.length ? `<aside class="h-qr">${qr}<span>Live am Handy</span></aside>` : ''}
+    ${qr && !ownQr && sc.mode !== 'stage' && S.matches.length ? `<aside class="h-qr">${qr}<span>Live am Handy</span></aside>` : ''}
   </div>`;
   const tree = document.getElementById('htree'); if (tree) fit(tree);
   watchVisits(S, sc);
@@ -103,7 +121,7 @@ function watchVisits(S, sc) {
   const latest = arr => arr.sort((a, b) => a.seq_no - b.seq_no).pop();
   const own = sm && latest(fresh.filter(v => v.match_id === sm.id));
   if (own) return popup(S, sm, own, true);
-  if (sc.mode === 'message') return;
+  if (sc.mode === 'message' || OWN[sc.mode]) return;   // Wand & Co.: „180!“ an der Kachel bzw. im Laufband
   const big = latest(fresh.filter(v => !v.bust && v.score === 180));
   if (big) { const m = S.matches.find(x => x.id === big.match_id); if (m) popup(S, m, big, false); }
 }
@@ -208,6 +226,7 @@ function auto(S, sc) {
     if (f.k === 'all' && live.length) slides.push({k: 'all', sec: f.sec});
     if (f.k === 'ranks' && ranks) slides.push({k: 'ranks', sec: f.sec});
     if (f.k === 'results' && res) slides.push({k: 'results', sec: f.sec});
+    if ((f.k === 'wall' || f.k === 'table') && S.boards.some(b => b.active)) slides.push({k: f.k, sec: f.sec});
   }
   // Spiel-Ansichten gewählt, aber gerade läuft nichts: stattdessen kurz „Gerade läuft kein Spiel“
   const gameOn = normFlow(sc).find(x => x.on && ['live', 'boards', 'all'].includes(x.k));
@@ -217,6 +236,7 @@ function auto(S, sc) {
   else {
     const cur = slides[tick % slides.length];
     slideSec = cur.sec;
+    if (FULL.has(cur.k)) { curSlide = cur.k; return OWN[cur.k](S, helpers(), tick); }
     if (cur.k === 'none') left = noLive(S);
     else if (cur.k === 'ranks') left = ranks;
     else if (cur.k === 'results') left = `<h2 class="h-title">Zuletzt beendet</h2>${res}`;
