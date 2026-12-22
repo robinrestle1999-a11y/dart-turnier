@@ -137,6 +137,7 @@ export const TOPICS = [
   <li><b>Warteschlange</b>: Spiele, die bereitstehen, aber noch keine Scheibe haben. Über „Ergebnis“ auch hier direkt eintragbar.</li>
 </ul>
 <h4>Runden erst nach Freigabe (z. B. Walk-on im Halbfinale/Finale)</h4>
+<p><b>Turnierbaum überblicken:</b> Unter „Auslosung & Baum“ über dem Baum den Regler <b>„Größe“</b> verschieben oder <b>„Ganzer Baum“</b> drücken – dann passt der Baum in die Fensterbreite (Linien inklusive). „100 %“ stellt zurück; die Größe merkt sich das Gerät. Die Turnierleitung nutzt die volle Fensterbreite, auch wenn du im Browser herauszoomst.</p>
 <p>Unter <b>Auslosung & Baum › Spielformat je Runde</b> bei der Runde <b>„Erst nach Freigabe“ 🔒</b> anhaken. Spiele dieser Runde werden dann <b>nicht automatisch</b> aufgerufen, auch wenn beide Gegner feststehen – sie erscheinen im Spielbetrieb unter <b>„Wartet auf Freigabe“</b>.</p>
 <ul>
   <li>Für den Walk-on den Hallen-Bildschirm unter <b>Hallen-Bildschirm › Bühne / Finale</b> auf das Spiel umschalten – dort erscheinen beide Namen groß mit ihren Walk-on-Songs.</li>

@@ -22,7 +22,7 @@ def ok(name, cond):
 
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome' if os.path.exists('/usr/bin/google-chrome') else None)
-    page = b.new_page(viewport={'width': 1280, 'height': 900})
+    page = b.new_page(viewport={'width': int(os.environ.get('ADMIN_W', 1280)), 'height': 900})
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.on('console', lambda m: m.type == 'error' and errors.append(m.text))
     if QR:
@@ -175,6 +175,12 @@ with sync_playwright() as p:
     ok('Turnier beendet', page.locator('text=Turnier beendet.').count() == 1)
     page.click('.subtabs a:has-text("Auslosung")'); page.wait_for_selector('.bracket')
     page.screenshot(path=f'{OUT}/6_baum_ende.png', full_page=True)
+    page.click('[data-tzfit]'); page.wait_for_timeout(200)
+    fit = page.evaluate("(() => { const sc = document.querySelector('.tree-scroll'); return [sc.scrollWidth <= sc.clientWidth + 2, +document.querySelector('.tree-zoom').style.zoom]; })()")
+    ok(f'Turnierbaum: „Ganzer Baum“ passt ihn in die Breite {fit}', fit[0] and fit[1] <= 1)
+    ok('Turnierbaum: Linien auch verkleinert', page.locator('svg.br-lines').count() >= 1)
+    page.click('[data-tz100]'); page.wait_for_timeout(100)
+
 
     # Spieler löschen & Testspieler
     page.click('a.tab:has-text("Spieler")'); page.wait_for_selector('td:has-text("Nina")')

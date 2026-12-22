@@ -426,8 +426,8 @@ export async function renderTournament(main, ctx, tid, tab) {
           Formate je Runde unten anpassen – sie lassen sich auch während des Turniers noch ändern.</p>
       </div>
       ${formatTable(bracket.rounds, formats, true)}
-      <div class="card" style="margin-top:16px;overflow:auto">${renderBracket(bracket.rounds, viewFromEngine(state, names()), {formats, showSeeds: true, hideByes: false})}</div>`;
-    requestAnimationFrame(() => drawBracketLines(sec));
+      ${treeCard(renderBracket(bracket.rounds, viewFromEngine(state, names()), {formats, showSeeds: true, hideByes: false}))}`;
+    wireTree(sec);
     sec.querySelector('#redraw').onclick = doDraw;
     sec.querySelector('#cancel').onclick = () => { S.preview = null; secBracket(sec); };
     sec.querySelectorAll('[data-fs],[data-fl]').forEach(sel => sel.onchange = () => {
@@ -460,6 +460,37 @@ export async function renderTournament(main, ctx, tid, tab) {
       <p class="small mut">„Legs zum Sieg“ = so viele Legs braucht man (first to). Mit Sets gilt die Zahl je Set.${roundIds ? ' <b>„Erst nach Freigabe“</b>: Spiele dieser Runde werden nicht automatisch einer Scheibe zugewiesen – z. B. für Walk-ons im Halbfinale/Finale. Freigeben im Spielbetrieb, auf Wunsch direkt auf eure Hauptscheibe.' : ''}</p></div>`;
   }
 
+  /* Turnierbaum mit Größenregler: „Ganzer Baum“ passt ihn an die Breite an, die Größe bleibt auf dem Gerät gespeichert */
+  const TZ_KEY = 'dart-admin-tree-zoom';
+  const treeZoom = () => { try { return Math.min(1, Math.max(.3, +localStorage.getItem(TZ_KEY) || 1)); } catch { return 1; } };
+  function treeCard(html) {
+    const z = treeZoom();
+    return `<div class="card tree-card" style="margin-top:16px">
+      <div class="row tree-tools"><span class="small mut">Größe</span>
+        <input type="range" min="30" max="100" step="5" value="${Math.round(z * 100)}" data-tz aria-label="Größe des Turnierbaums">
+        <b class="small" data-tzv>${Math.round(z * 100)} %</b>
+        <button class="btn ghost small" data-tzfit>Ganzer Baum</button><button class="btn ghost small" data-tz100>100 %</button></div>
+      <div class="tree-scroll"><div class="tree-zoom" style="zoom:${z}">${html}</div></div></div>`;
+  }
+  function wireTree(sec) {
+    const box = sec.querySelector('.tree-zoom'); if (!box) return;
+    const range = sec.querySelector('[data-tz]'), val = sec.querySelector('[data-tzv]');
+    const set = z => {
+      z = Math.min(1, Math.max(.3, Math.round(z * 100) / 100));
+      box.style.zoom = z; range.value = Math.round(z * 100); val.textContent = Math.round(z * 100) + ' %';
+      try { localStorage.setItem(TZ_KEY, z); } catch { /* privat */ }
+      requestAnimationFrame(() => drawBracketLines(sec));
+    };
+    range.oninput = () => set(+range.value / 100);
+    sec.querySelector('[data-tz100]').onclick = () => set(1);
+    sec.querySelector('[data-tzfit]').onclick = () => {
+      const scroll = sec.querySelector('.tree-scroll'), old = box.style.zoom;
+      box.style.zoom = 1; const w = box.scrollWidth; box.style.zoom = old;
+      set((scroll.clientWidth - 4) / w);
+    };
+    requestAnimationFrame(() => drawBracketLines(sec));
+  }
+
   function bracketExisting(sec) {
     const formats = Object.fromEntries(S.rounds.map(r => [r.key, {sets: r.sets_to_win, legs: r.legs_to_win}]));
     const boards = Object.fromEntries(S.boards.map(b => [b.id, b.number]));
@@ -471,8 +502,8 @@ export async function renderTournament(main, ctx, tid, tab) {
         ${canStart ? `<p class="small mut">„Turnier starten“ belegt die freien Scheiben mit den ersten Spielen. ${S.boards.some(b => b.active) ? '' : '<b>Lege vorher Scheiben an.</b>'}</p>` : ''}
       </div>
       ${formatTable(S.rounds, formats, true, true)}
-      <div class="card" style="margin-top:16px;overflow:auto">${renderBracket(S.rounds, viewFromDb(S.rounds, S.matches, names(), boards), {clickable: true})}</div>`;
-    requestAnimationFrame(() => drawBracketLines(sec));
+      ${treeCard(renderBracket(S.rounds, viewFromDb(S.rounds, S.matches, names(), boards), {clickable: true}))}`;
+    wireTree(sec);
     sec.querySelectorAll('[data-fs],[data-fl]').forEach(sel => sel.onchange = () => {
       const k = sel.dataset.fs || sel.dataset.fl; sec.querySelector(`[data-fsave="${k}"]`).hidden = false;
     });
