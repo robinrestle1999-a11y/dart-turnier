@@ -81,7 +81,7 @@ test('Statistik', () => {
   const s = Object.fromEntries(computeStats(v).map(x => [x.entry, x]));
   assert.equal(s.A.average, Math.round(501 / 11 * 3 * 100) / 100);
   assert.equal(s.A.first9, 140);
-  assert.equal(s.A.n180, 1); assert.equal(s.A.n140, 1); assert.equal(s.A.n100, 1);
+  assert.equal(s.A.n180, 1); assert.equal(s.A.n140, 2); assert.equal(s.A.n100, 3);   // kumulativ: 180 zählt auch als 140+ und 100+
   assert.equal(s.A.highestFinish, 81); assert.equal(s.A.bestLeg, 11); assert.equal(s.A.legsWon, 1);
   assert.equal(s.B.average, 13); assert.equal(s.B.highest, 26);
 });

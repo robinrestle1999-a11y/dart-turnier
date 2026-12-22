@@ -135,7 +135,10 @@ export function computeStats(visits) {
     s.darts += v.darts; s.points += pts; s.matches.add(v.match);
     (s.matchAvg[v.match] ||= {d: 0, p: 0}); s.matchAvg[v.match].d += v.darts; s.matchAvg[v.match].p += pts;
     if (v.visit_no <= 3) { s.f9darts += v.darts; s.f9points += pts; }
-    if (pts === 180) s.n180++; else if (pts >= 140) s.n140++; else if (pts >= 100) s.n100++;
+    // 140+ und 100+ zählen kumulativ (wie in Dart-Apps üblich): eine 180 zählt auch als 140+ und 100+
+    if (pts === 180) s.n180++;
+    if (pts >= 140) s.n140++;
+    if (pts >= 100) s.n100++;
     if (pts > s.highest) s.highest = pts;
     const lk = `${v.entry}|${v.match}|${v.set_no}|${v.leg_no}`;
     legDarts[lk] = (legDarts[lk] || 0) + v.darts;

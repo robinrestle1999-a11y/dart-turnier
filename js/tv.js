@@ -248,7 +248,7 @@ function boardSlide(S, m, i, n) {
     const x = vs.filter(v => v.side === side), d = x.reduce((a, v) => a + (v.darts || 3), 0), p = x.reduce((a, v) => a + (v.bust ? 0 : v.score), 0);
     const sc = v => (v.bust ? 0 : v.score);
     return {avg: d ? (p / d * 3).toFixed(1) : '–', n180: x.filter(v => sc(v) === 180).length,
-      n140: x.filter(v => sc(v) >= 140 && sc(v) < 180).length, n100: x.filter(v => sc(v) >= 100 && sc(v) < 140).length};
+      n140: x.filter(v => sc(v) >= 140).length, n100: x.filter(v => sc(v) >= 100).length};
   };
   const a = stat('a'), b = stat('b');
   const line = (label, x, y) => `<div class="h-cmp"><b>${x}</b><span>${label}</span><b>${y}</b></div>`;
@@ -320,7 +320,7 @@ function stage(S, sc) {
   const stat = side => {
     const x = vs.filter(v => v.side === side), d = x.reduce((a, v) => a + v.darts, 0), p = x.reduce((a, v) => a + (v.bust ? 0 : v.score), 0);
     return {avg: d ? (p / d * 3).toFixed(1) : '–', n180: x.filter(v => !v.bust && v.score === 180).length,
-      n140: x.filter(v => !v.bust && v.score >= 140 && v.score < 180).length, n100: x.filter(v => !v.bust && v.score >= 100 && v.score < 140).length,
+      n140: x.filter(v => !v.bust && v.score >= 140).length, n100: x.filter(v => !v.bust && v.score >= 100).length,
       high: Math.max(0, ...x.map(v => v.bust ? 0 : v.score))};
   };
   const a = stat('a'), b = stat('b');

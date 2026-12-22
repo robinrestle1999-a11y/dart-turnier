@@ -258,8 +258,8 @@ export function matchStats(visits) {
     const darts = vs.reduce((a, v) => a + (v.darts || 3), 0), sum = vs.reduce((a, v) => a + pts(v), 0);
     const co = vs.filter(v => v.checkout && !v.bust).map(pts);
     out[side] = {avg: darts ? (sum / darts * 3).toFixed(1) : '–', darts, high: Math.max(0, ...vs.map(pts)),
-      n180: vs.filter(v => pts(v) === 180).length, n140: vs.filter(v => pts(v) >= 140 && pts(v) < 180).length,
-      n100: vs.filter(v => pts(v) >= 100 && pts(v) < 140).length, finish: co.length ? Math.max(...co) : 0};
+      n180: vs.filter(v => pts(v) === 180).length, n140: vs.filter(v => pts(v) >= 140).length,
+      n100: vs.filter(v => pts(v) >= 100).length, finish: co.length ? Math.max(...co) : 0};
   }
   return out;
 }

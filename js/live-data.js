@@ -179,8 +179,8 @@ export function rankings(S, {all = false} = {}) {
       .map(v => ({entry: v.entry_id, name: entryName(S, v.entry_id), finishes: v.score, at: v.created_at || ''}))
       .sort((a, b) => b.finishes - a.finishes || String(a.at).localeCompare(String(b.at))).slice(0, all ? 50 : 10), fmt: x => x},
     n180: {title: '180er', items: top('n180'), fmt: x => x},
-    n140: {title: '140+ Aufnahmen', items: top('n140'), fmt: x => x, note: '140–179'},
-    n100: {title: '100+ Aufnahmen', items: top('n100'), fmt: x => x, note: '100–139'},
+    n140: {title: '140+ Aufnahmen', items: top('n140'), fmt: x => x, note: '140–180, inkl. 180er'},
+    n100: {title: '100+ Aufnahmen', items: top('n100'), fmt: x => x, note: '100–180, inkl. 140+ und 180er'},
     bestLeg: {title: 'Bestes Leg (Darts)', items: top('bestLeg', false), fmt: x => x + ' Darts'},
     checkoutRate: {title: 'Checkout-Quote', items: top('checkoutRate'), fmt: x => x.toFixed(1) + ' %'},
   };

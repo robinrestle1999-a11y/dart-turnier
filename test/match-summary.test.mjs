@@ -12,7 +12,8 @@ test('Spielzusammenfassung: Average, 180er, Finish, bestes Leg je Seite', () => 
   ];
   const s = summarize(m, visits);
   assert.equal(s.a.n180, 1);
-  assert.equal(s.a.n140, 2);
+  assert.equal(s.a.n140, 3);                       // 140+ inkl. 180er
+  assert.equal(s.a.n100, 3);
   assert.equal(s.a.highestFinish, 141);
   assert.equal(s.a.bestLeg, 9);
   assert.equal(s.b.n100, 1);
