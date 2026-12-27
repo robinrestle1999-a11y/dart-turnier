@@ -602,10 +602,40 @@ body.tv-page{overflow:hidden;cursor:none;background:#0a0e0c;background:var(--bg)
 /* Platz für den QR-Code freihalten */
 .w-foot{min-height:15.4vh;padding-right:14.4vh}
 .t-side{padding-bottom:17vh}
-/* Laufband-Ansichten: QR-Code sitzt in der Ecke über beiden Bändern (zusammen genau so hoch) */
-.b-calls{height:8.1vh;padding-right:13vh}
-.b-tick{height:7.3vh;padding-right:13vh}
-.m-band .h-qr,.m-spot .h-qr{right:0;bottom:0;border-radius:1.2vh 0 0 0}
+/* Laufband-Ansichten: beide Bänder liegen bündig aufeinander, rechts schließt ein gleich hohes Feld mit dem QR-Code an */
+.m-band,.m-spot{--bh1:10vh;--bh2:9vh;--qw:18vh}
+.b-calls{height:var(--bh1);margin-right:var(--qw)}
+.b-tick{height:var(--bh2);margin-right:var(--qw);margin-top:-1.6vh}
+.b-calls .b-lbl{font-size:2.2vh}.b-lbl.t{font-size:1.9vh}
+.b-calls .b-lbl,.b-tick .b-lbl{box-sizing:border-box;width:34vh;padding:0 1vh;justify-content:center}
+.b-list{font-size:3vh}.b-list .w-bno{height:5.2vh;min-width:5.2vh;font-size:3.2vh}
+.b-run{font-size:2.8vh}
+.m-band .h-qr,.m-spot .h-qr{right:0;bottom:0;width:var(--qw);height:calc(var(--bh1) + var(--bh2));padding:.8vh;gap:.5vh;justify-content:center;border-radius:0;background:var(--brand);color:var(--brand-ink,#fff);font-size:1.7vh}
+.m-band .h-qr svg,.m-spot .h-qr svg{box-sizing:border-box;width:15.6vh;height:15.6vh;padding:.3vh;background:#fff;border-radius:.8vh}
+
+/* Spotlight: Spielstand füllt die Karte, unten der Verlauf des Legs (wie auf der Bühne) */
+.s-band .s-main{gap:1.4vh;padding:1.8vh 1.4vw}
+.s-band .s-head strong{font-size:3.6vh}
+.s-band .s-duel{grid-template-columns:minmax(0,1fr) 31vh minmax(0,1fr);align-items:stretch}
+.s-band .s-p{justify-content:center;padding:1.4vh .6vw}
+.s-band .s-mid{justify-content:center}
+.s-band .s-name{font-size:4.6vh;max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.s-band .s-rest{font-size:min(18.5vh,9.8vw);font-variant-numeric:tabular-nums}
+.s-band .s-p small{font-size:2.8vh;min-height:3.4vh}
+.s-band .s-main .h-hist{width:auto;flex:none;background:var(--panel2);border:0;padding:1vh 1.2vw}
+.s-band .h-histrow{grid-template-columns:minmax(0,1fr) auto}
+.s-band .h-histrow b{font-size:2.6vh}
+.s-band .h-histrow div{min-width:67vh;justify-content:flex-start}
+.s-band .h-chip{background:var(--panel);min-width:7.6vh;box-sizing:border-box;padding:.3vh .4vh}
+.s-band .h-chip.ton{background:color-mix(in srgb,var(--brand) 30%,var(--bg))}
+.s-band .h-chip.max{background:color-mix(in srgb,var(--accent) 32%,var(--bg))}
+.s-band .h-chip.out{background:color-mix(in srgb,var(--brand) 45%,var(--bg))}
+.s-band .h-chip.bust{background:color-mix(in srgb,var(--bad) 30%,var(--bg))}
+.s-band .h-chip.empty{background:none}
+.s-nohist{font-size:2.6vh;color:var(--mut);padding:.6vh 0}
+
+/* TV: Vollbild-Knopf oben, damit er den QR-Code nicht verdeckt */
+.tv-page .fs-btn{top:8px;bottom:auto}
 
 /* Auslosung: Paarungen in einer Spalte, ohne Kästen – gut lesbar untereinander */
 .dr-main{grid-template-columns:19vw 1fr 40vw}

@@ -95,7 +95,12 @@ with sync_playwright() as p:
             return r.width && r.right > q.left + 2 && r.left < q.right - 2 && r.bottom > q.top + 2 && r.top < q.bottom - 2; }).map(e => e.textContent.trim().slice(0, 20)); })()""")
         ok(f'QR-Code verdeckt nichts ({mode}) {hidden}', not hidden)
         pg.screenshot(path=f'{OUT}/qr_{mode}.png')
-    ok(f'QR-Code überall gleich groß {sizes}', len(set(map(tuple, sizes.values()))) == 1)
+    bandv = {k: v for k, v in sizes.items() if k in ('spot', 'band')}; rest = {k: v for k, v in sizes.items() if k not in bandv}
+    ok(f'QR-Code je Ansichtsart gleich groß, in den Laufband-Ansichten größer {sizes}', len(set(map(tuple, bandv.values()))) == 1 and len(set(map(tuple, rest.values()))) == 1 and bandv['spot'][0] > rest['wall'][0])
+    pg = newpage(1920, 1080); pg.goto(f'http://127.0.0.1:{port}/test/live_ui.html?t=T1&page=tv&big=1&mode=spot'); pg.wait_for_selector('.h-qr svg'); pg.wait_for_timeout(800)
+    flush = pg.evaluate("(() => { const r = q => document.querySelector(q).getBoundingClientRect(), q = r('.h-qr'), c = r('.b-calls'), t = r('.b-tick'); return Math.abs(q.top - c.top) < 1.5 && Math.abs(q.bottom - t.bottom) < 1.5 && Math.abs(q.left - c.right) < 1.5 && Math.abs(c.bottom - t.top) < 1.5; })()")
+    ok('Spotlight: QR-Feld schließt bündig an beide Bänder an', flush)
+    ok('Spotlight: Verlauf des Legs für beide Spieler', pg.locator('.s-main .h-histrow').count() == 2 and pg.locator('.s-main .h-chip:not(.empty)').count() >= 2)
     pg = newpage(1920, 1080); pg.goto(f'http://127.0.0.1:{port}/test/live_ui.html?t=T1&page=tv&big=1&mode=band'); pg.wait_for_selector('.b-run')
     ok('Laufband: 180er und Ergebnisse im Ticker', '180!' in pg.inner_text('.b-run') and 'Ergebnis' in pg.inner_text('.b-run'))
     pg = newpage(1920, 1080); pg.goto(f'http://127.0.0.1:{port}/test/live_ui.html?t=T1&page=tv&big=1&flow=wall:5,ranks:5'); pg.wait_for_selector('.h-main')

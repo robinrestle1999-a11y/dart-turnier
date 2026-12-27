@@ -33,7 +33,7 @@ const SEC = SEC_PARAM || 15;
 let curSlide = null;
 const OWN = {wall, table, spot, band};
 const FULL = new Set(['wall', 'table']);   // Folien im Turnierbetrieb, die die ganze Breite nutzen (mit eigenen Aufrufen)
-const helpers = () => ({called, waiting, bno, qr, rankSel});
+const helpers = () => ({called, waiting, bno, qr, rankSel, legHistory});
 let L, qr = '', tick = 0, lastMode = null, keepTheme = () => {}, slideSec = null, slideTimer = null;
 const drawShow = createDrawShow();
 
@@ -43,7 +43,9 @@ async function start() {
   if (!TID) return msg('Hallen-Bildschirm: Link aus der Turnierleitung öffnen (Turnier › Hallen-Bildschirm).');
   try { L = await createLive(TID, () => paint(false)); } catch (e) { return msg(errText(e)); }
   { const db = await api(); watchConnection({ping: () => db.ping(), onBack: () => L.reload(), variant: 'conn-tv'}); keepTheme = themeKeeper(() => db.getLogo(TID)); }
-  try { qr = await qrSvg(appUrl('live.html', {t: TID}), 4); } catch { qr = ''; }
+  // Kurzer Link mit der Turnier-ID → weniger, dafür größere Kästchen im QR-Code (aus der Entfernung besser scannbar)
+  const code = L.S.t.code;
+  try { qr = await qrSvg(appUrl('live.html', code ? {id: code} : {t: TID}), 4); } catch { qr = ''; }
   paint(true);
   setInterval(() => { const c = document.getElementById('clock'); if (c) c.textContent = clock(); }, 10000);
   document.addEventListener('keydown', e => { if (e.key === 'f') document.documentElement.requestFullscreen?.(); });

@@ -145,7 +145,8 @@ export function spot(S, h, tick) {
       <div class="s-head"><b class="w-bno big">${cur.no}</b><div><span>Scheibe ${cur.no} · ${esc(cur.label)} · ${esc(cur.legInfo)}</span><strong class="${headCls}">${head}</strong></div>
         <div class="s-dots">${live.map(x => `<i class="${x === cur ? 'on' : ''} ${pool.includes(x) ? '' : 'out'}"></i>`).join('')}</div></div>
       <div class="s-duel">${p(cur.a)}<div class="s-mid">${cur.sets ? `<div class="s-legs sets"><span>SETS</span><b>${cur.a.sets}:${cur.b.sets}</b></div>` : ''}<div class="s-legs"><span>LEGS</span><b>${cur.a.legs}:${cur.b.legs}</b></div>${cmps}</div>${p(cur.b)}</div>
-</main>`;
+      ${h.legHistory(S, cur.m) || '<div class="h-hist"><div class="h-histhead">Verlauf</div><div class="s-nohist">Noch keine Aufnahme</div></div>'}
+    </main>`;
   }
   const row = x => x.kind === 'live'
     ? `<div class="s-row ${x === cur ? 'cur' : ''}"><b class="w-bno">${x.no}</b><span class="${x.a.on ? 'on' : ''}">${nm(x.a.name)}</span><i>${x.sets ? x.a.sets + '·' : ''}${x.a.legs}</i><b class="${x.a.path ? 'fin' : ''}">${x.a.rest}</b>
