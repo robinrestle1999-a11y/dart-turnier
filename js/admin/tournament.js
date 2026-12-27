@@ -475,6 +475,8 @@ export async function renderTournament(main, ctx, tid, tab) {
       try {
         await db.createBracket(tid, {rounds: bracket.rounds, matches: bracket.matches}, formats);
         if (S.t.status === 'draft') S.t = await db.saveTournament({id: tid, status: 'checkin'});
+        // neue Auslosung: die Show hat davon noch nichts gezeigt
+        if (S.t.screen && S.t.screen.revealed) S.t = await db.saveTournament({id: tid, screen: {...S.t.screen, revealed: 0, step: 0, auto: false}});
         S.preview = null; await load(); toast('Turnierbaum angelegt'); draw();
       } catch (e) { toast(errText(e)); }
     };
@@ -534,7 +536,7 @@ export async function renderTournament(main, ctx, tid, tab) {
         <div class="row"><h2 style="margin:0">Turnierbaum</h2><div class="spacer"></div>
           ${!started() ? `<button class="btn ghost danger" id="discard">Baum verwerfen</button>` : ''}
           ${canStart ? `<button class="btn primary" id="start" ${S.boards.some(b => b.active) ? '' : 'disabled'}>Turnier starten</button>` : ''}</div>
-        ${canStart ? `<p class="small mut">„Turnier starten“ belegt die freien Scheiben mit den ersten Spielen. ${S.boards.some(b => b.active) ? '' : '<b>Lege vorher Scheiben an.</b>'}</p>` : ''}
+        ${canStart ? `<p class="small mut">„Turnier starten“ belegt die freien Scheiben mit den ersten Spielen und schaltet die Live-Ansicht für die Zuschauer frei – bis dahin sehen Handys und Hallen-Bildschirm keine Paarungen (außer in der Auslosungs-Show). Also: erst die Show, dann starten. ${S.boards.some(b => b.active) ? '' : '<b>Lege vorher Scheiben an.</b>'}</p>` : ''}
       </div>
       ${formatTable(S.rounds, formats, true, true)}
       ${treeCard(renderBracket(S.rounds, viewFromDb(S.rounds, S.matches, names(), boards), {clickable: true}))}`;
@@ -566,7 +568,11 @@ export async function renderTournament(main, ctx, tid, tab) {
     };
     const st = sec.querySelector('#start');
     if (st) st.onclick = async () => {
-      if (!await confirmDialog('Turnier starten', 'Die ersten Spiele werden auf die Scheiben verteilt und erscheinen dort im Counter.', 'Starten')) return;
+      const sc = S.t.screen || {}, n = S.matches.filter(m => m.bracket === 'W' && m.round_no === 1).length;
+      const shown = Math.max(sc.revealed || 0, sc.mode === 'draw' ? drawTarget(sc, n) : 0);
+      const msg = 'Die ersten Spiele werden auf die Scheiben verteilt und erscheinen dort im Counter. Gleichzeitig wird die Live-Ansicht für die Zuschauer freigeschaltet (Turnierbaum, Mein Spieler, laufende Spiele).'
+        + (shown < n ? `<br><br><b>Achtung:</b> Die Auslosungs-Show hat erst ${shown} von ${n} Paarungen gezeigt. Nach dem Start sieht jeder die komplette Auslosung am Handy.` : '');
+      if (!await modal({title: 'Turnier starten', body: `<p>${msg}</p>`, buttons: [{label: 'Abbrechen', value: null}, {label: shown < n ? 'Trotzdem starten' : 'Starten', value: 'ok', primary: true, danger: shown < n}]})) return;
       try { await db.startTournament(tid); await load(); toast('Turnier läuft!'); location.hash = `#/turnier/${tid}/spielbetrieb`; } catch (e) { toast(errText(e)); }
     };
   }
@@ -785,7 +791,10 @@ export async function renderTournament(main, ctx, tid, tab) {
     // Auswahl der Ranglisten bleibt beim Umschalten der Ansicht erhalten
     // Auswahl der Ranglisten und die Abfolge bleiben beim Umschalten der Ansicht erhalten
     const save = async screen => {
-      try { S.t = await db.saveTournament({id: tid, screen: {...screen, ranks: ranksSel, flow}}); toast('Bildschirm umgeschaltet'); secScreen(sec); } catch (e) { toast(errText(e)); }
+      const nPairs = S.matches.filter(m => m.bracket === 'W' && m.round_no === 1).length, old = S.t.screen || {};
+      // wie viele Paarungen die Auslosungs-Show schon gezeigt hat (für den Hinweis beim Turnierstart)
+      const revealed = Math.max(old.revealed || 0, old.mode === 'draw' ? drawTarget(old, nPairs) : 0, screen.mode === 'draw' ? drawTarget(screen, nPairs) : 0);
+      try { S.t = await db.saveTournament({id: tid, screen: {...screen, ranks: ranksSel, flow, revealed}}); toast('Bildschirm umgeschaltet'); secScreen(sec); } catch (e) { toast(errText(e)); }
     };
     const flowSum = () => {
       const on = flow.filter(f => f.on);

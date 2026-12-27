@@ -169,3 +169,11 @@ body.tv-page{overflow:hidden;cursor:none}
 .my-cmp tbody th{font-weight:500;color:var(--mut);font-size:13px}
 .my-cmp td{font-weight:700;font-variant-numeric:tabular-nums;width:34%}
 .my-cmp td.better{color:var(--ok)}
+
+/* Vor dem Turnierstart */
+.pre-card{display:flex;flex-direction:column;gap:8px;text-align:center;padding:26px 18px}
+.pre-card p{margin:0}
+.pre-big{font-family:var(--head);font-size:28px}
+.pre-list{display:flex;flex-wrap:wrap;gap:6px}
+.pre-list span{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:14px;color:var(--mut)}
+.pre-list span.ci{color:var(--ink)}

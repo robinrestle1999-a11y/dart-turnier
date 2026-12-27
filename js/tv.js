@@ -68,7 +68,10 @@ function paint(rotate) {
   }
   let body, fade = rotate;
   const own = OWN[sc.mode];
-  if (S.t.status === 'finished' && (sc.mode === 'auto' || sc.mode === 'auto2' || own)) body = podium(S);
+  // Vor „Turnier starten“ keine Paarungen zeigen (nur die Auslosungs-Show deckt sie auf); Ansage bleibt möglich
+  const pre = !['running', 'finished'].includes(S.t.status);
+  if (pre && sc.mode !== 'message') body = waitScreen(S, 'Gleich geht\'s los!');
+  else if (S.t.status === 'finished' && (sc.mode === 'auto' || sc.mode === 'auto2' || own)) body = podium(S);
   else if (own) {
     if (!S.matches.length) { body = waitScreen(S, 'Gleich geht\'s los!'); }
     else {
@@ -83,7 +86,7 @@ function paint(rotate) {
   app.innerHTML = `<div class="h ${fade ? 'fade' : ''} ${own ? 'h-own m-' + sc.mode : ''} ${curSlide ? 'h-own m-' + curSlide : ''}">
     <header class="h-head"><div class="logo"></div><h1>${esc(S.t.name)}</h1><div class="spacer"></div><b id="clock">${clock()}</b></header>
     <main class="h-main">${body}</main>
-    ${qr && sc.mode !== 'stage' && S.matches.length ? `<aside class="h-qr">${qr}<span>Live am Handy</span></aside>` : ''}
+    ${qr && sc.mode !== 'stage' && S.matches.length && !(pre && sc.mode !== 'message') ? `<aside class="h-qr">${qr}<span>Live am Handy</span></aside>` : ''}
   </div>`;
   const tree = document.getElementById('htree'); if (tree) fit(tree);
   watchVisits(S, sc);
@@ -100,9 +103,9 @@ function waitScreen(S, title) {
   const act = S.entries.filter(e => !e.withdrawn), ci = act.filter(e => e.checked_in).length;
   const info = act.length ? `${act.length} Startplätze angemeldet${ci ? ` · ${ci} eingecheckt` : ''}` : 'Noch keine Startplätze angemeldet';
   return `<div class="h-wait">
-    <div class="h-big">${esc(title)}<small>${S.t.status === 'draft' || S.t.status === 'checkin' ? 'Check-in läuft – die Auslosung folgt.' : 'Die Auslosung folgt in Kürze.'}</small></div>
+    <div class="h-big">${esc(title)}<small>${S.matches.length ? 'Die Auslosung wird gleich gezeigt.' : S.t.status === 'draft' || S.t.status === 'checkin' ? 'Check-in läuft – die Auslosung folgt.' : 'Die Auslosung folgt in Kürze.'}</small></div>
     ${qr ? `<div class="h-wait-qr">${qr}<span>Live am Handy verfolgen</span></div>` : ''}
-    <p class="h-wait-info">${esc(info)} · noch kein Turnierbaum</p>
+    <p class="h-wait-info">${esc(info)} · ${S.matches.length ? 'Turnierbaum steht' : 'noch kein Turnierbaum'}</p>
   </div>`;
 }
 

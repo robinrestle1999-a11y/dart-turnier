@@ -11,7 +11,7 @@ export const TOPICS = [
   <li><b>Turnierleitung</b> (diese Seite, <code>…/admin</code>): Turnier anlegen, Teilnehmer, Scheiben, Auslosung, Spielbetrieb, Hallen-Bildschirm steuern.</li>
   <li><b>Counter</b> (Tablet/Handy an jeder Scheibe, per QR-Code): Punkte eintragen. Rechnet Rest, Checkout-Wege, Legs und Sets selbst.</li>
   <li><b>Hallen-Bildschirm</b> (großer TV): laufende Spiele, „An die Scheibe“-Aufrufe, Turnierbaum, Ranglisten, Finale.</li>
-  <li><b>Live-Ansicht</b> (Handy der Zuschauer, per QR-Code): Spielstände, Turnierbaum, Statistiken.</li>
+  <li><b>Live-Ansicht</b> (Handy der Zuschauer, per QR-Code): Spielstände, Turnierbaum, Statistiken – freigeschaltet erst mit „Turnier starten“.</li>
 </ul>
 <h4>So läuft ein Turnier ab</h4>
 <ol>
@@ -138,6 +138,7 @@ export const TOPICS = [
   <li><b>Warteschlange</b>: Spiele, die bereitstehen, aber noch keine Scheibe haben. Über „Ergebnis“ auch hier direkt eintragbar.</li>
 </ul>
 <h4>Runden erst nach Freigabe (z. B. Walk-on im Halbfinale/Finale)</h4>
+<p><b>Auslosung geheim bis zum Start:</b> Nach dem „Festschreiben“ sehen Zuschauer-Handys und Hallen-Bildschirm noch <b>keine Paarungen</b> – nur „Gleich geht's los“ und die angemeldeten Startplätze. Die <b>Auslosungs-Show</b> deckt die Paarungen auf der Leinwand auf; erst <b>„Turnier starten“</b> schaltet Turnierbaum, „Mein Spieler“ und die Live-Spiele frei. Reihenfolge also: festschreiben → Show → starten. Hat die Show noch nicht alle Paarungen gezeigt, warnt „Turnier starten“ vorher.</p>
 <p><b>Turnierbaum überblicken:</b> Unter „Auslosung & Baum“ über dem Baum den Regler <b>„Größe“</b> verschieben oder <b>„Ganzer Baum“</b> drücken – dann passt der Baum in die Fensterbreite (Linien inklusive). „100 %“ stellt zurück; die Größe merkt sich das Gerät. Die Turnierleitung nutzt die volle Fensterbreite, auch wenn du im Browser herauszoomst.</p>
 <p>Unter <b>Auslosung & Baum › Spielformat je Runde</b> bei der Runde <b>„Erst nach Freigabe“ 🔒</b> anhaken. Spiele dieser Runde werden dann <b>nicht automatisch</b> aufgerufen, auch wenn beide Gegner feststehen – sie erscheinen im Spielbetrieb unter <b>„Wartet auf Freigabe“</b>.</p>
 <ul>

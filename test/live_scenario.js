@@ -70,6 +70,8 @@ if (qp.get('logo')) {
 }
 // &flow=boards:3,ranks:4 → Turnierbetrieb mit genau dieser Abfolge (Sekunden je Ansicht)
 if (qp.get('flow')) await db.saveTournament({id: TID, screen: {mode: 'auto', flow: qp.get('flow').split(',').map(x => { const [k, sec] = x.split(':'); return {k, on: true, sec: +sec}; })}});
+// &prestart=1 → Baum steht, Turnier aber noch nicht gestartet (Status checkin)
+if (qp.get('prestart')) await db.saveTournament({id: TID, status: 'checkin'});
 if (qp.get('msg')) await db.saveTournament({id: TID, screen: {mode: 'message', text: qp.get('msg')}});
 const page = qp.get('page') || 'live';
 document.body.className = page === 'tv' ? 'tv-page' : 'live-page';

@@ -100,6 +100,15 @@ with sync_playwright() as p:
     ok('Laufband: 180er und Ergebnisse im Ticker', '180!' in pg.inner_text('.b-run') and 'Ergebnis' in pg.inner_text('.b-run'))
     pg = newpage(1920, 1080); pg.goto(f'http://127.0.0.1:{port}/test/live_ui.html?t=T1&page=tv&big=1&flow=wall:5,ranks:5'); pg.wait_for_selector('.h-main')
     ok('Turnierbetrieb: Scheibenwand als Folie über die ganze Breite', pg.locator('.w-tile').count() == 8 and pg.locator('.h-right').count() == 0)
+    # Vor dem Turnierstart: keine Paarungen am Handy und auf dem TV (außer Auslosungs-Show)
+    pg = newpage(390, 844); pg.goto(f'http://127.0.0.1:{port}/test/live_ui.html?t=T1&page=live&prestart=1'); pg.wait_for_selector('.pre-card')
+    ok('Handy vor dem Start: nur „Gleich geht\'s los“, keine Spiele, keine Reiter', pg.locator('.rm, .bracket, .lv-tabs, [data-match]').count() == 0 and 'gegen' not in pg.inner_text('body'))
+    ok('Handy vor dem Start: Startplätze sichtbar', pg.locator('.pre-list span').count() >= 10)
+    for mode in ['auto', 'wall', 'queue', 'band']:
+        pg = newpage(1920, 1080); pg.goto(f'http://127.0.0.1:{port}/test/live_ui.html?t=T1&page=tv&big=1&prestart=1&mode={mode}'); pg.wait_for_selector('.h-wait')
+        ok(f'TV vor dem Start ({mode}): Wartebild statt Paarungen', pg.locator('.w-tile, .b-tile, .h-card, .wc-call, .h-q').count() == 0 and 'Auslosung wird gleich gezeigt' in pg.inner_text('body'))
+    pg = newpage(1920, 1080); pg.goto(f'http://127.0.0.1:{port}/test/live_ui.html?t=T1&page=tv&big=1&prestart=1&mode=draw'); pg.wait_for_selector('.dr-main')
+    ok('TV vor dem Start: Auslosungs-Show funktioniert', True)
     base = f'http://127.0.0.1:{port}/test/live_ui.html?t=T1&page=tv'
     tv = newpage(1920, 1080)
     tv.goto(base + '&sec=6'); tv.wait_for_selector('.h-split'); tv.wait_for_timeout(500)

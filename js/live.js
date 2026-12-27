@@ -56,7 +56,10 @@ function render() {
   // Chip-Leiste der Runden behält ihre Position bei Aktualisierungen
   const chipX = (app.querySelector('.chips.rounds') || {}).scrollLeft || 0;
   const tabs = [['live', 'Live'], ['spieler', 'Mein Spieler'], ['baum', 'Turnierbaum'], ['statistik', 'Statistik'], ['ergebnisse', 'Ergebnisse']];
-  app.innerHTML = `<header class="lv-head"><div class="row"><div class="logo sm"></div><div><b>${esc(t.name)}</b><div class="small mut">${fmtDate(t.event_date)}${t.status === 'running' ? ' · <span class="live-dot">live</span>' : t.status === 'finished' ? ' · beendet' : ''}</div></div></div>
+  // Vor „Turnier starten“ zeigen die Zuschauer-Handys keine Paarungen – die Auslosung kommt zuerst auf der Leinwand
+  const pre = !['running', 'finished'].includes(t.status);
+  app.innerHTML = pre ? `<header class="lv-head"><div class="row"><div class="logo sm"></div><div><b>${esc(t.name)}</b><div class="small mut">${fmtDate(t.event_date)}</div></div></div></header>
+    <main class="lv-main">${secPre(S)}</main>` : `<header class="lv-head"><div class="row"><div class="logo sm"></div><div><b>${esc(t.name)}</b><div class="small mut">${fmtDate(t.event_date)}${t.status === 'running' ? ' · <span class="live-dot">live</span>' : t.status === 'finished' ? ' · beendet' : ''}</div></div></div>
       <nav class="lv-tabs">${tabs.map(([k, l]) => `<button class="${k === tab ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('')}</nav></header>
     <main class="lv-main">${({live: secLive, spieler: secPlayer, baum: secTree, statistik: secStats, ergebnisse: secResults}[tab] || secLive)(S)}</main>`;
   app.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; setUrl(); render(); window.scrollTo(0, 0); });
@@ -146,6 +149,17 @@ function secTree(S) {
     <div class="chips rounds">${rs.map(r => `<button class="${r.id === treeRound ? 'on' : ''} ${active(r) ? 'act' : ''}" data-tround="${r.id}">${esc(r.name)}</button>`).join('')}</div>`}
     <div class="rm-list">${list.length ? list.map(card).join('') : `<div class="card mut">${q ? 'Kein Spiel mit diesem Namen.' : 'Keine Spiele in dieser Runde.'}</div>`}</div>
     <p class="small mut" style="padding:0 4px">Spiel antippen = Spielzusammenfassung. Unter jedem offenen Spiel steht, gegen wen Sieger${S.rounds.some(r => r.bracket === 'L') ? ' bzw. Verlierer' : ''} als Nächstes spielt.</p>`;
+}
+
+/* ---------- Vor dem Turnierstart ---------- */
+function secPre(S) {
+  const es = S.entries.filter(e => !e.withdrawn).sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  const ci = es.filter(e => e.checked_in).length;
+  return `<div class="card pre-card"><b class="pre-big">Gleich geht's los!</b>
+      <p>${S.matches.length ? 'Die Auslosung wird gleich auf der Leinwand gezeigt.' : 'Check-in läuft – die Auslosung folgt auf der Leinwand.'}</p>
+      <p class="small mut">Sobald das Turnier startet, siehst du hier den Turnierbaum, deine Spiele unter „Mein Spieler“ und alle Spielstände live. Diese Seite aktualisiert sich von selbst.</p></div>
+    ${es.length ? `<h3 class="my-h">${es.length} Startplätze${ci ? ` · ${ci} eingecheckt` : ''}</h3>
+    <div class="card pre-list">${es.map(e => `<span class="${e.checked_in ? 'ci' : ''}">${esc(e.name)}</span>`).join('')}</div>` : ''}`;
 }
 
 /* ---------- Spielkarten (Turnierbaum-Runden und Mein Spieler) ---------- */
