@@ -81,6 +81,7 @@ export const TOPICS = [
   <li>Spieler aus der Liste suchen oder mit <b>+ Neuer Spieler</b> anlegen (Name, Spielername, Walk-on-Song).</li>
   <li>Bei Teams einen Teamnamen vergeben, sonst werden die Namen kombiniert.</li>
 </ol>
+<p><b>Name im Turnier:</b> Ein Einzelspieler startet unter seinem <b>Spitznamen</b>, wenn in der Spielerliste einer gepflegt ist – sonst unter seinem Namen. Mit <b>„Bearbeiten“</b> beim Startplatz kannst du den Spitznamen ergänzen (er wird auch beim Spieler gespeichert) und den Namen im Turnier frei ändern; „Spitzname verwenden“ / „Echten Namen verwenden“ setzt ihn per Knopfdruck. Nach dem Auslosen heißt der Knopf <b>„Name ändern“</b> – Spiele und Ergebnisse bleiben dabei unverändert.</p>
 <h4>Spielerliste</h4>
 <p>Es gibt eine <b>gemeinsame Spielerdatenbank</b> des Vereins (pflegen die Admins) und <b>eigene Spieler</b>, die du nur in deinem Turnier anlegst. Ein Admin kann eigene Spieler später in die gemeinsame Datenbank übernehmen.</p>
 <h4>Setzliste</h4>

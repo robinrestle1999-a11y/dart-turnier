@@ -223,20 +223,21 @@ export async function renderTournament(main, ctx, tid, tab) {
         <span><b>${active.length}</b> angemeldet · <b>${checked}</b> eingecheckt</span><div class="spacer"></div>
         ${locked ? '' : `<button class="btn" id="addS">+ Einzelspieler</button><button class="btn" id="addT">+ Team</button>`}
       </div>
-      ${S.entries.length ? `<table class="tbl"><thead><tr><th>Startplatz</th><th class="hide-sm">Mitglieder</th>${manual ? '<th>Setzplatz</th>' : ''}<th>Check-in</th>${locked ? '' : '<th></th>'}</tr></thead><tbody>
+      ${S.entries.length ? `<table class="tbl"><thead><tr><th>Startplatz</th><th class="hide-sm">Mitglieder</th>${manual ? '<th>Setzplatz</th>' : ''}<th>Check-in</th><th></th></tr></thead><tbody>
         ${S.entries.map(e => `<tr class="${e.withdrawn ? 'archived' : ''}">
           <td><b>${esc(e.name)}</b> ${e.kind === 'team' ? '<span class="badge">Team</span>' : ''} ${e.withdrawn ? '<span class="badge bad">zurückgezogen</span>' : ''}</td>
           <td class="hide-sm small mut">${e.player_ids.map(id => esc(pmap[id] ? playerLabel(pmap[id]) : '?')).join(', ')}</td>
           ${manual ? `<td><input class="seed-in" type="number" min="1" value="${e.seed || ''}" data-seed="${e.id}" ${locked ? 'disabled' : ''} placeholder="–"></td>` : ''}
           <td><label class="switch"><input type="checkbox" data-ci="${e.id}" ${e.checked_in ? 'checked' : ''} ${locked || e.withdrawn ? 'disabled' : ''}><span></span></label></td>
-          ${locked ? '' : `<td class="act"><div class="row" style="justify-content:flex-end">
-            ${e.kind === 'team' && !locked ? `<button class="btn ghost small" data-team="${e.id}">Bearbeiten</button>` : ''}
-            <button class="btn ghost small danger" data-del="${e.id}">Entfernen</button>
-          </div></td>`}</tr>`).join('')}
+          <td class="act"><div class="row" style="justify-content:flex-end">
+            ${e.kind === 'team' && !locked ? `<button class="btn ghost small" data-team="${e.id}">Bearbeiten</button>`
+              : `<button class="btn ghost small" data-ename="${e.id}">${locked ? 'Name ändern' : 'Bearbeiten'}</button>`}
+            ${locked ? '' : `<button class="btn ghost small danger" data-del="${e.id}">Entfernen</button>`}
+          </div></td></tr>`).join('')}
       </tbody></table>` : `<p class="mut">Noch keine Startplätze. Füge Einzelspieler oder Teams hinzu.</p>`}
       ${S.entries.length && !locked ? `<div class="row"><button class="btn small" id="ciAll">Alle einchecken</button><button class="btn small ghost" id="ciNone">Check-in zurücksetzen</button></div>` : ''}
-      <p class="small mut">${locked ? 'Der Turnierbaum ist erzeugt – Startplätze sind gesperrt.' :
-        'Ausgelost werden nur eingecheckte Startplätze. Teams und Einzelspieler spielen im selben Baum; die Statistik läuft je Startplatz.'}
+      <p class="small mut">${locked ? 'Der Turnierbaum ist erzeugt – Startplätze sind gesperrt. Namen lassen sich weiterhin ändern („Name ändern“).' :
+        'Ausgelost werden nur eingecheckte Startplätze. Teams und Einzelspieler spielen im selben Baum; die Statistik läuft je Startplatz. Einzelspieler starten unter ihrem Spitznamen, falls einer gepflegt ist – „Bearbeiten“ ändert Spitzname und Namen im Turnier.'}
         ${manual && !locked ? ' Setzplatz 1 = stärkster Startplatz; ohne Setzplatz wird zugelost.' : ''}</p>
     </div>`;
 
@@ -283,7 +284,8 @@ export async function renderTournament(main, ctx, tid, tab) {
       if (!r) return;
       const pm = Object.fromEntries(S.players.map(p => [p.id, p]));
       try {
-        for (const id of r.ids) await db.saveEntry({tournament_id: tid, kind: 'single', name: pm[id].name}, [id]);
+        // Name im Turnier: Spitzname, wenn gepflegt – sonst der normale Name
+        for (const id of r.ids) await db.saveEntry({tournament_id: tid, kind: 'single', name: (pm[id].nickname || '').trim() || pm[id].name}, [id]);
         toast(`${r.ids.length} Startplatz/-plätze hinzugefügt`); reload();
       } catch (e) { toast(errText(e)); }
     };
@@ -298,6 +300,39 @@ export async function renderTournament(main, ctx, tid, tab) {
       const r = await pickPlayers('Team bearbeiten', 'Speichern', e.player_ids, true, e);
       if (!r) return;
       try { await db.saveEntry({...e, name: r.name}, r.ids); reload(); } catch (err) { toast(errText(err)); }
+    });
+    // Einzelspieler bearbeiten (Spitzname + Name im Turnier); Teams nach dem Auslosen: nur Name ändern
+    sec.querySelectorAll('[data-ename]').forEach(b => b.onclick = async () => {
+      const e = S.entries.find(x => x.id === b.dataset.ename);
+      const p = e.kind === 'single' && pmap[e.player_ids[0]];
+      const canNick = p && (ctx.me.admin || p.tournament_id === tid);   // Spieler der Vereins-Datenbank ändern nur Admins
+      const r = await modal({
+        title: e.kind === 'team' ? 'Teamname ändern' : 'Einzelspieler bearbeiten',
+        body: `${p ? `<p class="small mut">Spieler: <b>${esc(p.name)}</b></p>
+            <label>Spitzname <small class="mut">${canNick ? '(wird auch in der Spielerliste gespeichert)' : '(in der Vereins-Datenbank – ändern nur Admins)'}</small><input name="nick" value="${esc(p.nickname || '')}" placeholder="optional" ${canNick ? '' : 'readonly'}></label>` : ''}
+          <label>Name im Turnier <small class="mut">(steht so im Baum, am Counter, auf dem TV und am Handy)</small><input name="ename" value="${esc(e.name)}" required></label>
+          ${p ? `<div class="row"><button type="button" class="btn small ghost" data-usenick>Spitzname verwenden</button><button type="button" class="btn small ghost" data-usename>Echten Namen verwenden</button></div>` : ''}
+          ${locked ? '<p class="small mut">Der Baum ist schon ausgelost – geändert wird nur der Name, Spiele und Ergebnisse bleiben, wie sie sind.</p>' : ''}`,
+        buttons: [{label: 'Abbrechen', value: null}, {label: 'Speichern', value: 'ok', primary: true}],
+        onMount: f => {
+          if (!p) return;
+          const auto = () => [p.name, (p.nickname || '').trim()].includes(f.ename.value.trim());
+          let follow = auto();   // Name im Turnier folgt dem Spitznamen, solange er nicht von Hand geändert wurde
+          f.ename.oninput = () => { follow = false; };
+          f.nick.oninput = () => { if (follow) f.ename.value = f.nick.value.trim() || p.name; };
+          f.querySelector('[data-usenick]').onclick = () => { f.ename.value = f.nick.value.trim() || p.name; follow = true; };
+          f.querySelector('[data-usename]').onclick = () => { f.ename.value = p.name; follow = false; };
+        },
+        validate: f => f.ename.value.trim() ? '' : 'Bitte einen Namen eingeben.',
+      });
+      if (!r) return;
+      try {
+        const nick = p ? r.form.nick.value.trim() : null;
+        if (canNick && nick !== (p.nickname || '')) await db.savePlayer({...p, nickname: nick});
+        const name = r.form.ename.value.trim();
+        if (name !== e.name) await db.patchEntries([e.id], {name});
+        toast('Gespeichert'); reload();
+      } catch (err) { toast(errText(err)); }
     });
     sec.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
       const e = S.entries.find(x => x.id === b.dataset.del);
