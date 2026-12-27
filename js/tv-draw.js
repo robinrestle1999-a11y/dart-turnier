@@ -49,7 +49,7 @@ export function createDrawShow() {
           </div>
           <div class="dr-done"></div>
         </section>
-        <section class="dr-list"><h2>Paarungen</h2><ol class="dr-grid ${pairs.length > 8 ? 'two' : ''}"></ol></section>
+        <section class="dr-list"><h2>Paarungen</h2><ol class="dr-grid one ${pairs.length > 12 ? 'n16' : ''}"></ol></section>
       </main>${qrHtml}
     </div>`;
     root = app.querySelector('.dr');
@@ -66,6 +66,7 @@ export function createDrawShow() {
 
   function renderStatic() {
     const pot = potEntries();
+    root.querySelector('.dr-chips').className = 'dr-chips' + (pot.length > 24 ? ' many' : pot.length > 14 ? ' mid' : '');   // viele Namen → kleinere Chips, damit alle in den Lostopf passen
     root.querySelector('.dr-chips').innerHTML = pot.length ? pot.map(id => `<span class="dr-chip" data-id="${id}">${esc(name(id))}</span>`).join('') : '<p class="dr-empty">leer ✓</p>';
     pairs.forEach(p => fillRow(p, p.no <= shown));
     count();

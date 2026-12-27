@@ -47,5 +47,16 @@ with sync_playwright() as p:
     ok('Von vorne: Übersicht wieder leer', pg.locator('.dr-grid li.on').count() == 0)
     sc({'mode': 'auto'}); pg.wait_for_selector('.h-split')
     ok('zurück zum Turnierbetrieb', True)
+    # 16 Paarungen (32er-Baum): eine Spalte, alles lesbar
+    pg2 = b.new_page(viewport={'width': 1920, 'height': 1080}); pg2.on('pageerror', lambda e: errors.append(str(e)))
+    if QR: pg2.route('**/qrcode-generator@1.4.4/qrcode.js', lambda r: r.fulfill(path=QR, content_type='application/javascript'))
+    pg2.goto(f'http://127.0.0.1:{port}/test/live_ui.html?t=T1&page=tv&big=1'); pg2.wait_for_selector('.h-main')
+    pg2.evaluate("d => window.__DART_DB__._screen(d)", {'mode': 'draw', 'step': 16, 'auto': False}); pg2.wait_for_selector('.dr-main')
+    pg2.wait_for_timeout(1500)
+    lay = pg2.evaluate("""(() => { const li = [...document.querySelectorAll('.dr-grid li')], r = li.map(e => e.getBoundingClientRect());
+      return {n: li.length, oneCol: new Set(r.map(x => Math.round(x.left))).size === 1, inside: r.every(x => x.bottom <= innerHeight - 4),
+        cut: [...document.querySelectorAll('.dr-grid li b')].filter(b => b.scrollHeight > b.clientHeight + 2).length}; })()""")
+    ok(f'16 Paarungen in einer Spalte, alle sichtbar, nichts abgeschnitten {lay}', lay['n'] == 16 and lay['oneCol'] and lay['inside'] and lay['cut'] == 0)
+    pg2.screenshot(path=f'{OUT}/d4_16paarungen.png')
 ok('keine JavaScript-Fehler', not errors or print(errors))
 print('FEHLER:', fails) if fails else print('alles ok')

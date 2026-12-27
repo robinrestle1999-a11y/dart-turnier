@@ -606,3 +606,22 @@ body.tv-page{overflow:hidden;cursor:none;background:#0a0e0c;background:var(--bg)
 .b-calls{height:8.1vh;padding-right:13vh}
 .b-tick{height:7.3vh;padding-right:13vh}
 .m-band .h-qr,.m-spot .h-qr{right:0;bottom:0;border-radius:1.2vh 0 0 0}
+
+/* Auslosung: Paarungen in einer Spalte, ohne Kästen – gut lesbar untereinander */
+.dr-main{grid-template-columns:19vw 1fr 40vw}
+.dr-grid.one{grid-template-columns:1fr;grid-auto-rows:minmax(0,1fr);gap:0;height:calc(100% - 5vh)}
+.dr-grid.one li{grid-template-columns:3.4vh minmax(0,1fr) 2vh minmax(0,1fr);gap:.6vw;min-height:0;padding:.3vh .4vw;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;font-size:2.6vh;line-height:1.15}
+.dr-grid.one li:last-child{border-bottom:0}
+.dr-grid.one li b{white-space:normal;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}
+.dr-grid.one li .pa{text-align:right}.dr-grid.one li .pb{text-align:left}
+.dr-grid.one li em{text-align:center}
+.dr-grid.one li.on{background:transparent;border-color:var(--line)}
+.dr-grid.one li.on b{color:var(--ink)}
+.dr-grid.one li:not(.on) .no{opacity:.5}
+.dr-grid.one.n16 li{font-size:2.35vh}
+.dr-slot b{font-size:7.5vh}
+.dr-main{grid-template-columns:21vw 1fr 38vw}
+.dr-chip{max-width:100%;box-sizing:border-box;white-space:normal;line-height:1.15}
+.dr-title{font-size:5vh;white-space:nowrap}
+.dr-chips.mid{gap:.6vh .4vw}.dr-chips.mid .dr-chip{font-size:1.95vh;padding:.45vh .7vw}
+.dr-chips.many{gap:.5vh .35vw}.dr-chips.many .dr-chip{font-size:1.7vh;padding:.35vh .6vw}
