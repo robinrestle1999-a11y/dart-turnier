@@ -11,21 +11,30 @@
 <meta name="apple-mobile-web-app-title" content="Dart-Turnier">
 <title>Dart-Turnier</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="css/base.css?v=20261227d">
+<link rel="stylesheet" href="css/base.css?v=20261229a">
 </head>
 <body>
 <div class="center">
-  <div class="card stack" style="max-width:420px;width:100%">
+  <div class="home stack">
     <div class="row"><div class="logo"></div><h1 style="margin:0">Dart-Turnier</h1></div>
-    <p class="mut">Spielstände, Turnierbaum und Statistiken unseres Vereinsturniers.</p>
-    <p class="small mut">Zum Mitzählen an einer Scheibe bitte den QR-Code scannen, der an der Scheibe ausliegt.</p>
-    <form id="idf" class="stack">
-      <label>Turnier live verfolgen – Turnier-ID eingeben<input name="id" class="code-in" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="z. B. K7P-4XM" required></label>
-      <div class="err" id="iderr"></div>
-      <button class="btn primary">Zur Live-Ansicht</button>
-    </form>
-    <div class="row">
-      <a class="btn ghost" href="admin.html">Turnierleitung</a>
+    <div class="home-cols">
+      <section class="card stack">
+        <h2>Turnier</h2>
+        <p class="mut">Mehrere Spieler oder Teams: Spielstände live verfolgen oder ein Turnier leiten.</p>
+        <form id="idf" class="stack">
+          <label>Turnier-ID<input name="id" class="code-in" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="z. B. K7P-4XM" required></label>
+          <div class="err" id="iderr"></div>
+          <button class="btn primary" style="width:100%">Zur Live-Ansicht</button>
+        </form>
+        <a class="btn" href="admin.html">Turnierleitung</a>
+        <p class="small mut">Zum Mitzählen an einer Scheibe bitte den QR-Code scannen, der an der Scheibe ausliegt.</p>
+      </section>
+      <section class="card stack">
+        <h2>Solo</h2>
+        <p class="mut">Allein trainieren: gegen den Computer oder gegen Spieler aus dem Verein, die so stark werfen wie im Turnier.</p>
+        <p class="small mut grow">Ohne Anmeldung. Deine Trainingsspiele bleiben auf diesem Gerät.</p>
+        <a class="btn primary" href="training.html">Training starten</a>
+      </section>
     </div>
   </div>
 </div>

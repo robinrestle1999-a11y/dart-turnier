@@ -75,6 +75,14 @@ window.__DART_DB__ = {
   async setCreateCode(code) { D.code = code; },
   async createCodeSet() { return !!D.code; },
   async adminUsers(action) { if (action === 'list') return {admins: D.admins}; return {ok: true}; },
+  async playerStats() { return D.players.slice(0, 2).map((p, i) => ({player_id: p.id, darts: 300, points: 4000 + i * 900, matches: 5 + i})); },
+  async playerProfile(id) {
+    if (id !== D.players[0].id) return {tournaments: [], matches: [], visits: []};
+    const v = (m, t, leg, no, score, rest, x = {}) => ({tournament_id: t, match_id: m, out_mode: 'double', set_no: 1, leg_no: leg, visit_no: no, score, darts: 3, bust: false, checkout: false, rest_before: rest, ...x});
+    return {tournaments: [{id: 'tA', name: 'Grand Slam 2026', date: '2026-12-28', start_score: 501, out_mode: 'double', entry: 'X', team: false}, {id: 'tB', name: 'Sommerturnier', date: '2026-07-01', start_score: 501, out_mode: 'double', entry: 'Duo', team: true}],
+      matches: [{id: 'm1', tournament_id: 'tA', round: 'WB-Runde 1', team: false, opponent: 'Häge', won: true, for: 2, against: 1, source: 'counter', at: null}, {id: 'm2', tournament_id: 'tB', round: 'Finale', team: true, opponent: 'Die Zwei', won: false, for: 0, against: 2, source: 'counter', at: null}],
+      visits: [v('m1', 'tA', 1, 1, 180, 501), v('m1', 'tA', 1, 2, 141, 321), v('m1', 'tA', 1, 3, 140, 180), v('m1', 'tA', 1, 4, 60, 40, {bust: true}), v('m1', 'tA', 1, 5, 40, 40, {checkout: true, darts: 1})]};
+  },
   async listPlayerDetails() { return D.details || []; },
   async savePlayerDetails(id, d) { D.details = (D.details || []).filter(x => x.player_id !== id).concat([{player_id: id, ...d}]); },
 

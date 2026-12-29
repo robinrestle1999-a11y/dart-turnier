@@ -111,6 +111,12 @@ export async function api() {
       check(await T('player_details').upsert({player_id: id, birth_year: d.birth_year || null, notes: d.notes || null}));
     },
 
+    /** Kennzahlen aller Spieler über alle Turniere / einzelner Spieler – nur Gesamt-Admins */
+    async playerStats() { return rpc('admin_player_stats'); },
+    async playerProfile(id) { return rpc('admin_player_profile', {p_player: id}); },
+    /** Gegner fürs Training (ohne Anmeldung) */
+    async trainingOpponents() { return rpc('training_opponents'); },
+
     /* ---------- Turniere ---------- */
     async listTournaments() { return check(await T('tournaments').select('*').order('event_date', {ascending: false, nullsFirst: true}).order('created_at', {ascending: false})); },
     // Darstellung: Logo je Turnier (Farbpalette steht in tournaments.theme)

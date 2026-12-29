@@ -5,12 +5,13 @@
    Ansichten (über die Adresse #/…):
      #/turniere                 Turnierliste (Admins: alle, sonst freigeschaltete)
      #/turnier/<id>/<bereich>   einstellungen | startplaetze | scheiben | baum | spielbetrieb
-     #/spieler                  Spielerdatenbank (nur Admins)
+     #/spieler[/<id>]           Spielerdatenbank / Statistik eines Spielers (nur Admins)
      #/admins                   Admin-Zugänge, Vereins-Code (nur Admins)
    ========================================================================= */
 import {isConfigured, api, errText} from './db.js';
 import {esc, toast, modal, confirmDialog, fmtDate} from './ui/common.js';
 import {renderPlayers} from './admin/players.js';
+import {renderPlayerStats} from './admin/player-stats.js';
 import {renderTournament} from './admin/tournament.js';
 import {STATUS_LABEL, FORMAT_LABEL} from './admin/labels.js';
 import {setupHelp} from './ui/help.js';
@@ -128,7 +129,8 @@ async function route() {
   if (!me || (!me.admin && !me.tournaments.length)) return renderLogin();
   const ctx = {db, me, refreshMe, setCleanup: fn => { cleanup = fn; }};
   try {
-    if (parts[0] === 'spieler' && me.admin) return renderPlayers(shell('spieler'), ctx);
+    if (parts[0] === 'spieler' && parts[1] && me.admin) return await renderPlayerStats(shell('spieler'), ctx, parts[1]);
+    if (parts[0] === 'spieler' && me.admin) return await renderPlayers(shell('spieler'), ctx);
     if (parts[0] === 'admins' && me.admin) return renderAdmins(shell('admins'));
     if (parts[0] === 'turnier' && parts[1]) {
       if (!me.admin && !me.tournaments.includes(parts[1])) return renderLogin('open', 'Dieses Turnier ist auf diesem Gerät nicht (mehr) freigeschaltet.');

@@ -445,3 +445,49 @@ select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000e
 select test.expect_fail($$select public.admin_delete_players(array(select id from public.players where is_test))$$, 'Nur Admins');
 reset role;
 \echo '--- fertig'
+\echo '--- Spielerstatistik & Trainingsgegner (013)'
+do $$ declare pid uuid; pid2 uuid; t uuid; ea uuid; eb uuid; rd uuid; m uuid; n int; r jsonb; begin
+  insert into public.tournaments (name, code, status, is_public) values ('Statistik-Test', 'STAT13', 'finished', true) returning id into t;
+  insert into public.players (name) values ('Stat A') returning id into pid;
+  insert into public.players (name) values ('Stat B') returning id into pid2;
+  insert into public.entries (tournament_id, name) values (t, 'A') returning id into ea;
+  insert into public.entries (tournament_id, name) values (t, 'B') returning id into eb;
+  insert into public.entry_players values (ea, pid), (eb, pid2);
+  insert into public.rounds (tournament_id, key, bracket, round_no, name, sort) values (t, 'W1', 'W', 1, 'Finale', 1) returning id into rd;
+  insert into public.matches (tournament_id, round_id, key, bracket, round_no, position, entry_a, entry_b, status, winner, loser, legs_a, result_source)
+    values (t, rd, 'W1-1', 'W', 1, 1, ea, eb, 'done', ea, eb, 2, 'counter') returning id into m;
+  -- zwei Legs von A: 7 × 60, 41, überworfen, Checkout 40
+  insert into public.visits (id, match_id, tournament_id, seq_no, side, entry_id, leg_no, visit_no, score, darts, bust, checkout)
+    select gen_random_uuid(), m, t, (l - 1) * 20 + i, 'a', ea, l, i, x.s, case when i = 10 then 2 else 3 end, i = 9, i = 10
+      from generate_series(1, 2) l, unnest(array[60, 60, 60, 60, 60, 60, 60, 41, 60, 40]) with ordinality x(s, i);
+  perform test.ok((select (points, scoring_visits, finish_visits, finishes, legs_won, highest_finish) = (1002, 12, 4, 2, 2, 40) from public._player_totals(false) where player_id = pid), 'Kennzahlen stimmen');
+  perform set_config('test.pid', pid::text, false);
+  perform test.ok((select t.points = (select sum(case when v.bust then 0 else v.score end) from public.visits v join public.matches m on m.id = v.match_id and m.status = 'done'
+     join public.entries e on e.id = v.entry_id and e.kind = 'single' join public.entry_players ep on ep.entry_id = e.id where ep.player_id = pid) from public._player_totals(false) t where t.player_id = pid), 'Punktsumme stimmt mit den Aufnahmen überein');
+  perform test.ok(not exists(select 1 from public._player_visits() where checkout and rest_before <> score), 'Rest vor dem Checkout = Checkout');
+  update public.players set name = 'Geheimer Name', nickname = 'Der Blitz', tournament_id = null, archived = false, is_test = false where id = pid;
+  select scoring_visits into n from public._player_totals(true) where player_id = pid;
+  r := public.training_opponents();
+  perform test.ok(n = 12 and r::text like '%Der Blitz%', 'Gegner mit genug Aufnahmen erscheint');
+  update public.tournaments set is_public = false where id = t;
+  perform test.ok(public.training_opponents()::text not like '%Der Blitz%', 'nicht öffentliches Turnier zählt nicht');
+  update public.tournaments set is_public = true where id = t;
+  perform test.ok(r::text not like '%Geheimer Name%', 'bürgerlicher Name wird nie ausgegeben');
+  update public.players set nickname = null where id = pid;
+  perform test.ok(public.training_opponents()::text not like '%' || pid::text || '%', 'ohne Spielernamen kein Gegner');
+end $$;
+set role anon;
+select set_config('request.jwt.claim.sub', '', false);
+select test.ok(jsonb_typeof(public.training_opponents()) = 'array', 'Gegnerliste ohne Anmeldung lesbar');
+select test.expect_fail($$select public.admin_player_stats()$$, 'permission denied');
+select test.expect_fail($$select * from public._player_totals(false)$$, 'permission denied');
+reset role; set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000e', false);
+select test.expect_fail($$select public.admin_player_stats()$$, 'Nur Admins');
+select test.expect_fail($$select public.admin_player_profile(gen_random_uuid())$$, 'Nur Admins');
+select test.expect_fail($$select * from public._player_visits()$$, 'permission denied');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false);
+select test.ok(jsonb_array_length(public.admin_player_stats()) > 0, 'Admin sieht die Übersicht');
+select test.ok(jsonb_array_length(public.admin_player_profile(current_setting('test.pid')::uuid) -> 'visits') > 0
+  and jsonb_array_length(public.admin_player_profile(current_setting('test.pid')::uuid) -> 'matches') > 0, 'Admin sieht Spiele und Aufnahmen eines Spielers');
+reset role;

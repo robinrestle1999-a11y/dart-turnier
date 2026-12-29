@@ -6,12 +6,13 @@
 export const TOPICS = [
   {id: 'start', group: 'Erste Schritte', title: 'Was kann das Tool?', html: `
 <p>Mit dem Dart-Turnier-Tool planst und spielst du ein Dartturnier komplett digital – von der Teilnehmerliste bis zur Siegerehrung.</p>
-<h4>Die vier Teile</h4>
+<h4>Die Teile</h4>
 <ul>
   <li><b>Turnierleitung</b> (diese Seite, <code>…/admin</code>): Turnier anlegen, Teilnehmer, Scheiben, Auslosung, Spielbetrieb, Hallen-Bildschirm steuern.</li>
   <li><b>Counter</b> (Tablet/Handy an jeder Scheibe, per QR-Code): Punkte eintragen. Rechnet Rest, Checkout-Wege, Legs und Sets selbst.</li>
   <li><b>Hallen-Bildschirm</b> (großer TV): laufende Spiele, „An die Scheibe“-Aufrufe, Turnierbaum, Ranglisten, Finale.</li>
   <li><b>Live-Ansicht</b> (Handy der Zuschauer, per QR-Code): Spielstände, Turnierbaum, Statistiken – freigeschaltet erst mit „Turnier starten“.</li>
+  <li><b>Training</b> (Startseite › Solo): allein gegen den Computer oder einen Vereinsspieler werfen, unabhängig vom Turnier.</li>
 </ul>
 <h4>So läuft ein Turnier ab</h4>
 <ol>
@@ -236,7 +237,22 @@ export const TOPICS = [
 </ul>
 <h4>Spieler löschen</h4>
 <p><b>Löschen</b> geht nur, wenn der Spieler in <b>keinem Turnier</b> eingetragen ist – sonst würden Startplätze und Statistiken kaputtgehen. Das Tool sagt dir, in welchem Turnier er noch steht. Dann entweder dort entfernen (vor der Auslosung), das (Test-)Turnier löschen oder den Spieler stattdessen <b>archivieren</b>.</p>
-<p>Geburtsjahr und Notizen sehen nur Admins.</p>`},
+<p>Geburtsjahr und Notizen sehen nur Admins.</p>
+<h4>Statistik je Spieler</h4>
+<p><b>Statistik</b> öffnet alle Werte eines Spielers über alle Turniere oder für ein einzelnes Turnier: Average, Checkquote, Siege, Bestwerte und jedes Spiel.</p>
+<ul>
+  <li>Gewertet werden beendete Spiele an Einzel-Startplätzen. Bei Teams ist nicht gespeichert, wer geworfen hat.</li>
+  <li><b>Checkquote</b>: wie viele Aufnahmen bei höchstens 50 Rest das Leg beendet haben (nur Double-Out).</li>
+</ul>`},
+
+  {id: 'training', group: 'Solo', title: 'Training gegen virtuelle Gegner', html: `
+<p>Du wirfst an deiner Scheibe und trägst deine Punkte ein, der Gegner wirft von selbst.</p>
+<ul>
+  <li><b>Computer</b>: sieben Stärken vom Anfänger bis zum Profi. Der Average gilt für ein Duell mit einem gleich starken Gegner.</li>
+  <li><b>Spieler aus der Datenbank</b>: wirft so stark, wie der Spieler im Turnier gepunktet und gecheckt hat. Bei wenigen Aufnahmen auf Doppel wird die Checkquote zum Teil geschätzt.</li>
+</ul>
+<p>In der Liste stehen Spieler der gemeinsamen Datenbank mit eigenem <b>Spielernamen</b> und mindestens 10 Aufnahmen über 170 Rest. Wer keinen Spielernamen hat, erscheint nicht.</p>
+<p><b>Rückgängig</b> nimmt deine letzte Aufnahme zurück, der Gegner wirft danach neu. Ein unterbrochenes Spiel geht nach dem Neuladen weiter. Verlauf und Spielstand liegen nur auf diesem Gerät und zählen nicht zur Turnierstatistik.</p>`},
 
   {id: 'admins', group: 'Für Admins', title: 'Admins & Vereins-Code', html: `
 <h4>Admin-Zugänge</h4>

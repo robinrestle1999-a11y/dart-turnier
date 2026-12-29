@@ -45,12 +45,15 @@ export async function editPlayer(db, p = {}, {admin = false, details = null} = {
 
 /** Spielerdatenbank (nur Gesamt-Admins) */
 export async function renderPlayers(main, {db}) {
-  let players, details, tournaments;
+  let players, details, tournaments, stats = {};
   const load = async () => {
     [players, details, tournaments] = await Promise.all([db.listPlayers(), db.listPlayerDetails(), db.listTournaments()]);
+    // Statistik ist Beiwerk: ohne sie bleibt die Spielerverwaltung bedienbar
+    try { stats = Object.fromEntries((await db.playerStats()).map(x => [x.player_id, x])); } catch { stats = null; }
   };
   await load();
-  let q = '', filter = 'shared';
+  let q = '', filter = 'shared', sort = 'name';
+  const avg = p => { const x = stats && stats[p.id]; return x && x.darts ? x.points / x.darts * 3 : null; };
   const tname = id => (tournaments.find(t => t.id === id) || {}).name || 'gelöschtes Turnier';
   const det = id => details.find(d => d.player_id === id) || null;
   const draw = () => {
@@ -61,20 +64,24 @@ export async function renderPlayers(main, {db}) {
       : !p.tournament_id && p.archived && !p.is_test;
     const list = players.filter(p => inFilter(p)
       && (!q || (p.name + ' ' + (p.nickname || '')).toLowerCase().includes(q)));
+    if (sort === 'avg') list.sort((a, b) => (avg(b) ?? -1) - (avg(a) ?? -1));
     main.innerHTML = `<div class="row" style="margin-bottom:16px"><h1 style="margin:0">Spieler</h1><span class="mut">${players.filter(p => !p.tournament_id && !p.archived && !p.is_test).length}</span>
         <div class="spacer"></div><button class="btn primary" id="add">+ Spieler</button></div>
       <div class="card stack">
-        <div class="row"><input id="q" placeholder="Suchen …" value="${esc(q)}" style="flex:1;min-width:180px"></div>
+        <div class="row"><input id="q" placeholder="Suchen …" value="${esc(q)}" style="flex:1;min-width:180px">
+          ${stats ? `<label class="row small">Sortieren <select id="sort"><option value="name">Name</option><option value="avg" ${sort === 'avg' ? 'selected' : ''}>Average</option></select></label>` : ''}</div>
+        ${stats ? '' : '<p class="small mut">Die Statistik konnte nicht geladen werden.</p>'}
         <nav class="seg">
           <button class="${filter === 'shared' ? 'on' : ''}" data-f="shared">Gemeinsame Datenbank</button>
           <button class="${filter === 'private' ? 'on' : ''}" data-f="private">Nur in einem Turnier (${priv.length})</button>
           <button class="${filter === 'archived' ? 'on' : ''}" data-f="archived">Archiviert</button>
           <button class="${filter === 'test' ? 'on' : ''}" data-f="test">Testspieler (${tests.length})</button>
         </nav>
-        ${list.length ? `<table class="tbl"><thead><tr><th>Name</th><th>Spielername</th><th class="hide-sm">${filter === 'private' ? 'Turnier' : 'Jahrgang'}</th><th class="hide-sm">Walk-on-Song</th><th></th></tr></thead><tbody>
-          ${list.map(p => `<tr><td><b>${esc(p.name)}</b>${p.is_test ? ' <span class="badge test">Test</span>' : ''}</td><td>${esc(p.nickname || '')}</td>
+        ${list.length ? `<table class="tbl"><thead><tr><th>Name</th><th>Spielername</th><th class="hide-sm">${filter === 'private' ? 'Turnier' : 'Jahrgang'}</th><th class="hide-sm">Walk-on-Song</th><th>Ø</th><th class="hide-sm">Spiele</th><th></th></tr></thead><tbody>
+          ${list.map(p => `<tr><td><a class="plink" href="#/spieler/${p.id}"><b>${esc(p.name)}</b></a>${p.is_test ? ' <span class="badge test">Test</span>' : ''}</td><td>${esc(p.nickname || '')}</td>
             <td class="hide-sm">${filter === 'private' ? esc(tname(p.tournament_id)) : (det(p.id)?.birth_year || '')}</td><td class="hide-sm">${esc(p.walkon_song || '')}</td>
-            <td class="act"><div class="row" style="justify-content:flex-end"><button class="btn ghost small" data-edit="${p.id}">Bearbeiten</button>
+            <td class="num">${avg(p) === null ? '–' : avg(p).toFixed(1).replace('.', ',')}</td><td class="num hide-sm">${(stats && stats[p.id] || {}).matches || '–'}</td>
+            <td class="act"><div class="row" style="justify-content:flex-end"><a class="btn small" href="#/spieler/${p.id}">Statistik</a><button class="btn ghost small" data-edit="${p.id}">Bearbeiten</button>
             ${p.tournament_id ? `<button class="btn small" data-share="${p.id}">Übernehmen</button>`
               : `<button class="btn ghost small" data-arch="${p.id}">${p.archived ? 'Zurückholen' : 'Archivieren'}</button>`}
             <button class="btn ghost small danger" data-del="${p.id}">Löschen</button></div></td></tr>`).join('')}
@@ -88,6 +95,7 @@ export async function renderPlayers(main, {db}) {
       </div>`;
     const qi = main.querySelector('#q');
     qi.oninput = () => { q = qi.value.trim().toLowerCase(); const pos = qi.selectionStart; draw(); const n = main.querySelector('#q'); n.focus(); n.setSelectionRange(pos, pos); };
+    const so = main.querySelector('#sort'); if (so) so.onchange = () => { sort = so.value; draw(); };
     main.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { filter = b.dataset.f; draw(); });
     main.querySelector('#add').onclick = async () => { const p = await editPlayer(db, {}, {admin: true}); if (p) { await load(); toast('Spieler angelegt'); draw(); } };
     main.querySelectorAll('[data-edit]').forEach(b => b.onclick = async () => {

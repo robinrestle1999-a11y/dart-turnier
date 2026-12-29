@@ -41,7 +41,7 @@ Es werden **keine E-Mails** verschickt. Admins legen neue Admins selbst an und s
 ## Aufbau
 
 ```
-index.html, admin.html, counter.html, live.html, tv.html   Seiten
+index.html, admin.html, counter.html, live.html, tv.html, training.html   Seiten
 sw.js                           Service Worker (Counter startet auch ohne Netz)
 css/base.css                    Gestaltung
 js/config.js                    ← Supabase-Adresse und öffentlicher Schlüssel eintragen
@@ -193,6 +193,19 @@ Migration `010_besucher_abruf.sql`: Trigger setzt `matches.updated_at` bei jeder
 - **Rückimport**: „Ergebnisse sichern“ im Paket → JSON → *Ergebnisse aus Notbetrieb übernehmen*. Trägt der Reihe nach per `admin_set_result` ein, überspringt Vorhandenes, listet Abweichungen. Mehrfaches Hochladen ist unschädlich.
 - **Excel-Export** (`js/export-xlsx.js`, SheetJS per CDN): Übersicht/Platzierungen, Startplätze mit Statistik, Spiele, Ranglisten, Aufnahmen.
 - Test: `test/ui_notfall_test.py` spielt ein komplettes Turnier im Notbetrieb und spielt es zurück (Mock rechnet mit der Original-Engine → jede Abweichung fällt auf). `NF_N`, `NF_SEED`, `NF_CONFLICT=1`, `XLSX_LIB` steuern Varianten.
+
+## Spielerstatistik (Migration 013)
+
+*Spieler › Statistik* (`#/spieler/<id>`, `js/admin/player-stats.js`, nur Admins): Werte über alle Turniere oder je Turnier, aus `admin_player_stats()` und `admin_player_profile(id)`. Nur beendete Spiele an Einzel-Startplätzen; bei Teams ist nicht gespeichert, wer geworfen hat. Checkquote = beendete Legs je Aufnahme ab höchstens 50 Rest, nur Double-Out.
+
+## Solo: Training (Migration 013)
+
+`training.html`, `js/training.js` – ohne Anmeldung, Spielstand und Verlauf nur im `localStorage`. Gegner aus `js/engine/bot.js`: Jeder Dart wird mit normalverteilter Streuung (mm) auf die Scheibe geworfen, getrennt für Punkten und Auschecken (Rest ≤ 50).
+
+- **Computer**: sieben Stufen nach Average.
+- **Spieler**: Streuung aus den Turnierwerten (`fitPlayer`), bei wenig Daten zur erwarteten Checkquote hin gestützt. Prüfung mit 20 Startplätzen des Grand Slam 2026: Average im simulierten Duell im Mittel 2 Punkte neben dem echten.
+- `training_opponents()` ist öffentlich lesbar und liefert nur Spielernamen (nie den bürgerlichen Namen) und Wurfwerte aus öffentlichen Turnieren; ohne Spielernamen kein Eintrag.
+- Eichkurve neu erzeugen: `node test/bot_calibrate.mjs`. Tests: `test/bot.test.mjs`, `test/ui_training_test.py`.
 
 ## Vollbild
 
