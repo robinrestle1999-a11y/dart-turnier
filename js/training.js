@@ -35,7 +35,7 @@ async function loadPlayers() {
     players = (await db.trainingOpponents()).map(p => ({...p, skill: fitPlayer(p), avg: p.points / p.darts * 3})).filter(p => p.skill).sort((a, b) => b.avg - a.avg);
     playersErr = false;
   } catch { players = []; playersErr = true; }
-  if (!G) renderSetup();
+  if (!G && cfg.kind === 'player') renderSetup();   // sonst nicht neu zeichnen: der Name wird evtl. gerade getippt
 }
 
 function chosen() {
