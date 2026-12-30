@@ -53,6 +53,24 @@ with sync_playwright() as p:
     page.click('#fix'); ok('Korrektur nimmt Verlauf zurück', page.evaluate(H + '.length') == 0 and rest(0) == 40)
     enter(40); page.click('[data-darts="1"]'); page.click('#setup'); page.wait_for_selector('text=Deine Trainingsspiele')
     page.screenshot(path=f'{OUT}/t6_verlauf.png', full_page=True)
+    # Statistik: alte Einträge ohne Aufnahmen + neues Spiel
+    page.evaluate('''() => { const h = JSON.parse(localStorage['dart-training:history']);
+      const mk = (i, opp, won, avg, v) => ({at: Date.now() - (i + 1) * 864e5, opp, start: 501, out: 'double', la: won ? 2 : 1, lb: won ? 1 : 2, won, avg, darts: 90, points: avg * 30, finish: 20 + i, ...(v ? {first: 'a', v} : {})});
+      const leg = (n, w) => [[ 'a', 60, 3, 0, n], ['b', 45, 3, 0, n], ['a', 100, 3, 0, n], ['b', 81, 3, 0, n], ['a', 140, 3, 0, n], ['b', 60, 3, 0, n], ['a', 41, 3, 0, n], ['b', 95, 3, 0, n], ['a', 120, 3, 0, n], ['b', 180, 3, 0, n], ...(w ? [['a', 30, 3, 1, n], ['b', 0, 3, 0, n], ['a', 40, 1, 2, n]] : [['a', 20, 3, 0, n], ['b', 40, 2, 2, n]])];
+      localStorage['dart-training:history'] = JSON.stringify([...h, mk(0, 'Häge', false, 45.9, [...leg(1, true), ...leg(2, false), ...leg(3, false)]), mk(1, 'Robin <Hood>', true, 40.6), mk(2, 'Robin <Hood>', true, 32.2), mk(3, 'Robin <Hood>', false, 39), mk(4, 'Häge', true, 43), mk(5, 'Häge', false, 36.5)]); }''')
+    page.reload(); page.click('text=Ganze Statistik'); page.wait_for_selector('h1:has-text("Trainingsstatistik")')
+    t = page.inner_text('main')
+    ok('Statistik: Siege, Checkquote, Hinweis auf alte Spiele', '4 / 7' in t and 'aus 2 von 7 Spielen' in t and 'Robin <Hood>' in t)
+    page.select_option('#me', 'p1'); ok('Vergleich mit dem Turnier', '47,8' in page.inner_text('main'))
+    page.screenshot(path=f'{OUT}/s1_statistik.png', full_page=True)
+    page.click('.t-row:has-text("Häge") >> nth=1'); ok('Spiel im Detail mit Legs', 'Leg 3' in page.inner_text('.modal') and '17 Darts' in page.inner_text('.modal'))
+    page.screenshot(path=f'{OUT}/s2_spiel.png'); page.click('.modal [type=submit]')
+    page.click('.t-row:has-text("Robin") >> nth=0'); ok('altes Spiel ohne Aufnahmen', 'noch nicht gespeichert' in page.inner_text('.modal')); page.click('.modal [type=submit]')
+    page.select_option('#fo', 'Robin <Hood>'); ok('Filter nach Gegner', '2 / 3' in page.inner_text('main') and 'ab deinem nächsten Spiel' in page.inner_text('main'))
+    page.reload(); page.wait_for_selector('h1:has-text("Trainingsstatistik")'); ok('Spielername gemerkt', page.input_value('#me') == 'p1')
+    page.set_viewport_size({'width': 390, 'height': 800}); page.wait_for_timeout(500); ok('Statistik am Handy ohne Überlauf', page.evaluate('document.documentElement.scrollWidth <= innerWidth'))
+    page.screenshot(path=f'{OUT}/s3_handy.png', full_page=True); page.set_viewport_size({'width': 1280, 'height': 800})
+    page.click('#back'); page.wait_for_selector('text=Deine Trainingsspiele'); page.screenshot(path=f'{OUT}/s4_einrichtung.png', full_page=True)
     page.evaluate("sessionStorage.setItem('offline','1')"); page.reload(); page.wait_for_selector('#retry'); ok('ohne Verbindung: Hinweis statt Absturz', page.locator('#go').is_disabled())
     page.click('[data-v="level"]'); ok('Computer geht auch ohne Verbindung', page.locator('#go').is_enabled())
     # komplettes Spiel Computer gegen feste Eingaben bis zum Ende, Anwurf Gegner

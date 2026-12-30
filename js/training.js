@@ -10,10 +10,12 @@ import {isConfigured, api} from './db.js';
 import {esc, toast, confirmDialog} from './ui/common.js';
 import {matchState, applyVisit, minDartsToFinish, checkout, computeStats} from './engine/x01.js';
 import {LEVELS, levelSkill, fitPlayer, throwVisit} from './engine/bot.js';
+import {packVisits, renderTrainingStats, gameRows, bindGames} from './training-stats.js';
 import {setupHelp} from './ui/help.js';
-setupHelp({context: () => 'training', position: 'top'});
+setupHelp({context: () => statsView ? 'trainingsstatistik' : 'training', position: 'top'});
 
 const app = document.getElementById('app');
+var statsView = null;                      // offene Statistikseite (var: die Hilfe fragt evtl. früher)
 const K = {game: 'dart-training:game', cfg: 'dart-training:cfg', hist: 'dart-training:history'};
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const store = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch { /* privat/voll – Spiel läuft trotzdem */ } };
@@ -35,7 +37,8 @@ async function loadPlayers() {
     players = (await db.trainingOpponents()).map(p => ({...p, skill: fitPlayer(p), avg: p.points / p.darts * 3})).filter(p => p.skill).sort((a, b) => b.avg - a.avg);
     playersErr = false;
   } catch { players = []; playersErr = true; }
-  if (!G && cfg.kind === 'player') renderSetup();   // sonst nicht neu zeichnen: der Name wird evtl. gerade getippt
+  if (statsView) statsView.setPlayers(players);
+  else if (!G && cfg.kind === 'player') renderSetup();   // sonst nicht neu zeichnen: der Name wird evtl. gerade getippt
 }
 
 function chosen() {
@@ -55,6 +58,22 @@ function oppCards() {
 }
 
 const seg = (name, opts) => `<nav class="seg">${opts.map(([v, l]) => `<button type="button" class="${String(cfg[name]) === String(v) ? 'on' : ''}" data-set="${name}" data-v="${v}">${l}</button>`).join('')}</nav>`;
+
+function renderStats() {
+  document.body.className = '';
+  app.innerHTML = `<header class="topbar"><a class="row brandlink" href="index.html"><div class="logo sm"></div><b>Training</b></a>
+      <button type="button" class="btn small" id="back">← Zurück</button></header><main class="t-setup t-stats stack" id="main"></main>`;
+  document.getElementById('back').onclick = () => { location.hash = ''; };
+  statsView = renderTrainingStats(document.getElementById('main'), {games: load(K.hist, []), players, meId: cfg.meId || '', on: {
+    me: id => { cfg.meId = id; saveCfg(); },
+    clear: async () => { if (await confirmDialog('Verlauf löschen', 'Alle Trainingsspiele auf diesem Gerät löschen? Das lässt sich nicht rückgängig machen.', 'Löschen', true)) { store(K.hist, null); location.hash = ''; } }}});
+  scrollTo(0, 0);
+}
+/** Seite nach Adresse: #statistik oder Einrichtung */
+function home() { statsView = null; if (location.hash === '#statistik' && load(K.hist, []).length) renderStats(); else renderSetup(); }
+window.addEventListener('hashchange', () => { if (!G) { home(); scrollTo(0, 0); } });
+let rz = null; window.addEventListener('resize', () => { clearTimeout(rz); const w = innerWidth; rz = setTimeout(() => { if (statsView && w !== lastW) { lastW = w; statsView.redraw(); } }, 200); });
+let lastW = innerWidth;
 
 function renderSetup() {
   document.body.className = '';
@@ -94,20 +113,16 @@ function renderSetup() {
     saveCfg(); const y = scrollY; renderSetup(); scrollTo(0, y);
   });
   document.getElementById('go').onclick = () => { const o = chosen(); if (o) begin(o); };
-  const clr = document.getElementById('clr'); if (clr) clr.onclick = async () => {
-    if (await confirmDialog('Verlauf löschen', 'Alle Trainingsspiele auf diesem Gerät löschen?', 'Löschen', true)) { store(K.hist, null); renderSetup(); }
-  };
+  bindGames(app, hist);
 }
 
 function histHtml(h) {
   if (!h.length) return '';
   const darts = h.reduce((a, x) => a + x.darts, 0), pts = h.reduce((a, x) => a + x.points, 0), hf = Math.max(0, ...h.map(x => x.finish));
   const t = (l, v) => `<div class="stat-tile"><span>${l}</span><b>${v}</b></div>`;
-  return `<div class="card stack"><div class="row"><h2 style="margin:0">Deine Trainingsspiele</h2><div class="spacer"></div><button type="button" class="btn ghost small" id="clr">Verlauf löschen</button></div>
-    <div class="stat-tiles" style="margin-bottom:0">${t('Siege', `${h.filter(x => x.won).length} / ${h.length}`)}${t('Average', de(darts ? pts / darts * 3 : null))}${t('Bestes Spiel', de(Math.max(...h.map(x => x.avg))))}${t('Höchstes Finish', hf || '–')}</div>
-    <div class="tscroll"><table><thead><tr><th>Datum</th><th>Gegner</th><th>Ergebnis</th><th>Ø</th></tr></thead><tbody>
-      ${h.slice(0, 10).map(x => `<tr><td class="num">${new Date(x.at).toLocaleDateString('de-DE', {day: '2-digit', month: '2-digit'})}</td><td>${esc(x.opp)}<br><span class="small mut">${x.start} ${OUT[x.out]}</span></td><td class="num ${x.won ? 'ok-t' : 'bad-t'}">${x.la}:${x.lb}</td><td class="num">${de(x.avg)}</td></tr>`).join('')}
-    </tbody></table></div><p class="small mut">Nur auf diesem Gerät gespeichert, zählt nicht zur Turnierstatistik.</p></div>`;
+  return `<div class="card stack"><div class="row"><h2 style="margin:0">Deine Trainingsspiele</h2><div class="spacer"></div><a class="btn small" href="#statistik">Ganze Statistik</a></div>
+    <div class="stat-tiles t-tiles">${t('Siege', `${h.filter(x => x.won).length} / ${h.length}`)}${t('Average', de(darts ? pts / darts * 3 : null))}${t('Bestes Spiel', de(Math.max(...h.map(x => x.avg))))}${t('Höchstes Finish', hf || '–')}</div>
+    <div class="tscroll"><table><thead><tr><th>Datum</th><th>Gegner</th><th>Ergebnis</th><th>Ø</th></tr></thead><tbody>${gameRows(h.slice(0, 5))}</tbody></table></div></div>`;
 }
 
 /* ---------------- Spiel ---------------- */
@@ -199,7 +214,7 @@ function record(st) {
   const s = stats().a, own = G.visits.filter(v => v.side === 'a');
   G.done = Date.now(); saveGame();
   store(K.hist, [{at: G.done, opp: G.opp.name, start: G.start, out: G.out, la: st.legs.a, lb: st.legs.b, won: st.winner === 'a',
-    avg: s ? s.average : 0, darts: s ? s.darts : 0, points: own.reduce((a, v) => a + (v.bust ? 0 : v.score), 0), finish: s ? s.highestFinish : 0}, ...load(K.hist, [])].slice(0, 200));
+    avg: s ? s.average : 0, darts: s ? s.darts : 0, points: own.reduce((a, v) => a + (v.bust ? 0 : v.score), 0), finish: s ? s.highestFinish : 0, first: G.first, v: packVisits(G.visits)}, ...load(K.hist, [])].slice(0, 500));
 }
 
 /* ---------------- Darstellung ---------------- */
@@ -254,10 +269,10 @@ function dialogHtml(st, s) {
     <p class="big-num">${st.legs.a}:${st.legs.b} Legs</p>
     <table class="c-mstats"><thead><tr><th>${esc(G.me)}</th><th></th><th>${esc(G.opp.name)}</th></tr></thead><tbody>${rows.map(([l, k, f]) => `<tr><td class="${top('a', k)}">${cell('a', k, f)}</td><th>${l}</th><td class="${top('b', k)}">${cell('b', k, f)}</td></tr>`).join('')}</tbody></table>
     <button class="btn primary big" id="again">Revanche</button>
-    <div class="row" style="justify-content:center"><button class="btn" id="setup">Anderer Gegner</button><button class="btn ghost" id="fix">Letzte Aufnahme korrigieren</button></div></div></div>`;
+    <div class="row" style="justify-content:center"><button class="btn" id="setup">Anderer Gegner</button><button class="btn" id="tostats">Statistik</button><button class="btn ghost" id="fix">Letzte Aufnahme korrigieren</button></div></div></div>`;
 }
 
-function leave() { stopBot(); G = null; dialog = null; input = ''; store(K.game, null); renderSetup(); scrollTo(0, 0); }
+function leave() { stopBot(); G = null; dialog = null; input = ''; store(K.game, null); if (location.hash) history.replaceState(null, '', location.pathname + location.search); home(); scrollTo(0, 0); }
 
 function bind() {
   const on = (id, fn) => { const e = document.getElementById(id); if (e) e.onclick = fn; };
@@ -278,6 +293,7 @@ function bind() {
   on('fast', () => { cfg.fast = !cfg.fast; saveCfg(); render(); });
   on('again', () => begin(G.opp));
   on('setup', leave);
+  on('tostats', () => { leave(); location.hash = '#statistik'; });
   on('quit', async () => { if (!G.visits.length || await confirmDialog('Training beenden', 'Das laufende Spiel wird verworfen und nicht im Verlauf gespeichert.', 'Beenden')) leave(); });
 }
 function typed(s) { input = s.replace(/^0+(?=\d)/, ''); const d = document.getElementById('disp'); if (d) d.textContent = input || '0'; }
@@ -296,5 +312,5 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) wake
 document.addEventListener('click', wake, {once: true});
 if ('serviceWorker' in navigator && !window.__DART_DB__) navigator.serviceWorker.register('sw.js').catch(() => {});
 
-if (G && Array.isArray(G.visits) && G.opp && G.opp.skill) next(); else { G = null; renderSetup(); }
+if (G && Array.isArray(G.visits) && G.opp && G.opp.skill) next(); else { G = null; home(); }
 loadPlayers();

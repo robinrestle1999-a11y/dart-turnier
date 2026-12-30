@@ -254,6 +254,16 @@ export const TOPICS = [
 <p>In der Liste stehen Spieler der gemeinsamen Datenbank mit eigenem <b>Spielernamen</b> und mindestens 10 Aufnahmen über 170 Rest. Wer keinen Spielernamen hat, erscheint nicht.</p>
 <p><b>Rückgängig</b> nimmt deine letzte Aufnahme zurück, der Gegner wirft danach neu. Ein unterbrochenes Spiel geht nach dem Neuladen weiter. Verlauf und Spielstand liegen nur auf diesem Gerät und zählen nicht zur Turnierstatistik.</p>`},
 
+  {id: 'trainingsstatistik', group: 'Solo', title: 'Trainingsstatistik', html: `
+<p>Training › <b>Ganze Statistik</b> zeigt deine Werte über alle Trainingsspiele auf diesem Gerät, auf Wunsch nur gegen einen Gegner oder in einer Spielart.</p>
+<ul>
+  <li><b>Checkquote</b>: Aufnahmen bei höchstens 50 Rest, die das Leg beendet haben (nur Double-Out).</li>
+  <li><b>Beim Punkten</b>: Average, solange mehr als 170 Rest stehen.</li>
+  <li><b>Training und Turnier</b>: Wähle deinen Spielernamen, um beides zu vergleichen.</li>
+  <li>Ein Spiel antippen zeigt beide Seiten und jedes Leg.</li>
+</ul>
+<p>Spiele aus der ersten Version des Trainings haben nur Ergebnis, Average und höchstes Finish gespeichert.</p>`},
+
   {id: 'admins', group: 'Für Admins', title: 'Admins & Vereins-Code', html: `
 <h4>Admin-Zugänge</h4>
 <p>Neuen Admin anlegen: Benutzername + Startpasswort vergeben und der Person persönlich mitteilen. Passwörter kannst du zurücksetzen, Zugänge deaktivieren. Dich selbst und den letzten aktiven Admin kann man nicht sperren.</p>

@@ -204,6 +204,7 @@ Migration `010_besucher_abruf.sql`: Trigger setzt `matches.updated_at` bei jeder
 
 - **Computer**: sieben Stufen nach Average.
 - **Spieler**: Streuung aus den Turnierwerten (`fitPlayer`), bei wenig Daten zur erwarteten Checkquote hin gestützt. Prüfung mit 20 Startplätzen des Grand Slam 2026: Average im simulierten Duell im Mittel 2 Punkte neben dem echten.
+- **Statistik** (`js/training-stats.js`, `training.html#statistik`): Verlauf mit allen Aufnahmen, höchstens 500 Spiele je Gerät; Einträge ohne `v` stammen aus der ersten Version.
 - `training_opponents()` ist öffentlich lesbar und liefert nur Spielernamen (nie den bürgerlichen Namen) und Wurfwerte aus öffentlichen Turnieren; ohne Spielernamen kein Eintrag.
 - Eichkurve neu erzeugen: `node test/bot_calibrate.mjs`. Tests: `test/bot.test.mjs`, `test/ui_training_test.py`.
 

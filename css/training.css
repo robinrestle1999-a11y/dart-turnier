@@ -14,3 +14,23 @@
 .t-bot strong.bust{color:var(--bad)}.t-bot strong.co{color:var(--ok)}
 body.counter .c-head .btn{white-space:nowrap}
 @media (max-width:520px){.t-bot .c-darts i{font-size:24px;min-width:72px}}
+
+/* Trainingsstatistik */
+.t-stats{max-width:960px}
+.stat-tiles.t-tiles{grid-template-columns:repeat(4,1fr);margin-bottom:0}
+@media (max-width:640px){.stat-tiles.t-tiles{grid-template-columns:repeat(2,1fr)}}
+.t-row{cursor:pointer}.t-row:hover td{background:var(--panel2)}
+.t-row:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.t-chart{display:block;max-width:100%;height:auto}
+.t-chart text{fill:var(--mut);font-size:12px;font-variant-numeric:tabular-nums}
+.t-chart .val{fill:var(--ink);font-weight:700;font-size:14px}
+.t-chart .grid{stroke:var(--line);stroke-width:1}
+.t-chart .line{fill:none;stroke:var(--brand);stroke-width:2;stroke-linejoin:round}
+.t-chart .dot{fill:var(--panel);stroke:var(--ok);stroke-width:2.5}.t-chart .dot.won{fill:var(--ok)}
+.t-chart .hit{fill:transparent;cursor:pointer}.t-chart .hit:hover{fill:rgba(255,255,255,.05)}.t-chart .hit:focus-visible{outline:2px solid var(--accent)}
+.t-key{display:flex;gap:16px;flex-wrap:wrap}.t-key span{display:flex;align-items:center;gap:6px}
+.t-key i{width:11px;height:11px;border-radius:50%;border:2.5px solid var(--ok)}.t-key i.won{background:var(--ok)}
+.t-bands{display:grid;grid-template-columns:auto 1fr auto auto;gap:8px 12px;align-items:center}
+.t-bands span,.t-bands small{color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums}
+.t-bands b{text-align:right;font-variant-numeric:tabular-nums}.t-bands small{text-align:right}
+.t-bands i{display:block;height:16px;background:var(--brand);border-radius:0 4px 4px 0;min-width:1px}
